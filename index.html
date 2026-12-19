@@ -175,7 +175,13 @@ function move(n) { fetchDay(addDays(state.date, n)); }
 function goToday() { if (state.date !== state.today) fetchDay(state.today); }
 
 document.querySelectorAll('nav button').forEach(function (b) {
-  b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
+  b.addEventListener('click', function () {
+    var t = b.getAttribute('data-tab');
+    setTab(t);
+    // 교회 소식지: 누르면 이번 주 소식지를 바로 연다 (닫으면 지난 소식지 목록)
+    var bs = state.data && state.data.bulletins;
+    if (t === 'news' && bs && bs.length) openBulletin(bs[0].date);
+  });
 });
 function setTab(t) {
   state.tab = t;
@@ -285,8 +291,8 @@ function render() {
   // 교회 소식지 (드라이브 비공개 폴더, 비밀번호로 받아 옴)
   var bs = d.bulletins || [];
   if (bs.length) {
-    h = '<div class="card"><h2>이번 주 교회 소식지</h2><p class="big">' + esc(koDate(bs[0].date)) + ' 소식지</p>'
-      + '<button class="btn" onclick="openBulletin(\'' + esc(bs[0].date) + '\')">소식지 보기</button></div>';
+    h = '<div class="card"><h2>교회 소식지</h2><p class="big">' + esc(koDate(bs[0].date)) + ' 소식지</p>'
+      + '<button class="btn" onclick="openBulletin(\'' + esc(bs[0].date) + '\')">다시 보기</button></div>';
     if (bs.length > 1) {
       h += '<div class="card"><h2>지난 소식지</h2>';
       bs.slice(1).forEach(function (x) {
