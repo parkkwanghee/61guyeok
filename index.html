@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>61구역</title>
+<meta name="theme-color" content="#24365c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="61구역">
+<style>
+  :root { --ink:#1b2230; --sub:#5a6475; --line:#dfe3ea; --bg:#f4f6f9; --card:#fff; --navy:#24365c; --gold:#b7791f; --green:#2f7d4f; --red:#b3362f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+         font-size: 19px; line-height: 1.6; color: var(--ink); background: var(--bg); word-break: keep-all; }
+  header { background: var(--navy); color:#fff; padding: 14px 16px 10px; position: sticky; top:0; z-index:5; }
+  header h1 { margin:0; font-size: 21px; }
+  .datebar { display:flex; align-items:center; gap:8px; margin-top:8px; }
+  .datebar .d { flex:1; text-align:center; font-size:19px; font-weight:700; }
+  .datebar button { background:#3a4f7a; color:#fff; border:0; border-radius:10px; font-size:17px; padding:8px 12px; min-width:64px; }
+  nav { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; padding:10px 12px; background:#fff; border-bottom:1px solid var(--line); }
+  nav button { font-size:18px; padding:10px 4px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  nav button.on { background: var(--navy); color:#fff; border-color: var(--navy); font-weight:700; }
+  main { padding: 12px; max-width: 680px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .card h2 { margin: 0 0 10px; font-size: 20px; color: var(--navy); }
+  .muted { color: var(--sub); font-size: 17px; }
+  .big { font-size: 22px; font-weight: 700; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .lbl { color: var(--sub); }
+  .btn { display:block; width:100%; font-size:19px; font-weight:700; padding:14px; border-radius:14px; border:0; background: var(--navy); color:#fff; margin-top:12px; }
+  .btn.light { background:#e8edf6; color: var(--navy); }
+  .verse { font-size: 21px; line-height: 1.8; white-space: pre-wrap; }
+  .msg { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .msg:last-child { border-bottom: 0; }
+  .msg .who { font-weight: 700; } .msg .t { color: var(--sub); font-size: 16px; margin-left: 6px; }
+  .msg .body { white-space: pre-wrap; margin-top: 4px; }
+  .bday { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .bday.today { background: #fff7e6; margin: 0 -16px; padding: 12px 16px; }
+  .tag { display:inline-block; font-size:15px; padding:1px 8px; border-radius:8px; background:#eef1f6; color:var(--sub); margin-left:6px; }
+  .tag.ok { background:#e6f3ea; color:var(--green); } .tag.no { background:#fbeaea; color:var(--red); }
+  .copy { font-size:16px; padding:6px 12px; border-radius:10px; border:1px solid var(--line); background:#fff; margin-top:6px; }
+  table { width:100%; border-collapse: collapse; font-size: 17px; }
+  td { padding: 7px 2px; border-bottom: 1px solid var(--line); } td.n { text-align:right; white-space:nowrap; }
+  #pin { max-width: 420px; margin: 40px auto; }
+  #pin input { width:100%; font-size: 30px; letter-spacing: 8px; text-align:center; padding: 12px; border: 2px solid var(--line); border-radius: 14px; }
+  .err { color: var(--red); font-weight: 700; margin-top: 10px; }
+  .hide { display:none !important; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 17px; }
+  footer { text-align:center; padding: 10px 0 30px; }
+  footer button { background:none; border:0; color: var(--sub); text-decoration: underline; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<div id="pinbox" class="hide">
+  <div id="pin" class="card">
+    <h2>61구역 말씀방</h2>
+    <p>구역에서 받은 <b>숫자 비밀번호</b>를 넣어 주세요.<br><span class="muted">이 폰에서는 한 번만 넣으면 됩니다.</span></p>
+    <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+    <div id="pinErr" class="err"></div>
+    <button class="btn" onclick="tryPin()">들어가기</button>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <h1>61구역 말씀방</h1>
+    <div class="datebar">
+      <button onclick="move(-1)">◀ 전날</button>
+      <div class="d" id="dateText" onclick="goToday()"></div>
+      <button onclick="move(1)">다음 ▶</button>
+    </div>
+  </header>
+  <nav>
+    <button data-tab="word" class="on">오늘 말씀</button>
+    <button data-tab="amsong">이번 주 암송</button>
+    <button data-tab="room">말씀방 글</button>
+    <button data-tab="bday">구원생일</button>
+    <button data-tab="money">회계 보고</button>
+    <button data-tab="dues">구역회비</button>
+  </nav>
+  <main>
+    <div id="loading" class="card muted">불러오는 중…</div>
+    <section id="tab-word"></section>
+    <section id="tab-amsong" class="hide"></section>
+    <section id="tab-room" class="hide"></section>
+    <section id="tab-bday" class="hide"></section>
+    <section id="tab-money" class="hide"></section>
+    <section id="tab-dues" class="hide"></section>
+  </main>
+  <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--navy);text-decoration:none;border:2px solid var(--navy);border-radius:12px;padding:10px 18px">📲 폰에 앱으로 설치</button><button onclick="forget()">로그아웃</button></footer>
+</div>
+<div id="toast" class="hide"></div>
+
+<script>
+var PIN_KEY = 'g61_pin';
+var state = { pin: null, date: null, today: null, data: null, tab: 'word' };
+var WD = '일월화수목금토';
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function toast(t) { var el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(function () { el.classList.add('hide'); }, 2200); }
+
+function koDate(ymd) {
+  var p = ymd.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return (+p[1]) + '월 ' + (+p[2]) + '일 (' + WD[d.getDay()] + ')';
+}
+function addDays(ymd, n) {
+  var p = ymd.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+  return d.toISOString().slice(0, 10);
+}
+
+// 데이터는 구글 시트(Apps Script)에서 PIN으로 받아 온다. text/plain POST라 CORS 사전 요청이 없다.
+var API = 'https://script.google.com/macros/s/AKfycbwLADJdGBUaJAhUeNJTJnXE8D_-jpTmYYDfcR-3HFapxqfv4Hlhs49Xt0NFOeh0fR4EEA/exec';
+function call(fn, args, ok) {
+  var body = fn === 'webData' ? { action: 'web', pin: args[0], date: args[1] } : { action: fn, pin: args[0], date: args[1] };
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(ok)
+    .catch(function () {
+      $('loading').classList.remove('hide');
+      $('loading').textContent = '연결이 잘 안 됩니다. 인터넷을 확인하고 다시 열어 주세요.';
+      if (!$('app').classList.contains('hide')) return;
+      $('pinErr').textContent = '연결이 잘 안 됩니다. 인터넷을 확인해 주세요.';
+    });
+}
+
+function showPin(msg) {
+  $('app').classList.add('hide'); $('pinbox').classList.remove('hide');
+  $('pinErr').textContent = msg || '';
+  $('pinInput').value = ''; $('pinInput').focus();
+}
+function tryPin() {
+  var v = $('pinInput').value.trim();
+  if (!v) return;
+  state.pin = v; $('pinErr').textContent = '확인 중…';
+  fetchDay(null);
+}
+$('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
+
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); state.pin = null; showPin(''); }
+
+function fetchDay(ymd) {
+  $('loading').classList.remove('hide'); $('loading').textContent = '불러오는 중…';
+  call('webData', [state.pin, ymd], function (res) {
+    if (!res || !res.ok) {
+      var e = res && res.error;
+      if (e === 'bad_pin') { store(PIN_KEY, null); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
+      if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
+      return showPin('잠시 뒤 다시 해 주세요.');
+    }
+    store(PIN_KEY, state.pin);
+    $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
+    state.data = res; state.date = res.date; state.today = res.today;
+    render();
+  });
+}
+function move(n) { fetchDay(addDays(state.date, n)); }
+function goToday() { if (state.date !== state.today) fetchDay(state.today); }
+
+document.querySelectorAll('nav button').forEach(function (b) {
+  b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
+});
+function setTab(t) {
+  state.tab = t;
+  document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+  ['word', 'amsong', 'room', 'bday', 'money', 'dues'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
+  window.scrollTo(0, 0);
+}
+
+function copyText(t) {
+  function fallback() {
+    var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    toast(ok ? '복사했습니다. 카톡에 붙여 넣으세요.' : '복사가 안 됩니다. 글을 길게 눌러 복사해 주세요.');
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function () { toast('복사했습니다. 카톡에 붙여 넣으세요.'); }, fallback);
+  } else fallback();
+}
+var copies = [];
+function copyBtn(text, label) { copies.push(text); return '<button class="copy" onclick="copyText(copies[' + (copies.length - 1) + '])">' + (label || '복사') + '</button>'; }
+
+function render() {
+  var d = state.data; copies = [];
+  $('dateText').textContent = koDate(d.date) + (d.date === d.today ? ' · 오늘' : '');
+  $('loading').classList.add('hide');
+
+  // 오늘 말씀 (맥체인)
+  var r = d.reading, h = '';
+  if (r) {
+    h += '<div class="card"><h2>맥체인 성경읽기 · ' + esc(r.day) + '일째</h2>'
+      + '<div class="row"><span class="lbl">가정 1</span><span class="big">' + esc(r.family[0]) + '</span></div>'
+      + '<div class="row"><span class="lbl">가정 2</span><span class="big">' + esc(r.family[1]) + '</span></div>'
+      + '<div class="row"><span class="lbl">개인 1</span><span class="big">' + esc(r.secret[0]) + '</span></div>'
+      + '<div class="row"><span class="lbl">개인 2</span><span class="big">' + esc(r.secret[1]) + '</span></div></div>';
+    if (r.notice) h += '<div class="card"><h2>카톡 공지 문구</h2><div class="verse" style="font-size:18px">' + esc(r.notice) + '</div>'
+      + '<button class="btn light" onclick="copyText(copies[' + copies.push(r.notice) + '-1])">공지 문구 복사</button></div>';
+  } else h = '<div class="card muted">이 날짜의 읽기표가 없습니다.</div>';
+  $('tab-word').innerHTML = h;
+
+  // 암송
+  var a = d.amsong;
+  if (a) {
+    h = '<div class="card"><h2>' + esc(a.week) + '주 암송</h2><p class="muted">' + koDate(a.start) + ' ~ ' + koDate(a.end) + '</p>'
+      + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
+      + (a.text ? '<div class="verse">' + esc(a.text) + '</div>' : '<p class="muted">아직 말씀이 입력되지 않았습니다.</p>')
+      + (a.hasAudio ? '<button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide" style="width:100%;margin-top:12px"></audio>' : '')
+      + '</div>';
+  } else h = '<div class="card muted">이 주의 암송이 없습니다.</div>';
+  $('tab-amsong').innerHTML = h;
+
+  // 말씀방 글 (원문 그대로)
+  if (d.messages.length) {
+    h = '<div class="card"><h2>말씀방 글 · ' + d.messages.length + '개</h2>';
+    d.messages.forEach(function (m) {
+      h += '<div class="msg"><span class="who">' + esc(m.sender) + '</span><span class="t">' + esc(m.time) + '</span><div class="body">' + esc(m.message) + '</div></div>';
+    });
+    h += '</div>';
+  } else h = '<div class="card muted">이 날 기록된 말씀방 글이 없습니다.</div>';
+  $('tab-room').innerHTML = h;
+
+  // 구원생일
+  var b = d.birthdays;
+  h = '<div class="card"><h2>' + b.month + '월 구원생일 · ' + b.list.length + '명</h2>';
+  if (!b.list.length) h += '<p class="muted">이 달에는 구원생일자가 없습니다.</p>';
+  b.list.forEach(function (p) {
+    var msg = p.name + ' 님, 구원 ' + p.years + '주년을 진심으로 축하드립니다. 주님 안에서 늘 평안하시고 은혜가 넘치는 날 되시길 기도합니다. - 61구역 드림';
+    h += '<div class="bday' + (p.isToday ? ' today' : '') + '"><b>' + esc(p.date) + '</b> ' + esc(p.name)
+      + '<span class="tag">' + esc(p.group) + '</span><span class="tag">' + p.years + '주년</span>'
+      + (p.isToday ? ' <b style="color:var(--gold)">오늘</b>' : '') + '<br>' + copyBtn(msg, '축하 문구 복사') + '</div>';
+  });
+  $('tab-bday').innerHTML = h + '</div>';
+
+  // 회계 보고
+  var m = d.report;
+  h = '<div class="card"><h2>' + m.month + '월 회계 보고</h2>'
+    + '<div class="row"><span class="lbl">전월 이월</span><span>' + esc(m.carry) + '</span></div>'
+    + '<div class="row"><span class="lbl">수입 합계</span><b>' + esc(m.incomeTotal) + '</b></div>'
+    + '<div class="row"><span class="lbl">지출 합계</span><b>' + esc(m.expenseTotal) + '</b></div>'
+    + '<div class="row"><span class="lbl">월말 잔액</span><span class="big">' + esc(m.balance) + '</span></div></div>';
+  function items(title, list) {
+    var s = '<div class="card"><h2>' + title + '</h2><table>';
+    list.forEach(function (it) { s += '<tr><td>' + esc(it.label) + '</td><td class="n">' + esc(it.value) + '</td></tr>'; });
+    return s + '</table></div>';
+  }
+  h += items('수입 내역', m.income) + items('지출 내역', m.expense)
+    + '<div class="card muted">올해 누계 · 수입 ' + esc(m.yearIncome) + ' · 지출 ' + esc(m.yearExpense) + '</div>';
+  $('tab-money').innerHTML = h;
+
+  // 구역회비
+  var u = d.dues;
+  h = '<div class="card"><h2>' + u.month + '월 구역회비</h2>'
+    + '<div class="row"><span class="lbl">이번 달 납부</span><b>' + u.paid + ' / ' + u.count + '명</b></div>'
+    + '<div class="row"><span class="lbl">이번 달 합계</span><b>' + esc(u.monthSum) + '</b></div>'
+    + '<div class="row"><span class="lbl">올해 납부 합계</span><span>' + esc(u.yearSum) + '</span></div>'
+    + '<div class="row"><span class="lbl">올해 남은 금액</span><span>' + esc(u.yearLeft) + '</span></div></div>'
+    + '<div class="card"><h2>사람별</h2><table>';
+  u.people.forEach(function (p) {
+    h += '<tr><td>' + esc(p.name) + ' <span class="muted" style="font-size:15px">' + esc(p.group) + '</span></td>'
+      + '<td class="n">' + (p.month ? '<span class="tag ok">' + esc(p.month) + '</span>' : '<span class="tag no">미납</span>') + '</td>'
+      + '<td class="n muted" style="font-size:15px">누계 ' + esc(p.total) + '</td></tr>';
+  });
+  $('tab-dues').innerHTML = h + '</table></div>';
+}
+
+function play() {
+  var btn = $('playBtn'); btn.textContent = '음원 받는 중…'; btn.disabled = true;
+  call('webAudio', [state.pin, state.date], function (res) {
+    btn.disabled = false;
+    if (!res || !res.ok) { btn.textContent = res && res.error === 'no_file' ? '이 주 음원이 아직 없습니다' : '▶ 암송 듣기'; return; }
+    var au = $('player'); au.src = 'data:' + res.mime + ';base64,' + res.b64;
+    au.classList.remove('hide'); btn.classList.add('hide'); au.play();
+  });
+}
+
+// 앱 설치 (안드로이드 크롬): 설치 가능하면 버튼을 보여 준다
+var deferredInstall = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; $('installBtn').classList.remove('hide'); });
+window.addEventListener('appinstalled', function () { $('installBtn').classList.add('hide'); toast('설치했습니다. 바탕화면의 61구역 아이콘을 누르세요.'); });
+function install() { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+(function start() {
+  var saved = load(PIN_KEY);
+  if (saved) { state.pin = saved; $('app').classList.remove('hide'); fetchDay(null); }
+  else showPin('');
+})();
+</script>
+</body>
+</html>
