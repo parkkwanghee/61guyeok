@@ -277,7 +277,7 @@ function play() {
   var btn = $('playBtn'); btn.textContent = '음원 받는 중…'; btn.disabled = true;
   call('webAudio', [state.pin, state.date], function (res) {
     btn.disabled = false;
-    if (!res || !res.ok) { btn.textContent = res && res.error === 'no_file' ? '이 주 음원이 아직 없습니다' : '▶ 암송 듣기'; return; }
+    if (!res || !res.ok) { btn.textContent = res && res.error === 'no_file' ? '이 주 음원이 아직 없습니다' : '지금은 음원을 받을 수 없어요. 다시 눌러 주세요'; return; }
     var au = $('player'); au.src = 'data:' + res.mime + ';base64,' + res.b64;
     au.classList.remove('hide'); btn.classList.add('hide'); au.play();
   });
