@@ -20,6 +20,7 @@
   .datebar { display:flex; align-items:center; gap:8px; margin-top:8px; }
   .datebar .d { flex:1; text-align:center; font-size:19px; font-weight:700; }
   .datebar button { background:#3a4f7a; color:#fff; border:0; border-radius:10px; font-size:17px; padding:8px 12px; min-width:64px; }
+  .todaybtn { display:block; width:100%; margin-top:8px; background:#f6c445; color:#1b2230; border:0; border-radius:10px; font-size:18px; font-weight:700; padding:9px; }
   nav { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; padding:10px 12px; background:#fff; border-bottom:1px solid var(--line); }
   nav button { font-size:18px; padding:10px 4px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
   nav button.on { background: var(--navy); color:#fff; border-color: var(--navy); font-weight:700; }
@@ -74,6 +75,7 @@
       <div class="d" id="dateText" onclick="goToday()"></div>
       <button onclick="move(1)">다음 ▶</button>
     </div>
+    <button id="todayBtn" class="todaybtn hide" onclick="goToday()">↩ 오늘로 돌아가기</button>
   </header>
   <nav>
     <button data-tab="word" class="on">오늘 말씀</button>
@@ -193,6 +195,7 @@ function copyBtn(text, label) { copies.push(text); return '<button class="copy" 
 function render() {
   var d = state.data; copies = [];
   $('dateText').textContent = koDate(d.date) + (d.date === d.today ? ' · 오늘' : '');
+  $('todayBtn').classList.toggle('hide', d.date === d.today);
   $('loading').classList.add('hide');
 
   // 오늘 말씀 (맥체인)
