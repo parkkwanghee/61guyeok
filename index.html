@@ -156,14 +156,14 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); state.pin = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); bulClear(); state.pin = null; showPin(''); }
 
 function fetchDay(ymd) {
   $('loading').classList.remove('hide'); $('loading').textContent = '불러오는 중…';
   call('webData', [state.pin, ymd], function (res) {
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
       return showPin('잠시 뒤 다시 해 주세요.');
@@ -307,14 +307,32 @@ function render() {
   $('tab-news').innerHTML = h;
 }
 
+// 소식지는 한 번 받으면 폰에 저장해 두고 바로 연다 (로그아웃하면 지움)
+var BUL_PREFIX = 'g61_bul_';
+function bulGet(d) { try { return localStorage.getItem(BUL_PREFIX + d); } catch (e) { return null; } }
+function bulSet(d, h) { try { localStorage.setItem(BUL_PREFIX + d, h); } catch (e) {} }
+function bulClear() {
+  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(BUL_PREFIX) === 0) localStorage.removeItem(k); }); } catch (e) {}
+}
+function showBulletin(html) {
+  $('bulletinFrame').srcdoc = html;
+  $('bulletinOld').classList.toggle('hide', !(state.data && state.data.bulletins && state.data.bulletins.length > 1));
+  $('bulletin').classList.remove('hide');
+  document.body.style.overflow = 'hidden';
+}
 function openBulletin(date) {
-  toast('소식지를 불러오는 중…');
+  var cached = bulGet(date);
+  var bs = (state.data && state.data.bulletins) || [];
+  var latest = bs.length && bs[0].date === date;
+  if (cached) {
+    showBulletin(cached);
+    if (!latest) return;           // 지난 소식지는 바뀌지 않으므로 다시 받지 않음
+  } else toast('소식지를 불러오는 중…');
+  // 저장본이 없거나, 이번 주 소식지(고쳐질 수 있음)는 뒤에서 새로 받아 둔다
   call('webBulletin', [state.pin, date], function (res) {
-    if (!res || !res.ok) { toast('소식지를 불러오지 못했어요. 다시 눌러 주세요.'); return; }
-    $('bulletinFrame').srcdoc = res.html;
-    $('bulletinOld').classList.toggle('hide', !(state.data && state.data.bulletins && state.data.bulletins.length > 1));
-    $('bulletin').classList.remove('hide');
-    document.body.style.overflow = 'hidden';
+    if (!res || !res.ok) { if (!cached) toast('소식지를 불러오지 못했어요. 다시 눌러 주세요.'); return; }
+    bulSet(date, res.html);
+    if (!cached) showBulletin(res.html);
   });
 }
 function closeBulletin() {
