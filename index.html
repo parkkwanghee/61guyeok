@@ -315,7 +315,9 @@ function bulClear() {
   try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(BUL_PREFIX) === 0) localStorage.removeItem(k); }); } catch (e) {}
 }
 function showBulletin(html) {
-  $('bulletinFrame').srcdoc = html;
+  // 앱 안(srcdoc)에서는 목차 링크(#...)가 앱 주소로 이동해 빈 화면이 되므로, 같은 페이지 안에서 스크롤하게 바꾼다
+  var fix = '<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\'#\']");if(!a)return;e.preventDefault();var id=decodeURIComponent(a.getAttribute("href").slice(1));var t=id?document.getElementById(id):null;if(t)t.scrollIntoView({behavior:"smooth",block:"start"});else window.scrollTo(0,0);},true);<\/script>';
+  $('bulletinFrame').srcdoc = html + fix;
   $('bulletinOld').classList.toggle('hide', !(state.data && state.data.bulletins && state.data.bulletins.length > 1));
   $('bulletin').classList.remove('hide');
   document.body.style.overflow = 'hidden';
