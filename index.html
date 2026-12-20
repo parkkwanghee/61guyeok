@@ -30,6 +30,17 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; } .chip { display:inline-flex; align-items:center; gap:4px; font-size:17px; padding:6px 10px; border:1px solid var(--line); border-radius:20px; background:#fff; }
   .chip input { width:18px; height:18px; } .chip:has(input:checked) { background:#e6f3ea; border-color:var(--green); color:var(--green); font-weight:700; }
   .warn { color: var(--red); font-weight:700; }
+  #report { position:fixed; inset:0; z-index:60; background:#e9ecf1; overflow:auto; }
+  #report .rbar { position:sticky; top:0; display:flex; gap:6px; padding:8px; background:var(--navy); }
+  #report .rbar button { flex:1; font-size:16px; padding:10px 4px; border:0; border-radius:10px; background:#fff; color:var(--navy); font-weight:700; }
+  #report .a4 { background:#fff; max-width:794px; margin:12px auto; padding:28px 26px; color:#000; font-size:15px; line-height:1.55; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  #report h1 { font-size:22px; text-align:center; margin:0 0 16px; } #report h2 { font-size:16px; margin:16px 0 6px; border-left:4px solid var(--navy); padding-left:8px; }
+  .rt { width:100%; border-collapse:collapse; font-size:14px; } .rt th, .rt td { border:1px solid #555; padding:6px 7px; text-align:left; vertical-align:top; } .rt th { background:#f0f2f6; white-space:nowrap; width:1%; }
+  .rbox { border:1px solid #555; padding:8px 10px; min-height:60px; white-space:pre-wrap; font-size:14px; }
+  .rsign { text-align:right; margin-top:18px; font-size:14px; }
+  @media print { body.reporting > *:not(#report) { display:none !important; } body.reporting { background:#fff; padding:0 !important; }
+    #report { position:static; background:#fff; overflow:visible; } #report .rbar { display:none; } #report .a4 { box-shadow:none; margin:0; max-width:none; padding:0; }
+    @page { size:A4; margin:16mm; } }
   nav button.on { background: var(--navy); color:#fff; border-color: var(--navy); font-weight:700; }
   main { padding: 12px; max-width: 680px; margin: 0 auto; }
   .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
@@ -310,22 +321,27 @@ function renderCare() {
       + '<div class="verse" style="font-size:17px;margin-top:10px;background:#f4f6f9;border-radius:10px;padding:10px">' + esc(msg) + '</div>'
       + '<button class="btn light" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">당번 안내 문구 복사</button>';
   } else h += '<p class="muted">시트 「월별 당번」에 ' + m + '월 당번을 넣으면 여기에 나오고, 보낼 안내 문구도 만들어져요.</p>';
-  h += '</div><div class="card"><h2>모임 출석 체크</h2>'
+  h += '</div><div class="card" id="meetForm"><h2>구역 모임 기록</h2>'
+    + '<p class="muted">모임 날 출석을 체크하고 간증을 요약해 두면, 그 달 경조사 소식과 함께 전도인께 드릴 보고서가 만들어져요. 같은 날짜로 다시 저장하면 고쳐져요.</p>'
     + fRow('날짜', '<input type="date" id="mDate" value="' + today + '">')
     + fRow('모임', '<input id="mTitle" value="구역 모임">')
+    + fRow('장소', '<input id="mPlace" placeholder="예: 박광희 집사 댁">')
     + '<div class="f"><span>온 분을 눌러 주세요 · <b id="mCount">0</b>명</span><div class="chips">'
     + (c.people || []).map(function (p, i) { return '<label class="chip"><input type="checkbox" class="mChk" value="' + esc(p.name) + '" onchange="$(\'mCount\').textContent=document.querySelectorAll(\'.mChk:checked\').length">' + esc(p.name) + '</label>'; }).join('')
     + '</div></div>'
-    + fRow('메모', '<input id="mMemo" placeholder="예: 박광희 집, 다과 이미정">')
+    + fRow('간증 요약', '<textarea id="mTesti" rows="5" placeholder="예: 이미정 자매 - 수술 후 회복 과정에서 받은 은혜"></textarea>')
+    + fRow('전달 사항 · 기도 부탁', '<textarea id="mNotes" rows="3"></textarea>')
+    + fRow('메모 (보고서에는 안 나감)', '<input id="mMemo" placeholder="예: 다과 이미정">')
     + byField('mBy')
-    + '<button class="btn" onclick="careSave({kind:\'attend\',date:v(\'mDate\'),title:v(\'mTitle\'),present:[].map.call(document.querySelectorAll(\'.mChk:checked\'),function(x){return x.value}),memo:v(\'mMemo\'),by:v(\'mBy\')},this)">출석 저장</button></div>'
+    + '<button class="btn" onclick="careSave({kind:\'attend\',date:v(\'mDate\'),title:v(\'mTitle\'),place:v(\'mPlace\'),present:[].map.call(document.querySelectorAll(\'.mChk:checked\'),function(x){return x.value}),testimony:v(\'mTesti\'),notes:v(\'mNotes\'),memo:v(\'mMemo\'),by:v(\'mBy\')},this)">저장</button></div>'
     + '<div class="card"><h2>지난 모임</h2>';
   if (!(c.meetings || []).length) h += '<p class="muted">아직 기록이 없습니다.</p>';
-  (c.meetings || []).forEach(function (x) {
+  (c.meetings || []).forEach(function (x, i) {
     h += '<div class="msg"><span class="who">' + esc(x.title) + '</span><span class="t">' + esc(shortDate(x.date)) + '</span>'
-      + '<div>출석 <b>' + esc(x.count) + '명</b></div>'
+      + '<div>출석 <b>' + esc(x.count) + '명</b>' + (x.place ? ' · ' + esc(x.place) : '') + '</div>'
       + (x.absent ? '<div class="muted">못 온 분: ' + esc(x.absent) + '</div>' : '')
-      + (x.memo ? '<div class="muted">' + esc(x.memo) + '</div>' : '') + '</div>';
+      + (x.memo ? '<div class="muted">' + esc(x.memo) + '</div>' : '')
+      + '<button class="copy" onclick="showReport(' + i + ')">📄 보고서</button> <button class="copy" onclick="editMeeting(' + i + ')">✏️ 고치기</button></div>';
   });
   $('tab-meet').innerHTML = h + '</div>';
 
@@ -343,6 +359,49 @@ function renderCare() {
   }
   $('tab-room').insertAdjacentHTML('afterbegin', h + '</div>');
 }
+// ===== 구역모임 보고서 (전도인께 드리는 A4) =====
+function editMeeting(i) {
+  var x = state.data.care.meetings[i]; if (!x) return;
+  $('mDate').value = x.date; $('mTitle').value = x.title; $('mPlace').value = x.place || '';
+  $('mTesti').value = x.testimony || ''; $('mNotes').value = x.notes || ''; $('mMemo').value = x.memo || '';
+  var p = String(x.present || '').split(/\s*,\s*/);
+  document.querySelectorAll('.mChk').forEach(function (k) { k.checked = p.indexOf(k.value) >= 0; });
+  $('mCount').textContent = document.querySelectorAll('.mChk:checked').length;
+  $('meetForm').scrollIntoView({ behavior: 'smooth' });
+}
+function reportText(x) {
+  var c = state.data.care, L = c.leaders || {}, m = +x.date.slice(5, 7);
+  var t = '[61구역 ' + m + '월 구역모임 보고]\n'
+    + '일시: ' + koDate(x.date) + '\n' + (x.place ? '장소: ' + x.place + '\n' : '')
+    + (L['구역장'] ? '구역장: ' + L['구역장'] + '\n' : '') + (L['부구역장'] ? '부구역장: ' + L['부구역장'] + '\n' : '')
+    + '\n■ 참석 ' + (x.count || 0) + '명\n' + (x.present || '-') + '\n'
+    + (x.absent ? '■ 불참\n' + x.absent + '\n' : '')
+    + '\n■ 간증 요약\n' + (x.testimony || '-') + '\n'
+    + '\n■ 경조사 · 이사 · 입원 (' + m + '월)\n'
+    + ((x.events || []).length ? x.events.map(function (e) { return '- ' + e.name + ' (' + e.kind + ', ' + (+e.date.slice(5, 7)) + '/' + (+e.date.slice(8)) + ')' + (e.note ? ': ' + e.note : ''); }).join('\n') : '없음') + '\n'
+    + (x.notes ? '\n■ 전달 사항 · 기도 부탁\n' + x.notes + '\n' : '');
+  return t;
+}
+function showReport(i) {
+  var x = state.data.care.meetings[i]; if (!x) return;
+  var c = state.data.care, L = c.leaders || {}, m = +x.date.slice(5, 7), txt = reportText(x);
+  var ev = (x.events || []).map(function (e) { return '<tr><td>' + esc((+e.date.slice(5, 7)) + '/' + (+e.date.slice(8))) + '</td><td>' + esc(e.name) + '</td><td>' + esc(e.kind) + '</td><td>' + esc(e.note) + '</td></tr>'; }).join('');
+  var el = $('report');
+  if (!el) { el = document.createElement('div'); el.id = 'report'; document.body.appendChild(el); }
+  el.innerHTML = '<div class="rbar"><button onclick="closeReport()">✕ 닫기</button><button onclick="window.print()">🖨 인쇄 · PDF</button><button onclick="copyText(copies[' + (copies.push(txt) - 1) + '])">📋 문구 복사</button></div>'
+    + '<div class="a4"><h1>61구역 ' + m + '월 구역모임 보고서</h1>'
+    + '<table class="rt"><tr><th>일시</th><td>' + esc(koDate(x.date)) + '</td><th>장소</th><td>' + esc(x.place || '') + '</td></tr>'
+    + '<tr><th>구역장</th><td>' + esc(L['구역장'] || '') + '</td><th>부구역장</th><td>' + esc(L['부구역장'] || '') + '</td></tr>'
+    + '<tr><th>참석</th><td colspan="3"><b>' + esc(x.count || 0) + '명</b> · ' + esc(x.present || '') + '</td></tr>'
+    + '<tr><th>불참</th><td colspan="3">' + esc(x.absent || '') + '</td></tr></table>'
+    + '<h2>간증 요약</h2><div class="rbox">' + (esc(x.testimony) || '&nbsp;') + '</div>'
+    + '<h2>경조사 · 이사 · 입원 (' + m + '월)</h2>'
+    + (ev ? '<table class="rt"><tr><th>날짜</th><th>이름</th><th>종류</th><th>내용</th></tr>' + ev + '</table>' : '<div class="rbox">없음</div>')
+    + '<h2>전달 사항 · 기도 부탁</h2><div class="rbox">' + (esc(x.notes) || '&nbsp;') + '</div>'
+    + '<p class="rsign">작성: ' + esc(x.by || '') + ' &nbsp;·&nbsp; 전도인(교구 담당 목사님)께 드림</p></div>';
+  el.classList.remove('hide'); document.body.classList.add('reporting'); window.scrollTo(0, 0);
+}
+function closeReport() { var el = $('report'); if (el) el.classList.add('hide'); document.body.classList.remove('reporting'); }
 function prayerDone(row, btn) {
   var t = window.prompt('감사 내용을 적어 주세요 (비워도 돼요)', '');
   if (t === null) return;
