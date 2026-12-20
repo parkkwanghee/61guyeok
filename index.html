@@ -33,13 +33,17 @@
   #report { position:fixed; inset:0; z-index:60; background:#e9ecf1; overflow:auto; }
   #report .rbar { position:sticky; top:0; display:flex; gap:6px; padding:8px; background:var(--navy); }
   #report .rbar button { flex:1; font-size:16px; padding:10px 4px; border:0; border-radius:10px; background:#fff; color:var(--navy); font-weight:700; }
-  #report .a4 { background:#fff; max-width:794px; margin:12px auto; padding:28px 26px; color:#000; font-size:15px; line-height:1.55; box-shadow:0 1px 4px rgba(0,0,0,.15); }
-  #report h1 { font-size:22px; text-align:center; margin:0 0 16px; } #report h2 { font-size:16px; margin:16px 0 6px; border-left:4px solid var(--navy); padding-left:8px; }
-  .rt { width:100%; border-collapse:collapse; font-size:14px; } .rt th, .rt td { border:1px solid #555; padding:6px 7px; text-align:left; vertical-align:top; } .rt th { background:#f0f2f6; white-space:nowrap; width:1%; }
-  .rbox { border:1px solid #555; padding:8px 10px; min-height:60px; white-space:pre-wrap; font-size:14px; }
-  .rsign { text-align:right; margin-top:18px; font-size:14px; }
+  #report .a4 { background:#fff; max-width:794px; margin:12px auto; padding:26px 24px; color:#000; font-size:14px; line-height:1.5; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  #report h1 { font-size:24px; text-align:center; margin:0 0 14px; letter-spacing:4px; } #report h2 { font-size:16px; margin:14px 0 6px; } #report h2 small { font-size:12px; font-weight:400; }
+  #report .hd { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin:4px 0; font-size:15px; }
+  .rt { width:100%; border-collapse:collapse; font-size:13px; } .rt th, .rt td { border:1px solid #333; padding:4px 5px; text-align:center; vertical-align:middle; } .rt th { background:#f2f2f2; font-weight:700; }
+  .rs td, .rs th { padding:5px 4px; } .rs .diag { background:linear-gradient(to top right, #f2f2f2 49%, #333 50%, #f2f2f2 51%); min-width:60px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; align-items:start; } .rl td.co { width:38px; font-weight:700; } .rl .cg { white-space:nowrap; } .rl .cn { width:34px; }
+  .tot { margin:8px 0 0; font-size:13px; } .ln { border-bottom:1px solid #333; min-height:26px; padding:3px 2px 0; font-size:13px; }
+  .rbox { border:1px solid #333; padding:6px 10px; white-space:pre-wrap; font-size:13.5px; } .ruled { min-height:360px; line-height:30px; background:repeating-linear-gradient(#fff 0 29px, #999 29px 30px); }
+  .rnote { margin-top:12px; font-size:13px; } .rsign { text-align:right; margin-top:6px; font-size:13px; }
   @media print { body.reporting > *:not(#report) { display:none !important; } body.reporting { background:#fff; padding:0 !important; }
-    #report { position:static; background:#fff; overflow:visible; } #report .rbar { display:none; } #report .a4 { box-shadow:none; margin:0; max-width:none; padding:0; }
+    #report { position:static; background:#fff; overflow:visible; } #report .rbar { display:none; } #report .a4 { box-shadow:none; margin:0; max-width:none; padding:0; } #report .p1 { break-after:page; page-break-after:always; } .rt th, .rs .diag { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .ruled { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     @page { size:A4; margin:16mm; } }
   nav button.on { background: var(--navy); color:#fff; border-color: var(--navy); font-weight:700; }
   main { padding: 12px; max-width: 680px; margin: 0 auto; }
@@ -285,10 +289,10 @@ function renderCare() {
 
   // 경조사·병문안
   var ev = c.events || [], open = ev.filter(function (e) { return e.status !== '완료'; }), done = ev.filter(function (e) { return e.status === '완료'; });
-  h = '<div class="card"><h2>경조사 · 병문안 알리기</h2>'
+  h = '<div class="card"><h2>경조사 · 전출입 알리기</h2><p class="muted">여기 올린 소식은 구역모임 소식(보고서)의 「전출입」·「애경사」 칸에 자동으로 들어가요.</p>'
     + fRow('날짜', '<input type="date" id="eDate" value="' + today + '">')
     + fRow('구역원', '<select id="eName">' + nameOpts() + '</select>')
-    + fRow('종류', '<select id="eType"><option>입원</option><option>수술</option><option>출산</option><option>이사</option><option>결혼</option><option>상(喪)</option><option>기타</option></select>')
+    + fRow('종류', '<select id="eType">' + ['입원', '수술', '출산', '결혼', '개업', '장례', '군입대', '이사', '새신자', '전입', '전출', '기타'].map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select>')
     + fRow('내용', '<textarea id="eNote" rows="3" placeholder="예: 포항세명기독병원 503호, 다음 주 퇴원 예정"></textarea>')
     + byField('eBy')
     + '<button class="btn" onclick="careSave({kind:\'event\',date:v(\'eDate\'),name:v(\'eName\'),type:v(\'eType\'),note:v(\'eNote\'),by:v(\'eBy\')},this)">저장</button>'
@@ -329,11 +333,13 @@ function renderCare() {
     + '<div class="f"><span>온 분을 눌러 주세요 · <b id="mCount">0</b>명</span><div class="chips">'
     + (c.people || []).map(function (p, i) { return '<label class="chip"><input type="checkbox" class="mChk" value="' + esc(p.name) + '" onchange="$(\'mCount\').textContent=document.querySelectorAll(\'.mChk:checked\').length">' + esc(p.name) + '</label>'; }).join('')
     + '</div></div>'
-    + fRow('간증 요약', '<textarea id="mTesti" rows="5" placeholder="예: 이미정 자매 - 수술 후 회복 과정에서 받은 은혜"></textarea>')
-    + fRow('전달 사항 · 기도 부탁', '<textarea id="mNotes" rows="3"></textarea>')
+    + fRow('명단 외 참석자 (쉼표로)', '<input id="mGuests" placeholder="예: 홍길동(봉사회), 김영희(새신자)">')
+    + fRow('교제내용 · 간증 요약', '<textarea id="mTesti" rows="5" placeholder="예: 이미정 자매 - 수술 후 회복 과정에서 받은 은혜"></textarea>')
+    + fRow('기도 부탁 · 전달 사항', '<textarea id="mNotes" rows="3"></textarea>')
+    + fRow('다음 구역모임 장소 (집 주인)', '<select id="mNext"><option value="">아직 안 정함</option>' + (c.people || []).map(function (p) { return '<option>' + esc(p.name) + '</option>'; }).join('') + '</select>')
     + fRow('메모 (보고서에는 안 나감)', '<input id="mMemo" placeholder="예: 다과 이미정">')
     + byField('mBy')
-    + '<button class="btn" onclick="careSave({kind:\'attend\',date:v(\'mDate\'),title:v(\'mTitle\'),place:v(\'mPlace\'),present:[].map.call(document.querySelectorAll(\'.mChk:checked\'),function(x){return x.value}),testimony:v(\'mTesti\'),notes:v(\'mNotes\'),memo:v(\'mMemo\'),by:v(\'mBy\')},this)">저장</button></div>'
+    + '<button class="btn" onclick="careSave({kind:\'attend\',date:v(\'mDate\'),title:v(\'mTitle\'),place:v(\'mPlace\'),guests:v(\'mGuests\'),next:v(\'mNext\'),present:[].map.call(document.querySelectorAll(\'.mChk:checked\'),function(x){return x.value}),testimony:v(\'mTesti\'),notes:v(\'mNotes\'),memo:v(\'mMemo\'),by:v(\'mBy\')},this)">저장</button></div>'
     + '<div class="card"><h2>지난 모임</h2>';
   if (!(c.meetings || []).length) h += '<p class="muted">아직 기록이 없습니다.</p>';
   (c.meetings || []).forEach(function (x, i) {
@@ -363,43 +369,83 @@ function renderCare() {
 function editMeeting(i) {
   var x = state.data.care.meetings[i]; if (!x) return;
   $('mDate').value = x.date; $('mTitle').value = x.title; $('mPlace').value = x.place || '';
+  $('mGuests').value = x.guests || ''; $('mNext').value = x.next ? x.next.name : '';
   $('mTesti').value = x.testimony || ''; $('mNotes').value = x.notes || ''; $('mMemo').value = x.memo || '';
   var p = String(x.present || '').split(/\s*,\s*/);
   document.querySelectorAll('.mChk').forEach(function (k) { k.checked = p.indexOf(k.value) >= 0; });
   $('mCount').textContent = document.querySelectorAll('.mChk:checked').length;
   $('meetForm').scrollIntoView({ behavior: 'smooth' });
 }
+var RGROUPS = [['은장회', '은빛 장년회'], ['봉사회', '봉사회'], ['어머니회', '어머니회'], ['청년회', '청년회']];
+var MOVE_KINDS = ['이사', '새신자', '전입', '전출'];
+function splitNames(s) { return String(s || '').split(/\s*[,，]\s*/).filter(function (x) { return x; }); }
+function guestGroup(g) { var m = /\(([^)]+)\)/.exec(g); var k = m ? m[1].replace('은빛장년회', '은장회').replace('은빛 장년회', '은장회') : ''; return k; }
+function evLine(e) { return (+e.date.slice(5, 7)) + '/' + (+e.date.slice(8)) + ' ' + e.name + ' (' + e.kind + ')' + (e.note ? ' ' + e.note : ''); }
+function longDate(ymd) { var p = ymd.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return p[0] + '년 ' + (+p[1]) + '월 ' + (+p[2]) + '일 ' + WD[d.getDay()] + '요일'; }
+function reportData(x) {
+  var c = state.data.care, pres = splitNames(x.present), guests = splitNames(x.guests);
+  var tot = {}, att = {};
+  RGROUPS.forEach(function (g) { tot[g[0]] = 0; att[g[0]] = 0; });
+  (c.people || []).forEach(function (p) { if (tot[p.group] !== undefined) { tot[p.group]++; if (pres.indexOf(p.name) >= 0) att[p.group]++; } });
+  var gOther = 0;
+  guests.forEach(function (g) { var k = guestGroup(g); if (att[k] !== undefined) att[k]++; else gOther++; });
+  var ev = x.events || [];
+  return { pres: pres, guests: guests, tot: tot, att: att, gOther: gOther,
+    moves: ev.filter(function (e) { return MOVE_KINDS.indexOf(e.kind) >= 0; }),
+    joys: ev.filter(function (e) { return MOVE_KINDS.indexOf(e.kind) < 0; }) };
+}
 function reportText(x) {
-  var c = state.data.care, L = c.leaders || {}, m = +x.date.slice(5, 7);
-  var t = '[61구역 ' + m + '월 구역모임 보고]\n'
-    + '일시: ' + koDate(x.date) + '\n' + (x.place ? '장소: ' + x.place + '\n' : '')
-    + (L['구역장'] ? '구역장: ' + L['구역장'] + '\n' : '') + (L['부구역장'] ? '부구역장: ' + L['부구역장'] + '\n' : '')
-    + '\n■ 참석 ' + (x.count || 0) + '명\n' + (x.present || '-') + '\n'
-    + (x.absent ? '■ 불참\n' + x.absent + '\n' : '')
-    + '\n■ 간증 요약\n' + (x.testimony || '-') + '\n'
-    + '\n■ 경조사 · 이사 · 입원 (' + m + '월)\n'
-    + ((x.events || []).length ? x.events.map(function (e) { return '- ' + e.name + ' (' + e.kind + ', ' + (+e.date.slice(5, 7)) + '/' + (+e.date.slice(8)) + ')' + (e.note ? ': ' + e.note : ''); }).join('\n') : '없음') + '\n'
-    + (x.notes ? '\n■ 전달 사항 · 기도 부탁\n' + x.notes + '\n' : '');
+  var r = reportData(x), sumT = 0, sumA = 0;
+  var t = '[구역모임 소식]\n구역명: 61구역\n일시: ' + longDate(x.date) + '\n구역모임장소: ' + (x.place || '') + '\n\n1. 참석 인원\n';
+  RGROUPS.forEach(function (g) { sumT += r.tot[g[0]]; sumA += r.att[g[0]]; t += '- ' + g[1] + ': ' + r.att[g[0]] + ' / ' + r.tot[g[0]] + '명\n'; });
+  t += '- 계: ' + (sumA + r.gOther) + ' / ' + sumT + '명\n참석: ' + r.pres.concat(r.guests).join(', ') + '\n'
+    + '\n2. 전출입 내용\n' + (r.moves.length ? r.moves.map(evLine).join('\n') : '없음') + '\n'
+    + '\n3. 애경사\n' + (r.joys.length ? r.joys.map(evLine).join('\n') : '없음') + '\n'
+    + '\n4. 교제내용\n' + (x.testimony || '') + (x.notes ? '\n[기도부탁] ' + x.notes : '') + '\n'
+    + '\n5. 다음 구역모임장소\n' + (x.next ? x.next.name + (x.next.phone ? ' / ' + x.next.phone : '') + (x.next.addr ? ' / ' + x.next.addr : '') : '미정') + '\n';
   return t;
 }
 function showReport(i) {
   var x = state.data.care.meetings[i]; if (!x) return;
-  var c = state.data.care, L = c.leaders || {}, m = +x.date.slice(5, 7), txt = reportText(x);
-  var ev = (x.events || []).map(function (e) { return '<tr><td>' + esc((+e.date.slice(5, 7)) + '/' + (+e.date.slice(8))) + '</td><td>' + esc(e.name) + '</td><td>' + esc(e.kind) + '</td><td>' + esc(e.note) + '</td></tr>'; }).join('');
+  var c = state.data.care, r = reportData(x), txt = reportText(x), O = function (n) { return r.pres.indexOf(n) >= 0 ? '○' : ''; };
+  var sumT = 0, sumA = 0, head = '', rowT = '', rowA = '';
+  RGROUPS.forEach(function (g) { sumT += r.tot[g[0]]; sumA += r.att[g[0]]; head += '<th>' + g[1].replace(' ', '<br>') + '</th>'; rowT += '<td>' + r.tot[g[0]] + '</td>'; rowA += '<td>' + r.att[g[0]] + '</td>'; });
+  sumA += r.gOther;
+  var cats = [['은장회', '형제', '은장회(남)'], ['은장회', '자매', '은장회(여)'], ['봉사회', '', '봉사회'], ['청년회', '형제', '청년회(남)'], ['청년회', '자매', '청년회(여)'], ['어머니회', '', '어머니회']];
+  function block(cs) {
+    var h = '';
+    cs.forEach(function (k) {
+      var ps = (c.people || []).filter(function (p) { return p.group === k[0] && (!k[1] || p.sex === k[1]); });
+      if (!ps.length) return;
+      ps.forEach(function (p, j) {
+        h += '<tr>' + (j === 0 ? '<td rowspan="' + ps.length + '" class="cg">' + k[2] + '</td><td rowspan="' + ps.length + '" class="cn">' + ps.length + '</td>' : '') + '<td>' + esc(p.name) + '</td><td class="co">' + O(p.name) + '</td></tr>';
+      });
+    });
+    return '<table class="rt rl"><tr><th>회별</th><th>인원</th><th>성명</th><th>참석</th></tr>' + h + '</table>';
+  }
+  function lines(list, n) { var h = ''; for (var k = 0; k < n; k++) h += '<div class="ln">' + (list[k] ? esc(evLine(list[k])) : '&nbsp;') + '</div>'; return h; }
+  var more = Math.max(r.moves.length, r.joys.length, 4);
+  var nx = x.next || {};
   var el = $('report');
   if (!el) { el = document.createElement('div'); el.id = 'report'; document.body.appendChild(el); }
   el.innerHTML = '<div class="rbar"><button onclick="closeReport()">✕ 닫기</button><button onclick="window.print()">🖨 인쇄 · PDF</button><button onclick="copyText(copies[' + (copies.push(txt) - 1) + '])">📋 문구 복사</button></div>'
-    + '<div class="a4"><h1>61구역 ' + m + '월 구역모임 보고서</h1>'
-    + '<table class="rt"><tr><th>일시</th><td>' + esc(koDate(x.date)) + '</td><th>장소</th><td>' + esc(x.place || '') + '</td></tr>'
-    + '<tr><th>구역장</th><td>' + esc(L['구역장'] || '') + '</td><th>부구역장</th><td>' + esc(L['부구역장'] || '') + '</td></tr>'
-    + '<tr><th>참석</th><td colspan="3"><b>' + esc(x.count || 0) + '명</b> · ' + esc(x.present || '') + '</td></tr>'
-    + '<tr><th>불참</th><td colspan="3">' + esc(x.absent || '') + '</td></tr></table>'
-    + '<h2>간증 요약</h2><div class="rbox">' + (esc(x.testimony) || '&nbsp;') + '</div>'
-    + '<h2>경조사 · 이사 · 입원 (' + m + '월)</h2>'
-    + (ev ? '<table class="rt"><tr><th>날짜</th><th>이름</th><th>종류</th><th>내용</th></tr>' + ev + '</table>' : '<div class="rbox">없음</div>')
-    + '<h2>전달 사항 · 기도 부탁</h2><div class="rbox">' + (esc(x.notes) || '&nbsp;') + '</div>'
-    + '<p class="rsign">작성: ' + esc(x.by || '') + ' &nbsp;·&nbsp; 전도인(교구 담당 목사님)께 드림</p></div>';
-  el.classList.remove('hide'); document.body.classList.add('reporting'); window.scrollTo(0, 0);
+    + '<div class="a4 p1"><h1>구역모임 소식</h1>'
+    + '<div class="hd"><span>구역명 : <b>61구역</b></span><span>일시: ' + esc(longDate(x.date)) + '</span></div>'
+    + '<div class="hd"><span>구역모임장소 : <u>' + (esc(x.place) || '&nbsp;'.repeat(40)) + '</u></span></div>'
+    + '<h2>1. 참석 인원</h2>'
+    + '<table class="rt rs"><tr><th class="diag"></th>' + head + '<th>계</th></tr><tr><th>총 원</th>' + rowT + '<td>' + sumT + '</td></tr><tr><th>참석인원</th>' + rowA + '<td><b>' + sumA + '</b></td></tr></table>'
+    + '<div class="two"><div>' + block(cats.slice(0, 5)) + '</div><div>' + block(cats.slice(5)) + '</div></div>'
+    + '<p class="tot">총원 ' + (c.people || []).length + '명 · 참석 ' + sumA + '명' + (r.guests.length ? ' &nbsp;(명단 외 참석: ' + esc(r.guests.join(', ')) + ')' : '') + '</p></div>'
+    + '<div class="a4 p2"><div class="two"><div><h2>2. 전출입 내용<small>(이사, 새신자, 기타)</small></h2>' + lines(r.moves, more) + '</div>'
+    + '<div><h2>3. 애경사<small>(결혼, 입원, 개업, 장례, 군입대, 기타)</small></h2>' + lines(r.joys, more) + '</div></div>'
+    + '<h2>4. 교제내용<small>(간증자 간증내용, 기도부탁, 기타)</small></h2>'
+    + '<div class="rbox ruled">' + esc(x.testimony || '') + (x.notes ? '\n\n[기도부탁]\n' + esc(x.notes) : '') + '</div>'
+    + '<h2>5. 다음 구역모임장소</h2>'
+    + '<table class="rt"><tr><th style="width:22%;text-align:center">성 명</th><th style="width:26%;text-align:center">전화번호</th><th style="text-align:center">주 소</th></tr>'
+    + '<tr><td style="height:34px">' + esc(nx.name || '') + '</td><td>' + esc(nx.phone || '') + '</td><td>' + esc(nx.addr || '') + '</td></tr></table>'
+    + '<p class="rnote">※구역소식은 주일에 복사하셔서 해당교구 담당 전도인에게 제출하시고, 원본은 보관하시기 바랍니다.</p>'
+    + '<p class="rsign">작성: ' + esc(x.by || '') + '</p></div>';
+  el.classList.remove('hide'); document.body.classList.add('reporting'); el.scrollTop = 0;
 }
 function closeReport() { var el = $('report'); if (el) el.classList.add('hide'); document.body.classList.remove('reporting'); }
 function prayerDone(row, btn) {
