@@ -294,15 +294,13 @@ function render() {
   // 교회 소식지 (드라이브 비공개 폴더, 비밀번호로 받아 옴)
   var bs = d.bulletins || [];
   if (bs.length) {
-    h = '<div class="card"><h2>교회 소식지</h2><p class="big">' + esc(koDate(bs[0].date)) + ' 소식지</p>'
-      + '<button class="btn" onclick="openBulletin(\'' + esc(bs[0].date) + '\')">다시 보기</button></div>';
-    if (bs.length > 1) {
-      h += '<div class="card"><h2>지난 소식지</h2>';
-      bs.slice(1).forEach(function (x) {
-        h += '<div class="row"><span>' + esc(koDate(x.date)) + '</span><button class="copy" onclick="openBulletin(\'' + esc(x.date) + '\')">보기</button></div>';
-      });
-      h += '</div>';
-    }
+    // 주차별 목록 하나로 보여 준다 (맨 위가 이번 주)
+    h = '<div class="card">';
+    bs.forEach(function (x, i) {
+      h += '<div class="row" style="cursor:pointer" onclick="openBulletin(\'' + esc(x.date) + '\')"><span>' + esc(koDate(x.date)) + ' 소식지'
+        + (i === 0 ? ' <b style="color:var(--gold,#b8893a)">· 이번 주</b>' : '') + '</span><button class="copy">보기</button></div>';
+    });
+    h += '</div>';
   } else h = '<div class="card muted">아직 등록된 소식지가 없습니다.</div>';
   $('tab-news').innerHTML = h;
 }
