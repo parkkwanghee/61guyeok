@@ -40,7 +40,9 @@
   .rs td, .rs th { padding:5px 4px; } .rs .diag { background:linear-gradient(to top right, #f2f2f2 49%, #333 50%, #f2f2f2 51%); min-width:60px; }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; align-items:start; } .rl td.co { width:38px; font-weight:700; } .rl .cg { white-space:nowrap; } .rl .cn { width:34px; }
   .tot { margin:8px 0 0; font-size:13px; } .ln { border-bottom:1px solid #333; min-height:26px; padding:3px 2px 0; font-size:13px; }
-  .rbox { border:1px solid #333; padding:6px 10px; white-space:pre-wrap; font-size:13.5px; } .ruled { min-height:360px; line-height:30px; background:repeating-linear-gradient(#fff 0 29px, #999 29px 30px); }
+  .rbox { border:1px solid #333; padding:0 10px; white-space:pre-wrap; font-size:13.5px; } .ruled { min-height:600px; line-height:30px; background:repeating-linear-gradient(#fff 0 29px, #999 29px 30px); }
+  @media screen and (max-width:600px) { .two { grid-template-columns:1fr; } }
+  .rt.rl { table-layout:fixed; }
   .rnote { margin-top:12px; font-size:13px; } .rsign { text-align:right; margin-top:6px; font-size:13px; }
   @media print { body.reporting > *:not(#report) { display:none !important; } body.reporting { background:#fff; padding:0 !important; }
     #report { position:static; background:#fff; overflow:visible; } #report .rbar { display:none; } #report .a4 { box-shadow:none; margin:0; max-width:none; padding:0; } #report .p1 { break-after:page; page-break-after:always; } .rt th, .rs .diag { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .ruled { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
