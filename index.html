@@ -156,7 +156,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); bulClear(); state.pin = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
 
 function fetchDay(ymd) {
   $('loading').classList.remove('hide'); $('loading').textContent = '불러오는 중…';
@@ -233,10 +233,12 @@ function render() {
     h = '<div class="card"><h2>' + esc(a.week) + '주 암송</h2><p class="muted">' + koDate(a.start) + ' ~ ' + koDate(a.end) + '</p>'
       + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
       + (a.text ? '<div class="verse">' + esc(a.text) + '</div>' : '<p class="muted">아직 말씀이 입력되지 않았습니다.</p>')
-      + (a.hasAudio ? '<button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide" style="width:100%;margin-top:12px"></audio>' : '')
+      + (a.hasAudio ? '<button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide" style="width:100%;margin-top:12px"></audio>'
+        + '<button class="btn light" id="loopBtn" onclick="toggleLoop()" style="margin-top:10px"></button>' : '')
       + '</div>';
   } else h = '<div class="card muted">이 주의 암송이 없습니다.</div>';
   $('tab-amsong').innerHTML = h;
+  if ($('loopBtn')) showLoop();
 
   // 말씀방 글 (원문 그대로)
   if (d.messages.length) {
@@ -339,13 +341,36 @@ function closeBulletin() {
   $('bulletin').classList.add('hide'); $('bulletinFrame').srcdoc = ''; document.body.style.overflow = '';
 }
 
+// 암송 음원: 한 번 받으면 폰에 저장(최근 4주), 반복 재생 켜기/끄기
+var AUD_PREFIX = 'g61_aud_', LOOP_KEY = 'g61_loop';
+function loopOn() { try { return localStorage.getItem(LOOP_KEY) === '1'; } catch (e) { return false; } }
+function showLoop() {
+  var on = loopOn(), b = $('loopBtn');
+  if (b) { b.textContent = on ? '🔁 반복 재생 켜짐 (누르면 끔)' : '🔁 반복 재생 꺼짐 (누르면 켬)'; b.style.fontWeight = on ? '700' : ''; b.style.background = on ? '#f3ead9' : ''; }
+  if ($('player')) $('player').loop = on;
+}
+function toggleLoop() { try { localStorage.setItem(LOOP_KEY, loopOn() ? '0' : '1'); } catch (e) {} showLoop(); }
+function audKeys() { try { return Object.keys(localStorage).filter(function (k) { return k.indexOf(AUD_PREFIX) === 0; }).sort(); } catch (e) { return []; } }
+function audSave(k, v) {
+  var ks = audKeys().filter(function (x) { return x !== k; });
+  while (ks.length >= 4) { try { localStorage.removeItem(ks.shift()); } catch (e) {} }
+  try { localStorage.setItem(k, v); } catch (e) { try { audKeys().forEach(function (x) { localStorage.removeItem(x); }); localStorage.setItem(k, v); } catch (e2) {} }
+}
+function startAudio(src) {
+  var au = $('player'); au.src = src; au.loop = loopOn();
+  au.classList.remove('hide'); $('playBtn').classList.add('hide'); au.play();
+}
 function play() {
-  var btn = $('playBtn'); btn.textContent = '음원 받는 중…'; btn.disabled = true;
+  var a = state.data && state.data.amsong, key = AUD_PREFIX + (a && a.start ? a.start : state.date), btn = $('playBtn');
+  var cached = null; try { cached = localStorage.getItem(key); } catch (e) {}
+  if (cached) return startAudio(cached);
+  btn.textContent = '음원 받는 중…'; btn.disabled = true;
   call('webAudio', [state.pin, state.date], function (res) {
     btn.disabled = false;
     if (!res || !res.ok) { btn.textContent = res && res.error === 'no_file' ? '이 주 음원이 아직 없습니다' : '지금은 음원을 받을 수 없어요. 다시 눌러 주세요'; return; }
-    var au = $('player'); au.src = 'data:' + res.mime + ';base64,' + res.b64;
-    au.classList.remove('hide'); btn.classList.add('hide'); au.play();
+    var src = 'data:' + res.mime + ';base64,' + res.b64;
+    audSave(key, src);
+    startAudio(src);
   });
 }
 
