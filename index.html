@@ -24,6 +24,12 @@
   nav { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; padding:10px 12px; background:#fff; border-bottom:1px solid var(--line); }
   nav button { font-size:18px; padding:10px 4px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
   nav button.wide { grid-column: 1 / -1; }
+  nav button.wide2 { grid-column: span 2; }
+  label.f, div.f { display:block; margin-top:10px; } label.f > span, div.f > span { display:block; font-size:16px; color:var(--sub); margin-bottom:4px; }
+  label.f input, label.f select, label.f textarea { width:100%; font-size:18px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-family:inherit; color:var(--ink); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; } .chip { display:inline-flex; align-items:center; gap:4px; font-size:17px; padding:6px 10px; border:1px solid var(--line); border-radius:20px; background:#fff; }
+  .chip input { width:18px; height:18px; } .chip:has(input:checked) { background:#e6f3ea; border-color:var(--green); color:var(--green); font-weight:700; }
+  .warn { color: var(--red); font-weight:700; }
   nav button.on { background: var(--navy); color:#fff; border-color: var(--navy); font-weight:700; }
   main { padding: 12px; max-width: 680px; margin: 0 auto; }
   .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
@@ -85,7 +91,11 @@
     <button data-tab="bday">구원생일</button>
     <button data-tab="money">회계 보고</button>
     <button data-tab="dues">구역회비</button>
-    <button data-tab="news" class="wide">⛪ 교회 소식지</button>
+    <button data-tab="visit">심방 기록</button>
+    <button data-tab="pray">기도제목</button>
+    <button data-tab="event">경조사·병문안</button>
+    <button data-tab="meet">모임·당번</button>
+    <button data-tab="news" class="wide2">⛪ 교회 소식지</button>
   </nav>
   <main>
     <div id="loading" class="card muted">불러오는 중…</div>
@@ -96,6 +106,10 @@
     <section id="tab-money" class="hide"></section>
     <section id="tab-dues" class="hide"></section>
     <section id="tab-news" class="hide"></section>
+    <section id="tab-visit" class="hide"></section>
+    <section id="tab-pray" class="hide"></section>
+    <section id="tab-event" class="hide"></section>
+    <section id="tab-meet" class="hide"></section>
   </main>
   <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--navy);text-decoration:none;border:2px solid var(--navy);border-radius:12px;padding:10px 18px">📲 폰에 앱으로 설치</button><button id="logoutBtn" onclick="forget()">로그아웃</button><button id="homeBtn" class="hide" onclick="goHome()" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;transition:opacity .2s;font-size:19px;font-weight:700;color:#fff;background:var(--navy,#24365c);text-decoration:none;border:0;border-radius:999px;padding:12px 30px;box-shadow:0 4px 14px rgba(0,0,0,.25)">🏠 홈으로</button></footer>
 </div>
@@ -174,6 +188,171 @@ function fetchDay(ymd) {
     render();
   });
 }
+// ===== 섬김일지 돌봄 기능 (심방·기도제목·경조사·모임/당번·말씀방 참여) =====
+var ME_KEY = 'g61_me';
+function myName() { try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
+function nameOpts(sel) {
+  var ps = (state.data && state.data.care && state.data.care.people) || [];
+  return '<option value="">구역원을 고르세요</option>' + ps.map(function (p) {
+    return '<option' + (p.name === sel ? ' selected' : '') + ' value="' + esc(p.name) + '">' + esc(p.name) + ' (' + esc(p.group) + ')</option>';
+  }).join('');
+}
+function fRow(label, html) { return '<label class="f"><span>' + label + '</span>' + html + '</label>'; }
+function byField(id) { return fRow('기록자 (내 이름)', '<input id="' + id + '" value="' + esc(myName()) + '" placeholder="예: 박광희">'); }
+function ago(days) { return days === null || days === undefined ? '기록 없음' : days === 0 ? '오늘' : days + '일 전'; }
+function shortDate(ymd) { return ymd ? koDate(ymd) : ''; }
+function careSave(data, btn, done) {
+  var by = data.by;
+  try { if (by) localStorage.setItem(ME_KEY, by); } catch (e) {}
+  if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
+  call('webSave', [state.pin, data], function (res) {
+    if (btn) btn.disabled = false;
+    if (!res || !res.ok) {
+      if (btn) btn.textContent = '다시 저장';
+      toast(res && res.error === 'bad_name' ? '구역원을 골라 주세요' : res && res.error === 'empty' ? '내용을 적어 주세요' : '저장하지 못했어요. 다시 눌러 주세요');
+      return;
+    }
+    state.data.care = res.care;
+    toast(res.ledger && res.ledger.indexOf('행') > 0 ? '저장했어요 (회계에도 넣었어요)' : '저장했어요');
+    renderCare();
+    if (done) done(res);
+  });
+}
+function v(id) { var e = $(id); return e ? e.value.trim() : ''; }
+
+function renderCare() {
+  var c = state.data && state.data.care;
+  if (!c) return;
+  var today = state.today, h;
+
+  // 심방 기록
+  h = '<div class="card"><h2>심방 기록하기</h2>'
+    + fRow('날짜', '<input type="date" id="vDate" value="' + today + '">')
+    + fRow('구역원', '<select id="vName">' + nameOpts() + '</select>')
+    + fRow('구분', '<select id="vType"><option>심방</option><option>전화</option><option>병문안</option><option>기타</option></select>')
+    + fRow('함께 간 임원', '<input id="vWith" placeholder="예: 배운식, 박광희">')
+    + fRow('나눈 이야기 · 기도제목', '<textarea id="vNote" rows="4"></textarea>')
+    + fRow('비용 (원, 없으면 비움)', '<input id="vCost" inputmode="numeric" placeholder="예: 30000">')
+    + byField('vBy')
+    + '<p class="muted">비용을 적으면 회계 「입출금내역」에 심방 지출로 함께 들어가요.</p>'
+    + '<button class="btn" onclick="careSave({kind:\'visit\',date:v(\'vDate\'),name:v(\'vName\'),type:v(\'vType\'),with:v(\'vWith\'),note:v(\'vNote\'),cost:v(\'vCost\'),by:v(\'vBy\')},this)">저장</button></div>';
+  var due = c.visitDue || [];
+  h += '<div class="card"><h2>오래 못 뵌 분</h2><p class="muted">심방·전화 기록이 없거나 오래된 분부터 보여요.</p>';
+  due.slice(0, 12).forEach(function (p) {
+    h += '<div class="row"><span>' + esc(p.name) + '<span class="tag">' + esc(p.group) + '</span></span><span class="' + (p.days === null || p.days >= 60 ? 'warn' : 'muted') + '">' + ago(p.days) + '</span></div>';
+  });
+  h += '</div><div class="card"><h2>최근 심방</h2>';
+  if (!(c.visits || []).length) h += '<p class="muted">아직 기록이 없습니다.</p>';
+  (c.visits || []).forEach(function (x) {
+    h += '<div class="msg"><span class="who">' + esc(x.name) + '</span><span class="tag">' + esc(x.kind) + '</span><span class="t">' + esc(shortDate(x.date)) + '</span>'
+      + (x.by ? '<div class="muted">함께: ' + esc(x.by) + '</div>' : '')
+      + (x.note ? '<div class="body">' + esc(x.note) + '</div>' : '')
+      + (x.cost ? '<div class="muted">비용 ' + esc(x.cost) + '원' + (x.ledger ? ' · ' + esc(x.ledger) : '') + '</div>' : '') + '</div>';
+  });
+  $('tab-visit').innerHTML = h + '</div>';
+
+  // 기도제목
+  var ps = c.prayers || [], act = ps.filter(function (p) { return p.status !== '응답'; }), ans = ps.filter(function (p) { return p.status === '응답'; });
+  h = '<div class="card"><h2>기도제목 나누기</h2>'
+    + fRow('구역원', '<select id="pName">' + nameOpts() + '</select>')
+    + fRow('기도제목', '<textarea id="pText" rows="3"></textarea>')
+    + byField('pBy')
+    + '<button class="btn" onclick="careSave({kind:\'prayer\',name:v(\'pName\'),text:v(\'pText\'),by:v(\'pBy\')},this)">저장</button></div>'
+    + '<div class="card"><h2>함께 기도해요 · ' + act.length + '개</h2>';
+  if (!act.length) h += '<p class="muted">아직 기도제목이 없습니다.</p>';
+  act.forEach(function (p) {
+    h += '<div class="msg"><span class="who">' + esc(p.name) + '</span><span class="t">' + esc(shortDate(p.date)) + '</span><div class="body">' + esc(p.text) + '</div>'
+      + '<button class="copy" onclick="prayerDone(' + p.row + ',this)">🙏 응답됐어요</button></div>';
+  });
+  h += '</div><div class="card"><h2>응답된 기도 · 감사</h2>';
+  if (!ans.length) h += '<p class="muted">응답된 기도가 생기면 여기에 모여요.</p>';
+  ans.forEach(function (p) {
+    h += '<div class="msg"><span class="who">' + esc(p.name) + '</span><span class="tag ok">응답 ' + esc(shortDate(p.answered)) + '</span><div class="body">' + esc(p.text) + '</div>'
+      + (p.thanks ? '<div class="body" style="color:var(--green)">감사: ' + esc(p.thanks) + '</div>' : '') + '</div>';
+  });
+  $('tab-pray').innerHTML = h + '</div>';
+
+  // 경조사·병문안
+  var ev = c.events || [], open = ev.filter(function (e) { return e.status !== '완료'; }), done = ev.filter(function (e) { return e.status === '완료'; });
+  h = '<div class="card"><h2>경조사 · 병문안 알리기</h2>'
+    + fRow('날짜', '<input type="date" id="eDate" value="' + today + '">')
+    + fRow('구역원', '<select id="eName">' + nameOpts() + '</select>')
+    + fRow('종류', '<select id="eType"><option>입원</option><option>수술</option><option>출산</option><option>이사</option><option>결혼</option><option>상(喪)</option><option>기타</option></select>')
+    + fRow('내용', '<textarea id="eNote" rows="3" placeholder="예: 포항세명기독병원 503호, 다음 주 퇴원 예정"></textarea>')
+    + byField('eBy')
+    + '<button class="btn" onclick="careSave({kind:\'event\',date:v(\'eDate\'),name:v(\'eName\'),type:v(\'eType\'),note:v(\'eNote\'),by:v(\'eBy\')},this)">저장</button>'
+    + '<p class="muted">병문안을 다녀오면 「심방 기록」에 구분 「병문안」으로 적어 주세요. 비용은 회계로 들어가요.</p></div>'
+    + '<div class="card"><h2>챙길 일 · ' + open.length + '건</h2>';
+  if (!open.length) h += '<p class="muted">지금 챙길 소식이 없습니다.</p>';
+  open.forEach(function (e) {
+    h += '<div class="msg"><span class="who">' + esc(e.name) + '</span><span class="tag no">' + esc(e.kind) + '</span><span class="t">' + esc(shortDate(e.date)) + '</span>'
+      + (e.note ? '<div class="body">' + esc(e.note) + '</div>' : '')
+      + '<button class="copy" onclick="eventDone(' + e.row + ',this)">✓ 챙겼어요</button></div>';
+  });
+  h += '</div><div class="card"><h2>지난 소식</h2>';
+  if (!done.length) h += '<p class="muted">아직 없습니다.</p>';
+  done.forEach(function (e) {
+    h += '<div class="row"><span>' + esc(e.name) + '<span class="tag">' + esc(e.kind) + '</span></span><span class="muted">' + esc(shortDate(e.date)) + '</span></div>';
+  });
+  $('tab-event').innerHTML = h + '</div>';
+
+  // 모임 출석 · 당번
+  var d = c.duty, m = +today.slice(5, 7);
+  h = '<div class="card"><h2>' + m + '월 당번</h2>';
+  if (d && (d.clean || d.meeting || d.group)) {
+    var msg = '[61구역 ' + m + '월 당번 안내]\n'
+      + (d.clean ? '청소: ' + d.clean + '\n' : '') + (d.meeting ? '구역모임: ' + d.meeting + '\n' : '') + (d.group ? '조모임: ' + d.group + '\n' : '')
+      + (d.memo ? d.memo + '\n' : '') + '섬겨 주셔서 감사합니다.';
+    h += (d.clean ? '<div class="row"><span class="lbl">청소</span><span>' + esc(d.clean) + '</span></div>' : '')
+      + (d.meeting ? '<div class="row"><span class="lbl">구역모임</span><span>' + esc(d.meeting) + '</span></div>' : '')
+      + (d.group ? '<div class="row"><span class="lbl">조모임</span><span>' + esc(d.group) + '</span></div>' : '')
+      + (d.memo ? '<p class="muted">' + esc(d.memo) + '</p>' : '')
+      + '<div class="verse" style="font-size:17px;margin-top:10px;background:#f4f6f9;border-radius:10px;padding:10px">' + esc(msg) + '</div>'
+      + '<button class="btn light" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">당번 안내 문구 복사</button>';
+  } else h += '<p class="muted">시트 「월별 당번」에 ' + m + '월 당번을 넣으면 여기에 나오고, 보낼 안내 문구도 만들어져요.</p>';
+  h += '</div><div class="card"><h2>모임 출석 체크</h2>'
+    + fRow('날짜', '<input type="date" id="mDate" value="' + today + '">')
+    + fRow('모임', '<input id="mTitle" value="구역 모임">')
+    + '<div class="f"><span>온 분을 눌러 주세요 · <b id="mCount">0</b>명</span><div class="chips">'
+    + (c.people || []).map(function (p, i) { return '<label class="chip"><input type="checkbox" class="mChk" value="' + esc(p.name) + '" onchange="$(\'mCount\').textContent=document.querySelectorAll(\'.mChk:checked\').length">' + esc(p.name) + '</label>'; }).join('')
+    + '</div></div>'
+    + fRow('메모', '<input id="mMemo" placeholder="예: 박광희 집, 다과 이미정">')
+    + byField('mBy')
+    + '<button class="btn" onclick="careSave({kind:\'attend\',date:v(\'mDate\'),title:v(\'mTitle\'),present:[].map.call(document.querySelectorAll(\'.mChk:checked\'),function(x){return x.value}),memo:v(\'mMemo\'),by:v(\'mBy\')},this)">출석 저장</button></div>'
+    + '<div class="card"><h2>지난 모임</h2>';
+  if (!(c.meetings || []).length) h += '<p class="muted">아직 기록이 없습니다.</p>';
+  (c.meetings || []).forEach(function (x) {
+    h += '<div class="msg"><span class="who">' + esc(x.title) + '</span><span class="t">' + esc(shortDate(x.date)) + '</span>'
+      + '<div>출석 <b>' + esc(x.count) + '명</b></div>'
+      + (x.absent ? '<div class="muted">못 온 분: ' + esc(x.absent) + '</div>' : '')
+      + (x.memo ? '<div class="muted">' + esc(x.memo) + '</div>' : '') + '</div>';
+  });
+  $('tab-meet').innerHTML = h + '</div>';
+
+  // 말씀방 참여 (말씀방 글 맨 위)
+  var q = c.quiet || { empty: true, list: [] }, old = $('quietCard');
+  if (old) old.remove();
+  h = '<div class="card" id="quietCard"><h2>말씀방 참여 · 안부 전화</h2>';
+  if (q.empty) h += '<p class="muted">말씀방 기록이 쌓이면, ' + (q.days || 7) + '일 넘게 글이 없는 분을 여기에 알려 드려요.</p>';
+  else if (!q.list.length) h += '<p class="muted">최근 ' + q.days + '일 안에 모두 글을 올리셨어요. 🙂</p>';
+  else {
+    h += '<p class="muted">' + q.days + '일 넘게 말씀방 글이 없는 분이에요. 안부 전화를 드려 보세요.</p>';
+    q.list.forEach(function (p) {
+      h += '<div class="row"><span>' + esc(p.name) + '<span class="tag">' + esc(p.group) + '</span></span><span class="warn">' + (p.days === null ? '기록 없음' : p.days + '일째 조용') + '</span></div>';
+    });
+  }
+  $('tab-room').insertAdjacentHTML('afterbegin', h + '</div>');
+}
+function prayerDone(row, btn) {
+  var t = window.prompt('감사 내용을 적어 주세요 (비워도 돼요)', '');
+  if (t === null) return;
+  careSave({ kind: 'prayerDone', row: row, thanks: t, by: myName() }, btn);
+}
+function eventDone(row, btn) {
+  if (!confirm('챙긴 일로 표시할까요?')) return;
+  careSave({ kind: 'eventDone', row: row, by: myName() }, btn);
+}
+
 function move(n) { fetchDay(addDays(state.date, n)); }
 function goToday() { if (state.date !== state.today) fetchDay(state.today); }
 
@@ -203,7 +382,7 @@ function goHome() { setTab('word'); if (state.date !== state.today) fetchDay(sta
 function setTab(t) {
   state.tab = t;
   document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
-  ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
+  ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'visit', 'pray', 'event', 'meet'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
   window.scrollTo(0, 0);
   updateFooter();
 }
@@ -321,6 +500,7 @@ function render() {
     h += '</div>';
   } else h = '<div class="card muted">아직 등록된 소식지가 없습니다.</div>';
   $('tab-news').innerHTML = h;
+  renderCare();
 }
 
 // 소식지는 한 번 받으면 폰에 저장해 두고 바로 연다 (로그아웃하면 지움)
