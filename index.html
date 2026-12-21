@@ -72,7 +72,9 @@
   .tag { display:inline-block; font-size:15px; padding:1px 8px; border-radius:8px; background:#eef1f6; color:var(--sub); margin-left:6px; }
   .tag.ok { background:#e6f3ea; color:var(--green); } .tag.no { background:#fbeaea; color:var(--red); }
   .copy { font-size:17px; min-height:46px; padding:8px 16px; border-radius:12px; border:1px solid #c9d0db; background:#fff; color:var(--ink); margin-top:8px; }
-  .addbtn { margin-top:0; margin-bottom:12px; }
+  .addbtn { margin-top:0; margin-bottom:12px; scroll-margin-top: 130px; }
+  /* 맨 위에서 끌어내려도 새로고침되지 않게 (쓰던 기록이 날아가지 않도록) */
+  html, body { overscroll-behavior-y: contain; }
   .byline { margin-top:10px; } .byline .copy { min-height:40px; margin:0 0 0 6px; padding:4px 12px; font-size:16px; }
   table { width:100%; border-collapse: collapse; font-size: 17px; }
   td { padding: 7px 2px; border-bottom: 1px solid var(--line); } td.n { text-align:right; white-space:nowrap; }
@@ -542,7 +544,9 @@ function toggleForm(id, open) {
   if (open === undefined) open = f.classList.contains('hide');
   f.classList.toggle('hide', !open);
   if (b) b.textContent = open ? '✕ 닫기' : b.getAttribute('data-label');
-  if (open) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (open && !f.querySelector('.formclose')) f.insertAdjacentHTML('beforeend', '<button class="btn light formclose" onclick="toggleForm(\'' + id + '\', false)">✕ 닫기</button>');
+  // 펼친 뒤에도 위쪽 「✕ 닫기」가 메뉴 뒤로 숨지 않게 버튼 위치로 내린다
+  if (open) (b || f).scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function goHome() { setTab('word'); if (state.date !== state.today) fetchDay(state.today); }
 function setTab(t) {
