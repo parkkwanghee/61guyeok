@@ -75,6 +75,12 @@
   .tag { display:inline-block; font-size:15px; padding:1px 8px; border-radius:8px; background:#eef1f6; color:var(--sub); margin-left:6px; }
   .tag.ok { background:#e6f3ea; color:var(--green); } .tag.no { background:#fbeaea; color:var(--red); }
   .copy { font-size:17px; min-height:46px; padding:8px 16px; border-radius:12px; border:1px solid #c9d0db; background:#fff; color:var(--ink); margin-top:8px; }
+  /* 오늘 읽을 분량 아코디언 */
+  .acch { cursor:pointer; align-items:center; scroll-margin-top:130px; } .acch .chev { color:var(--sub); font-size:18px; transition:transform .2s; }
+  .acc.open .acch .chev { transform:rotate(180deg); } .acc.open .acch { border-bottom:0; }
+  .accb { padding:4px 2px 14px; border-bottom:1px solid var(--line); font-size:19px; line-height:1.85; }
+  .accb .vs { display:block; margin:2px 0; } .accb .vn { color:var(--gold); font-weight:700; font-size:15px; margin-right:6px; }
+  .accb .ch { margin:12px 0 4px; color:var(--navy); font-weight:700; } .accb .ch:first-child { margin-top:2px; }
   .addbtn { margin-top:0; margin-bottom:12px; scroll-margin-top: 130px; }
   /* 맨 위에서 끌어내려도 새로고침되지 않게 (쓰던 기록이 날아가지 않도록) */
   html, body { overscroll-behavior-y: contain; }
@@ -555,6 +561,36 @@ function toggleForm(id, open) {
   // 펼친 뒤에도 위쪽 「✕ 닫기」가 메뉴 뒤로 숨지 않게 버튼 위치로 내린다
   if (open) (b || f).scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+// 오늘 읽을 분량: 줄을 누르면 본문을 받아 펼친다 (한 번 받은 본문은 앱을 닫기 전까지 다시 받지 않음)
+// 카톡 공지 문구는 이 폰에서 켠 사람(공지 올리는 사람)에게만 보인다.
+// 켜기: 앱 주소 뒤에 ?notice=on 을 붙여 한 번 열기 / 끄기: ?notice=off
+var NOTICE_KEY = 'g61_notice';
+(function () { var q = /[?&]notice=(on|off)/.exec(location.search); if (q) store(NOTICE_KEY, q[1] === 'on' ? '1' : null); })();
+function noticeOn() { return load(NOTICE_KEY) === '1'; }
+var bibleCache = {};
+document.addEventListener('click', function (e) {
+  var hd = e.target.closest && e.target.closest('.acch'); if (!hd) return;
+  var acc = hd.parentNode, body = acc.querySelector('.accb'), ref = hd.getAttribute('data-ref');
+  var open = !acc.classList.contains('open');
+  // 한 번에 하나만 펼친다: 다른 줄은 접는다
+  if (open) acc.parentNode.querySelectorAll('.acc.open').forEach(function (o) { if (o !== acc) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); } });
+  acc.classList.toggle('open', open); body.classList.toggle('hide', !open);
+  if (open) hd.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!open || body.getAttribute('data-done')) return;
+  function show(res) {
+    if (!res || !res.ok || !res.verses || !res.verses.length) { body.innerHTML = '<p class="muted">본문을 불러오지 못했어요. 다시 눌러 주세요.</p>'; acc.classList.remove('open'); return; }
+    bibleCache[ref] = res;
+    var multi = res.verses[0].c !== res.verses[res.verses.length - 1].c, last = null, h = '';
+    res.verses.forEach(function (x) {
+      if (multi && x.c !== last) { h += '<div class="ch">' + x.c + '장</div>'; last = x.c; }
+      h += '<span class="vs"><span class="vn">' + x.v + '</span>' + esc(x.t) + '</span>';
+    });
+    body.innerHTML = h; body.setAttribute('data-done', '1');
+  }
+  if (bibleCache[ref]) return show(bibleCache[ref]);
+  body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>';
+  call('webChapter', [state.pin, ref], show);
+});
 function goHome() { setTab('word'); if (state.date !== state.today) fetchDay(state.today); }
 function setTab(t) {
   state.tab = t;
@@ -590,9 +626,12 @@ function render() {
     // 오늘 읽을 분량: 공지 문구 둘째 줄(맥체인 4곳 + 잠언, 쉼표로 묶음)을 한 목록으로 보여 준다
     var parts = String(r.notice || '').split('\n')[1];
     parts = parts ? parts.split(/\s*,\s*/) : [r.family[0], r.family[1], r.secret[0], r.secret[1]];
+    // 각 줄을 누르면 그 아래로 성경 본문이 펼쳐진다 (아코디언). 다시 누르면 접힌다
     h += '<div class="card"><h2>오늘 읽을 분량 · ' + esc(r.day) + '일째</h2>'
-      + parts.filter(function (x) { return x; }).map(function (x) { return '<div class="row"><span class="big">' + esc(x) + '</span></div>'; }).join('') + '</div>';
-    if (r.notice) h += '<div class="card"><h2>카톡 공지 문구</h2><div class="verse" style="font-size:18px">' + esc(r.notice) + '</div>'
+      + parts.filter(function (x) { return x; }).map(function (x) {
+        return '<div class="acc"><div class="row acch" data-ref="' + esc(x) + '"><span class="big">' + esc(x) + '</span><span class="chev">▾</span></div><div class="accb hide"></div></div>';
+      }).join('') + '</div>';
+    if (r.notice && noticeOn()) h += '<div class="card"><h2>카톡 공지 문구</h2><div class="verse" style="font-size:18px">' + esc(r.notice) + '</div>'
       + '<button class="btn light" onclick="copyText(copies[' + copies.push(r.notice) + '-1])">공지 문구 복사</button></div>';
   } else h = '<div class="card muted">이 날짜의 읽기표가 없습니다.</div>';
   $('tab-word').innerHTML = h;
