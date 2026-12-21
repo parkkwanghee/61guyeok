@@ -587,11 +587,11 @@ function render() {
   // 오늘 말씀 (맥체인)
   var r = d.reading, h = '';
   if (r) {
-    h += '<div class="card"><h2>맥체인 성경읽기 · ' + esc(r.day) + '일째</h2>'
-      + '<div class="row"><span class="lbl">가정 1</span><span class="big">' + esc(r.family[0]) + '</span></div>'
-      + '<div class="row"><span class="lbl">가정 2</span><span class="big">' + esc(r.family[1]) + '</span></div>'
-      + '<div class="row"><span class="lbl">개인 1</span><span class="big">' + esc(r.secret[0]) + '</span></div>'
-      + '<div class="row"><span class="lbl">개인 2</span><span class="big">' + esc(r.secret[1]) + '</span></div></div>';
+    // 오늘 읽을 분량: 공지 문구 둘째 줄(맥체인 4곳 + 잠언, 쉼표로 묶음)을 한 목록으로 보여 준다
+    var parts = String(r.notice || '').split('\n')[1];
+    parts = parts ? parts.split(/\s*,\s*/) : [r.family[0], r.family[1], r.secret[0], r.secret[1]];
+    h += '<div class="card"><h2>오늘 읽을 분량 · ' + esc(r.day) + '일째</h2>'
+      + parts.filter(function (x) { return x; }).map(function (x) { return '<div class="row"><span class="big">' + esc(x) + '</span></div>'; }).join('') + '</div>';
     if (r.notice) h += '<div class="card"><h2>카톡 공지 문구</h2><div class="verse" style="font-size:18px">' + esc(r.notice) + '</div>'
       + '<button class="btn light" onclick="copyText(copies[' + copies.push(r.notice) + '-1])">공지 문구 복사</button></div>';
   } else h = '<div class="card muted">이 날짜의 읽기표가 없습니다.</div>';
