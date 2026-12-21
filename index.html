@@ -131,6 +131,7 @@
       <button data-tab="dues" data-grp="money" class="hide">구역회비</button>
       <button data-tab="meet" data-grp="meet" class="hide">모임·당번</button>
       <button data-tab="news" data-grp="meet" class="hide">⛪ 교회 소식지</button>
+      <button data-tab="find" data-grp="meet" class="hide">🔎 소식지 검색</button>
     </div>
   </nav>
   <main>
@@ -156,6 +157,7 @@
     <section id="tab-money" class="hide"></section>
     <section id="tab-dues" class="hide"></section>
     <section id="tab-news" class="hide"></section>
+    <section id="tab-find" class="hide"></section>
     <section id="tab-visit" class="hide"></section>
     <section id="tab-pray" class="hide"></section>
     <section id="tab-event" class="hide"></section>
@@ -522,7 +524,7 @@ function updateFooter() {
   updateBars();
 }
 // 메뉴 묶음과 날짜 막대
-var GROUP_OF = { word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', money: 'money', dues: 'money', meet: 'meet', news: 'meet' };
+var GROUP_OF = { word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', money: 'money', dues: 'money', meet: 'meet', news: 'meet', find: 'meet' };
 var GROUP_FIRST = { word: 'word', care: 'visit', money: 'money', meet: 'meet' };
 var DAY_TABS = ['word', 'amsong', 'room'], MONTH_TABS = ['bday', 'money', 'dues'];
 function ym(d) { return d ? d.slice(0, 7) : ''; }
@@ -671,9 +673,10 @@ function bibleLocal(ref, cb) {
 function goHome() { setTab('word'); if (state.date !== state.today) fetchDay(state.today); }
 function setTab(t) {
   state.tab = t;
-  ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'visit', 'pray', 'event', 'meet'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
+  ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'meet'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
   window.scrollTo(0, 0);
   updateFooter();
+  if (t === 'find') newsShow();
 }
 
 function copyText(t) {
@@ -826,6 +829,153 @@ function openBulletin(date) {
 }
 function closeBulletin() {
   $('bulletin').classList.add('hide'); $('bulletinFrame').srcdoc = ''; document.body.style.overflow = '';
+}
+
+// ===== 소식지 검색 (드라이브에 넣은 한글 파일 → 시트 「소식지검색」 → 폰에서 찾기) =====
+// NEWS-SEARCH-START  (tools/test_news_search.js가 이 구간을 그대로 꺼내 시험한다)
+var NEWS_RANK = { '봉사 당번': 0, '월간 계획표': 1, '주간 교제': 1 };
+function newsDay(ymd, n) { var p = ymd.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+function newsWd(ymd) { return new Date(ymd + 'T00:00:00Z').getUTCDay(); }
+function newsMonth(y, m) { var a = new Date(Date.UTC(y, m - 1, 1)), b = new Date(Date.UTC(y, m, 0)); return [a.toISOString().slice(0, 10), b.toISOString().slice(0, 10)]; }
+/** 질문에서 때를 읽는다. 한 주는 소식지처럼 주일부터 토요일까지. { q: 남은 말, a, b, label, week } */
+function newsWhen(q, today) {
+  var r = { q: q, a: '', b: '', label: '', week: false }, m, sun = newsDay(today, -newsWd(today)), y = +today.slice(0, 4), mo = +today.slice(5, 7);
+  function cut(re) { m = re.exec(r.q); if (m) r.q = r.q.replace(m[0], ' '); return m; }
+  function set(a, b, label) { r.a = a; r.b = b; r.label = label; }
+  function near(mm, dd) {
+    var best = '', gap = Infinity;
+    [y - 1, y, y + 1].forEach(function (yy) { var t = Date.UTC(yy, mm - 1, dd), g = Math.abs(t - Date.parse(today)); if (g < gap) { gap = g; best = new Date(t).toISOString().slice(0, 10); } });
+    return best;
+  }
+  if (cut(/(\d{1,2})\s*월\s*(\d{1,2})\s*일(날)?|(\d{1,2})[.\/](\d{1,2})(?!\d)/)) { var d = near(+(m[1] || m[4]), +(m[2] || m[5])); set(d, d, ''); }
+  else if (cut(/오늘/)) set(today, today, '오늘');
+  else if (cut(/내일/)) set(newsDay(today, 1), newsDay(today, 1), '내일');
+  else if (cut(/모레/)) set(newsDay(today, 2), newsDay(today, 2), '모레');
+  else if (cut(/어제/)) set(newsDay(today, -1), newsDay(today, -1), '어제');
+  else if (cut(/다다음\s*주(?!일)/)) { set(newsDay(sun, 14), newsDay(sun, 20), '다다음 주'); r.week = true; }
+  else if (cut(/다음\s*주(?!일)/)) { set(newsDay(sun, 7), newsDay(sun, 13), '다음 주'); r.week = true; }
+  else if (cut(/(지난|저번)\s*주(?!일)/)) { set(newsDay(sun, -7), newsDay(sun, -1), '지난주'); r.week = true; }
+  else if (cut(/(이번|금)\s*주(?!일)/)) { set(sun, newsDay(sun, 6), '이번 주'); r.week = true; }
+  else if (cut(/(이번|이)\s*달/)) { m = newsMonth(y, mo); set(m[0], m[1], '이번 달'); }
+  else if (cut(/다음\s*달/)) { m = newsMonth(y, mo + 1); set(m[0], m[1], '다음 달'); }
+  else if (cut(/(\d{1,2})\s*월(달)?/)) { var mm = +m[1]; m = newsMonth(+near(mm, 15).slice(0, 4), mm); set(m[0], m[1], mm + '월'); }
+  // 요일: 「수요일」 「다음 주 금요일」, 「주일」은 따로 쓴 것만 (주일설교·주일집회는 그대로 찾는 말)
+  if ((!r.a || r.week) && (cut(/([월화수목금토일])요일(날)?/) || cut(/(^|\s)(이번\s*)?주일(?=\s|에|날|$)/))) {
+    var w = m[0].indexOf('주일') >= 0 ? 0 : '일월화수목금토'.indexOf(m[1]);
+    var day = r.week ? newsDay(r.a, w) : newsDay(today, (w - newsWd(today) + 7) % 7);
+    set(day, day, r.label); r.week = false;
+  }
+  return r;
+}
+function newsHay(x) { return ((x.t || '') + ' ' + (x.x || '') + ' ' + x.k).replace(/\s+/g, '').toLowerCase(); }
+function newsIn(x, a, b) { return !!x.d && x.d <= b && (x.e || x.d) >= a; }
+/** 찾는 말: 묻는 말(몇 조야, 누구야 …)과 조사를 떼고 실제로 있는 말로 맞춘다 */
+function newsWords(q, items) {
+  q = q.replace(/우리\s*구역/g, '61구역').replace(/몇\s*(조|구역|교구|시|장|명|일)[가-힣]*/g, ' ').replace(/[?!.,~"'“”‘’()·]/g, ' ');
+  var out = [], miss = [];
+  q.split(/\s+/).forEach(function (t) {
+    if (!t || /^(누구|누가|누군|어디|언제|뭐|뭔|무엇|무슨|어느|어떤|알려|보여|찾아|검색|있|없|하나|하니|해줘|줘|좀|이야|야|인가|인지|은|는|이|가|을|를|의|에|날|때)/.test(t) && t.length <= 6) return;
+    if (/^(장소|시간|일정|날짜|내용)(은|는|이|가|을|를|요)?$/.test(t)) return;   // 묻는 말일 뿐, 꼭 들어 있어야 할 말은 아니다
+    t = t.toLowerCase();
+    var c = [t], s = t.replace(/(에서는|에서|에게|께서|으로|이야|인가요|인가|이지|이에요|예요|입니까|은|는|이|가|을|를|의|에|로|도|만|야|요)$/, '');
+    if (s.length > 1 && s !== t) c.push(s);
+    c.slice().forEach(function (v) { var z = v.replace(/(당번|담당자|담당|시간|장소|일정|안내|번호|날짜)$/, ''); if (z.length > 1 && z !== v) c.push(z); });
+    for (var i = 0; i < c.length; i++) for (var j = 0; j < items.length; j++) if (items[j].h.indexOf(c[i]) >= 0) { out.push(c[i]); return; }
+    miss.push(s || t);
+  });
+  return { words: out, miss: miss };
+}
+/** 질문 → { label, a, b, hits, next(다음 주 것), other(그때 것이 없을 때 다른 날짜), miss, words } */
+function newsAsk(q, items, today) {
+  items.forEach(function (x) { if (!x.h) x.h = newsHay(x); });
+  var w = newsWhen(q, today), k = newsWords(w.q, items);
+  var res = { label: w.label, a: w.a, b: w.b, words: k.words, miss: k.miss, hits: [], next: [], other: [] };
+  if (!k.words.length && (k.miss.length || !w.a)) return res;   // 때만 물으면(「이번주 일정」) 그때 것 모두
+  var all = items.filter(function (x) { return k.words.every(function (t) { return x.h.indexOf(t) >= 0; }); });
+  function score(x) { // 작을수록 먼저: 제목에 있는 말, 당번표, 행사 식사는 뒤로
+    var t = (x.t || '').replace(/\s+/g, '').toLowerCase(), s = 0;
+    k.words.forEach(function (v) { if (t.indexOf(v) < 0) s += 4; });
+    return s + (NEWS_RANK[x.k] === undefined ? 2 : NEWS_RANK[x.k]) + (/당번 \(/.test(x.t) ? 2 : 0);
+  }
+  function sort(a, desc) { return a.sort(function (x, y) { return score(x) - score(y) || (x.d === y.d ? 0 : (x.d < y.d ? -1 : 1) * (desc ? -1 : 1)); }); }
+  function pick(a, b) { return sort(all.filter(function (x) { return newsIn(x, a, b); })); }
+  if (w.a) {
+    res.hits = pick(w.a, w.b);
+    if (w.week && w.label === '이번 주' && k.words.length) res.next = pick(newsDay(w.a, 7), newsDay(w.b, 7));
+    if (!res.hits.length) res.other = sort(all.filter(function (x) { return !x.d; })).concat(all.filter(function (x) { return x.d > w.b; }).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : score(x) - score(y); }), sort(all.filter(function (x) { return x.d && x.d < w.a; }), true));
+  } else {
+    // 때를 말하지 않으면: 앞으로 있을 것(가까운 날부터) → 날짜 없는 안내 → 지난 것
+    var from = newsDay(today, -newsWd(today));
+    res.hits = sort(all.filter(function (x) { return x.d && (x.e || x.d) >= from; })).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; })
+      .concat(sort(all.filter(function (x) { return !x.d; })), sort(all.filter(function (x) { return x.d && (x.e || x.d) < from; }), true));
+  }
+  return res;
+}
+// NEWS-SEARCH-END
+
+var NEWS_KEY = BUL_PREFIX + 'search';   // 소식지 저장본과 함께 로그아웃 때 지워진다
+var news = null, newsBusy = false;
+function newsShow() {
+  if (!$('newsQ')) {
+    $('tab-find').innerHTML = '<div class="card"><h2>🔎 소식지 검색</h2>'
+      + '<form onsubmit="newsRun();return false"><label class="f"><span>궁금한 것을 적어 주세요</span><input id="newsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 이번주 식사당번이 몇조야?"></label>'
+      + '<button class="btn" type="submit">찾기</button></form>'
+      + '<div class="chips" style="margin-top:12px">' + ['이번주 식사당번', '다음주 안내', '이번주 주차봉사', '구역모임 장소', '성도 동정'].map(function (t) {
+        return '<button type="button" class="chip" style="min-height:44px" onclick="$(\'newsQ\').value=this.textContent;newsRun()">' + t + '</button>'; }).join('') + '</div></div>'
+      + '<div id="newsOut"></div><div id="newsInfo" class="card muted">소식지를 불러오는 중…</div>';
+  }
+  if (!news) { try { news = JSON.parse(localStorage.getItem(NEWS_KEY)); } catch (e) {} }
+  newsInfo(); newsLoad(0);
+}
+function newsLoad(n) {
+  if (newsBusy) return;
+  newsBusy = true;
+  call('webNews', [state.pin], function (res) {
+    newsBusy = false;
+    if (!res || !res.ok) { if (!news) $('newsInfo').textContent = '소식지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'; return; }
+    var first = !news;
+    news = { items: res.items, files: res.files };
+    bulSet('search', JSON.stringify(news));
+    newsInfo(res.more);
+    if (first || $('newsOut').innerHTML) { if ($('newsQ').value.trim()) newsRun(true); }
+    if (res.more && n < 15) setTimeout(function () { newsLoad(n + 1); }, 1500);
+  });
+}
+function newsInfo(more) {
+  if (!news) return;
+  var good = news.files.filter(function (f) { return f.issue; }), bad = news.files.filter(function (f) { return !f.issue; });
+  $('newsInfo').innerHTML = (good.length ? '들어 있는 소식지 ' + good.length + '개 · 가장 새 것은 <b>' + esc(koDate(good[0].issue)) + '</b>' : '아직 들어 있는 소식지가 없습니다. 드라이브 「한글 원본(HWP)」 폴더에 한글 파일을 넣어 주세요.')
+    + (more ? '<br>새 소식지를 읽는 중…' : '') + bad.map(function (f) { return '<br><span class="warn">' + esc(f.name) + '</span>: ' + esc(f.note); }).join('');
+}
+function newsRow(x) {
+  return '<div class="msg"><div><span class="who">' + esc(x.t || x.k) + '</span>' + (x.d ? '<span class="t">' + esc(koDate(x.d)) + (x.e ? ' ~ ' + esc(koDate(x.e)) : '') + '</span>' : '') + '</div>'
+    + (x.x ? '<div class="body">' + esc(x.x) + '</div>' : '') + '<div class="muted" style="font-size:15px">' + esc(koDate(x.i)) + ' 소식지 · ' + esc(x.k) + '</div></div>';
+}
+function newsRun(keep) {
+  var q = $('newsQ').value.trim(), out = $('newsOut');
+  if (!q) return;
+  if (!keep) $('newsQ').blur();
+  if (!news) { out.innerHTML = '<div class="card muted">소식지를 불러오는 중입니다. 받으면 바로 찾아 드릴게요.</div>'; return; }
+  var r = newsAsk(q, news.items, state.today), h = '';
+  var when = r.label ? r.label + (r.a === r.b ? ' ' + koDate(r.a) : ' (' + koDate(r.a) + ' ~ ' + koDate(r.b) + ')') : r.a ? koDate(r.a) : '';
+  if (r.hits.length) {
+    var x = r.hits[0], issue = news.files.filter(function (f) { return f.issue; })[0];
+    if (r.a) {
+      h += '<div class="card" style="border:2px solid var(--gold,#b8893a)"><div class="muted">' + esc(when) + ' · ' + esc(x.t || x.k) + '</div><div class="big">' + esc(x.x || x.t) + '</div>'
+        + '<div class="muted" style="font-size:15px">' + (x.d ? esc(koDate(x.d)) + ' · ' : '') + esc(koDate(x.i)) + ' 소식지에서 찾음</div>'
+        + (r.label === '이번 주' && issue && issue.issue < r.a ? '<div class="warn" style="font-size:16px">이번 주 소식지가 아직 없어 앞선 소식지로 답했습니다. 바뀌었을 수 있어요.</div>' : '') + '</div>';
+    }
+    var rest = r.a ? r.hits.slice(1) : r.hits;
+    if (rest.length) h += '<div class="card"><h2>' + (r.a ? '함께 찾은 것' : '찾은 것 ' + rest.length + '건') + '</h2>' + rest.slice(0, 30).map(newsRow).join('') + (rest.length > 30 ? '<div class="muted">30건까지 보여 드립니다. 말을 더 넣어 주세요.</div>' : '') + '</div>';
+    if (r.next.length) h += '<div class="card"><h2>다음 주</h2>' + r.next.slice(0, 5).map(newsRow).join('') + '</div>';
+  } else {
+    h = '<div class="card">' + (when && r.words.length ? '<b>' + esc(when) + '</b>에는 「' + esc(r.words.join(' ')) + '」 내용이 소식지에 없습니다.' : '소식지에서 찾지 못했습니다. 짧은 낱말로 다시 찾아 보세요.') + '</div>';
+    if (r.next.length) h += '<div class="card"><h2>다음 주</h2>' + r.next.slice(0, 5).map(newsRow).join('') + '</div>';
+    else if (r.other.length) h += '<div class="card"><h2>다른 날짜에서 찾은 것</h2>' + r.other.slice(0, 10).map(newsRow).join('') + '</div>';
+  }
+  if (r.miss.length && r.words.length) h += '<div class="muted" style="margin:0 4px 12px">「' + esc(r.miss.join(', ')) + '」은(는) 소식지에 없는 말이라 빼고 찾았습니다.</div>';
+  out.innerHTML = h;
+  if (!keep) out.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // 암송 음원: 한 번 받으면 폰에 저장(최근 4주), 반복 재생 켜기/끄기
