@@ -236,6 +236,7 @@ function fetchDay(ymd) {
     $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
     state.data = res; state.date = res.date; state.today = res.today;
     render();
+    setTimeout(bibleEnsure, 1500);
   });
 }
 // ===== 섬김일지 돌봄 기능 (심방·기도제목·경조사·모임/당번·말씀방 참여) =====
@@ -588,9 +589,77 @@ document.addEventListener('click', function (e) {
     body.innerHTML = h; body.setAttribute('data-done', '1');
   }
   if (bibleCache[ref]) return show(bibleCache[ref]);
-  body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>';
-  call('webChapter', [state.pin, ref], show);
+  // 폰에 저장된 성경이 있으면 폰에서 바로 찾고, 아직 없으면 서버에서 그 부분만 받는다
+  bibleLocal(ref, function (res) {
+    if (res) return show(res);
+    body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>';
+    call('webChapter', [state.pin, ref], show);
+  });
 });
+
+// ===== 성경 전체를 폰에 저장 (처음 한 번만 받음, 약 4MB) =====
+var BIBLE_DB = 'g61_bible', bibleMem = null;
+function bibleDb(cb) {
+  try {
+    var rq = indexedDB.open(BIBLE_DB, 1);
+    rq.onupgradeneeded = function () { rq.result.createObjectStore('b'); };
+    rq.onsuccess = function () { cb(rq.result); };
+    rq.onerror = function () { cb(null); };
+  } catch (e) { cb(null); }
+}
+function bibleGet(cb) {
+  if (bibleMem) return cb(bibleMem);
+  bibleDb(function (db) {
+    if (!db) return cb(null);
+    try {
+      var g = db.transaction('b').objectStore('b').get('all');
+      g.onsuccess = function () { bibleMem = g.result || null; cb(bibleMem); };
+      g.onerror = function () { cb(null); };
+    } catch (e) { cb(null); }
+  });
+}
+function bibleSave(data) {
+  bibleMem = data;
+  bibleDb(function (db) { if (db) try { db.transaction('b', 'readwrite').objectStore('b').put(data, 'all'); } catch (e) {} });
+}
+// 처음 한 번: 로그인된 상태에서 뒤에서 조용히 받아 둔다
+var bibleLoading = false;
+function bibleEnsure() {
+  if (bibleLoading || !state.pin) return;
+  bibleGet(function (d) {
+    if (d || bibleLoading) return;
+    bibleLoading = true;
+    // 뒤에서 받는 것이라 실패해도 화면에 '연결이 잘 안 됩니다'를 띄우지 않는다 (call() 대신 직접 받음). 다음에 열 때 다시 시도
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webBible', pin: state.pin, date: '' }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        bibleLoading = false;
+        if (res && res.ok && res.books && res.books.length) bibleSave({ ver: res.ver, books: res.books });
+      })
+      .catch(function () { bibleLoading = false; });
+  });
+}
+// "역대하 25장", "역대하 27-28장", "스가랴 12:1-13:1", "스가랴 13:2-9", "잠언 28-31장" → 절 목록
+function bibleLocal(ref, cb) {
+  bibleGet(function (d) {
+    if (!d) return cb(null);
+    var m = /^(\S+)\s+(.+)$/.exec(String(ref || '').trim()); if (!m) return cb(null);
+    var book = null; d.books.forEach(function (b) { if (b[0] === m[1]) book = b; }); if (!book) return cb(null);
+    var r = m[2].replace(/장$/, '').replace(/\s/g, ''), x, sc, sv, ec, ev;
+    if ((x = /^(\d+):(\d+)-(\d+):(\d+)$/.exec(r))) { sc = +x[1]; sv = +x[2]; ec = +x[3]; ev = +x[4]; }
+    else if ((x = /^(\d+):(\d+)-(\d+)$/.exec(r))) { sc = ec = +x[1]; sv = +x[2]; ev = +x[3]; }
+    else if ((x = /^(\d+):(\d+)$/.exec(r))) { sc = ec = +x[1]; sv = ev = +x[2]; }
+    else if ((x = /^(\d+)-(\d+)$/.exec(r))) { sc = +x[1]; ec = +x[2]; sv = 1; ev = 999; }
+    else if ((x = /^(\d+)$/.exec(r))) { sc = ec = +x[1]; sv = 1; ev = 999; }
+    else return cb(null);
+    var out = [];
+    for (var c = sc; c <= ec; c++) {
+      var vs = book[1][c - 1] || [];
+      for (var v = (c === sc ? sv : 1); v <= Math.min(c === ec ? ev : 999, vs.length); v++) if (vs[v - 1] != null) out.push({ c: c, v: v, t: vs[v - 1] });
+    }
+    cb(out.length ? { ok: true, ref: ref, verses: out } : null);
+  });
+}
 function goHome() { setTab('word'); if (state.date !== state.today) fetchDay(state.today); }
 function setTab(t) {
   state.tab = t;
