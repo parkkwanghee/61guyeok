@@ -576,8 +576,15 @@ document.addEventListener('click', function (e) {
   // 한 번에 하나만 펼친다: 다른 줄은 접는다
   if (open) acc.parentNode.querySelectorAll('.acc.open').forEach(function (o) { if (o !== acc) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); } });
   acc.classList.toggle('open', open); body.classList.toggle('hide', !open);
-  if (open) hd.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (!open || body.getAttribute('data-done')) return;
+  // 누른 장의 제목과 1절이 메뉴 바로 아래(화면 위쪽)에 오도록 내린다. 앞 장이 접혀 자리가 바뀐 뒤에 계산한다
+  function toTop() {
+    requestAnimationFrame(function () {
+      var nav = document.querySelector('nav'), y = hd.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0) - 6;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    });
+  }
+  if (!open) return;
+  if (body.getAttribute('data-done')) return toTop();
   function show(res) {
     if (!res || !res.ok || !res.verses || !res.verses.length) { body.innerHTML = '<p class="muted">본문을 불러오지 못했어요. 다시 눌러 주세요.</p>'; acc.classList.remove('open'); return; }
     bibleCache[ref] = res;
@@ -587,12 +594,13 @@ document.addEventListener('click', function (e) {
       h += '<span class="vs"><span class="vn">' + x.v + '</span>' + esc(x.t) + '</span>';
     });
     body.innerHTML = h; body.setAttribute('data-done', '1');
+    toTop();
   }
   if (bibleCache[ref]) return show(bibleCache[ref]);
   // 폰에 저장된 성경이 있으면 폰에서 바로 찾고, 아직 없으면 서버에서 그 부분만 받는다
   bibleLocal(ref, function (res) {
     if (res) return show(res);
-    body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>';
+    body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>'; toTop();
     call('webChapter', [state.pin, ref], show);
   });
 });
