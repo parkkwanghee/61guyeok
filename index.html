@@ -17,6 +17,9 @@
          font-size: 19px; line-height: 1.6; color: var(--ink); background: var(--bg); word-break: keep-all; }
   header { background: var(--navy); color:#fff; padding: 14px 16px 10px; }
   header h1 { margin:0; font-size: 21px; }
+  .bars { background: var(--navy); color:#fff; border-radius:14px; padding:8px 10px; margin-bottom:12px; }
+  .bars .datebar:first-child, .bars .hide + .datebar { margin-top:0; }
+  .bars .datebar { gap:6px; } .bars .datebar .d { white-space:nowrap; font-size:18px; } .bars .datebar button { min-width:0; padding:8px 10px; white-space:nowrap; }
   .datebar { display:flex; align-items:center; gap:8px; margin-top:8px; }
   .datebar .d { flex:1; text-align:center; font-size:19px; font-weight:700; }
   .datebar button { background:#3a4f7a; color:#fff; border:0; border-radius:10px; font-size:17px; padding:8px 12px; min-width:64px; }
@@ -102,17 +105,6 @@
 <div id="app" class="hide">
   <header>
     <h1>61구역 섬김일지</h1>
-    <div class="datebar" id="dayBar">
-      <button onclick="move(-1)">◀ 전날</button>
-      <div class="d" id="dateText" onclick="goToday()"></div>
-      <button onclick="move(1)">다음 ▶</button>
-    </div>
-    <div class="datebar hide" id="monthBar">
-      <button onclick="moveMonth(-1)">◀ 지난달</button>
-      <div class="d" id="monthText" onclick="goToday()"></div>
-      <button onclick="moveMonth(1)">다음 달 ▶</button>
-    </div>
-    <button id="todayBtn" class="todaybtn hide" onclick="goToday()">↩ 오늘로 돌아가기</button>
   </header>
   <nav>
     <div class="groups">
@@ -136,6 +128,20 @@
     </div>
   </nav>
   <main>
+    <!-- 날짜·달 막대는 메뉴 아래(내용 맨 위)에 둔다: 묶음을 바꿔도 메뉴 자리가 움직이지 않게 -->
+    <div id="bars" class="bars">
+      <div class="datebar" id="dayBar">
+        <button onclick="move(-1)">◀ 전날</button>
+        <div class="d" id="dateText" onclick="goToday()"></div>
+        <button onclick="move(1)">다음 ▶</button>
+      </div>
+      <div class="datebar hide" id="monthBar">
+        <button onclick="moveMonth(-1)">◀ 지난달</button>
+        <div class="d" id="monthText" onclick="goToday()"></div>
+        <button onclick="moveMonth(1)">다음 달 ▶</button>
+      </div>
+      <button id="todayBtn" class="todaybtn hide" onclick="goToday()">↩ 오늘로 돌아가기</button>
+    </div>
     <div id="loading" class="card muted">불러오는 중…</div>
     <section id="tab-word"></section>
     <section id="tab-amsong" class="hide"></section>
@@ -526,6 +532,7 @@ function updateBars() {
   var away = day ? state.date !== state.today : mon ? ym(state.date) !== ym(state.today) : false;
   $('todayBtn').classList.toggle('hide', !away);
   $('todayBtn').textContent = mon ? '↩ 이번 달로 돌아가기' : '↩ 오늘로 돌아가기';
+  $('bars').classList.toggle('hide', !day && !mon);
   if (state.date) {
     var m = +state.date.slice(5, 7), y = state.date.slice(0, 4);
     $('monthText').textContent = (y !== (state.today || '').slice(0, 4) ? y + '년 ' : '') + m + '월' + (ym(state.date) === ym(state.today) ? ' · 이번 달' : '');
