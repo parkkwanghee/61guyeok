@@ -15,16 +15,21 @@
   * { box-sizing: border-box; }
   body { margin:0; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
          font-size: 19px; line-height: 1.6; color: var(--ink); background: var(--bg); word-break: keep-all; }
-  header { background: var(--navy); color:#fff; padding: 14px 16px 10px; position: sticky; top:0; z-index:5; }
+  header { background: var(--navy); color:#fff; padding: 14px 16px 10px; }
   header h1 { margin:0; font-size: 21px; }
   .datebar { display:flex; align-items:center; gap:8px; margin-top:8px; }
   .datebar .d { flex:1; text-align:center; font-size:19px; font-weight:700; }
   .datebar button { background:#3a4f7a; color:#fff; border:0; border-radius:10px; font-size:17px; padding:8px 12px; min-width:64px; }
   .todaybtn { display:block; width:100%; margin-top:8px; background:#f6c445; color:#1b2230; border:0; border-radius:10px; font-size:18px; font-weight:700; padding:9px; }
-  nav { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; padding:10px 12px; background:#fff; border-bottom:1px solid var(--line); }
-  nav button { font-size:18px; padding:10px 4px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
-  nav button.wide { grid-column: 1 / -1; }
-  nav button.wide2 { grid-column: span 2; }
+  /* 메뉴: 위 줄 4묶음(말씀·돌봄·회계·모임), 아래 줄 그 묶음의 화면들. 내려도 위에 붙어 있다 */
+  nav { position: sticky; top:0; z-index:5; padding:8px 12px; background:#fff; border-bottom:1px solid var(--line); box-shadow:0 2px 6px rgba(0,0,0,.06); }
+  nav .groups { display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; }
+  nav .groups button { font-size:18px; font-weight:700; min-height:48px; padding:6px 2px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  nav .groups button.on { background: var(--navy); color:#fff; border-color: var(--navy); }
+  nav .subs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; margin-top:8px; }
+  nav .subs button { font-size:16px; min-height:44px; padding:4px 2px; border:0; border-radius:999px; background:#eef1f6; color:var(--ink); white-space:nowrap; }
+  nav .subs button.on { background:#f6c445; color:#1b2230; font-weight:700; }
+  .card { scroll-margin-top: 130px; }
   label.f, div.f { display:block; margin-top:10px; } label.f > span, div.f > span { display:block; font-size:16px; color:var(--sub); margin-bottom:4px; }
   label.f input, label.f select, label.f textarea { width:100%; font-size:18px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-family:inherit; color:var(--ink); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; } .chip { display:inline-flex; align-items:center; gap:4px; font-size:17px; padding:6px 10px; border:1px solid var(--line); border-radius:20px; background:#fff; }
@@ -47,7 +52,6 @@
   @media print { body.reporting > *:not(#report) { display:none !important; } body.reporting { background:#fff; padding:0 !important; }
     #report { position:static; background:#fff; overflow:visible; } #report .rbar { display:none; } #report .a4 { box-shadow:none; margin:0; max-width:none; padding:0; } #report .p1 { break-after:page; page-break-after:always; } .rt th, .rs .diag { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .ruled { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     @page { size:A4; margin:16mm; } }
-  nav button.on { background: var(--navy); color:#fff; border-color: var(--navy); font-weight:700; }
   main { padding: 12px; max-width: 680px; margin: 0 auto; }
   .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
   .card h2 { margin: 0 0 10px; font-size: 20px; color: var(--navy); }
@@ -67,14 +71,16 @@
   .bday.today { background: #fff7e6; margin: 0 -16px; padding: 12px 16px; }
   .tag { display:inline-block; font-size:15px; padding:1px 8px; border-radius:8px; background:#eef1f6; color:var(--sub); margin-left:6px; }
   .tag.ok { background:#e6f3ea; color:var(--green); } .tag.no { background:#fbeaea; color:var(--red); }
-  .copy { font-size:16px; padding:6px 12px; border-radius:10px; border:1px solid var(--line); background:#fff; margin-top:6px; }
+  .copy { font-size:17px; min-height:46px; padding:8px 16px; border-radius:12px; border:1px solid #c9d0db; background:#fff; color:var(--ink); margin-top:8px; }
+  .addbtn { margin-top:0; margin-bottom:12px; }
+  .byline { margin-top:10px; } .byline .copy { min-height:40px; margin:0 0 0 6px; padding:4px 12px; font-size:16px; }
   table { width:100%; border-collapse: collapse; font-size: 17px; }
   td { padding: 7px 2px; border-bottom: 1px solid var(--line); } td.n { text-align:right; white-space:nowrap; }
   #pin { max-width: 420px; margin: 40px auto; }
   #pin input { width:100%; font-size: 30px; letter-spacing: 8px; text-align:center; padding: 12px; border: 2px solid var(--line); border-radius: 14px; }
   .err { color: var(--red); font-weight: 700; margin-top: 10px; }
   .hide { display:none !important; }
-  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 17px; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom,0px)); transform: translateX(-50%); z-index: 90; width: max-content; max-width: 90vw; text-align: center; background: #222; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 17px; }
   footer { text-align:center; padding: 10px 0 30px; }
   footer button { background:none; border:0; color: var(--sub); text-decoration: underline; font-size: 16px; }
 </style>
@@ -94,25 +100,38 @@
 <div id="app" class="hide">
   <header>
     <h1>61구역 섬김일지</h1>
-    <div class="datebar">
+    <div class="datebar" id="dayBar">
       <button onclick="move(-1)">◀ 전날</button>
       <div class="d" id="dateText" onclick="goToday()"></div>
       <button onclick="move(1)">다음 ▶</button>
     </div>
+    <div class="datebar hide" id="monthBar">
+      <button onclick="moveMonth(-1)">◀ 지난달</button>
+      <div class="d" id="monthText" onclick="goToday()"></div>
+      <button onclick="moveMonth(1)">다음 달 ▶</button>
+    </div>
     <button id="todayBtn" class="todaybtn hide" onclick="goToday()">↩ 오늘로 돌아가기</button>
   </header>
   <nav>
-    <button data-tab="word" class="on">오늘 말씀</button>
-    <button data-tab="amsong">이번 주 암송</button>
-    <button data-tab="room">말씀방 글</button>
-    <button data-tab="bday">구원생일</button>
-    <button data-tab="money">회계 보고</button>
-    <button data-tab="dues">구역회비</button>
-    <button data-tab="visit">심방 기록</button>
-    <button data-tab="pray">기도제목</button>
-    <button data-tab="event">경조사</button>
-    <button data-tab="meet">모임·당번</button>
-    <button data-tab="news" class="wide2">⛪ 교회 소식지</button>
+    <div class="groups">
+      <button data-g="word" class="on">📖 말씀</button>
+      <button data-g="care">🤝 돌봄</button>
+      <button data-g="money">💰 회계</button>
+      <button data-g="meet">👥 모임</button>
+    </div>
+    <div class="subs">
+      <button data-tab="word" data-grp="word" class="on">오늘 말씀</button>
+      <button data-tab="amsong" data-grp="word">이번 주 암송</button>
+      <button data-tab="room" data-grp="word">말씀방 글</button>
+      <button data-tab="visit" data-grp="care" class="hide">심방</button>
+      <button data-tab="pray" data-grp="care" class="hide">기도제목</button>
+      <button data-tab="event" data-grp="care" class="hide">경조사</button>
+      <button data-tab="bday" data-grp="care" class="hide">구원생일</button>
+      <button data-tab="money" data-grp="money" class="hide">회계 보고</button>
+      <button data-tab="dues" data-grp="money" class="hide">구역회비</button>
+      <button data-tab="meet" data-grp="meet" class="hide">모임·당번</button>
+      <button data-tab="news" data-grp="meet" class="hide">⛪ 교회 소식지</button>
+    </div>
   </nav>
   <main>
     <div id="loading" class="card muted">불러오는 중…</div>
@@ -128,7 +147,7 @@
     <section id="tab-event" class="hide"></section>
     <section id="tab-meet" class="hide"></section>
   </main>
-  <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--navy);text-decoration:none;border:2px solid var(--navy);border-radius:12px;padding:10px 18px">📲 폰에 앱으로 설치</button><button id="logoutBtn" onclick="forget()">로그아웃</button><button id="homeBtn" class="hide" onclick="goHome()" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;transition:opacity .2s;font-size:19px;font-weight:700;color:#fff;background:var(--navy,#24365c);text-decoration:none;border:0;border-radius:999px;padding:12px 30px;box-shadow:0 4px 14px rgba(0,0,0,.25)">🏠 홈으로</button></footer>
+  <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--navy);text-decoration:none;border:2px solid var(--navy);border-radius:12px;padding:10px 18px">📲 폰에 앱으로 설치</button><button id="logoutBtn" onclick="forget()">로그아웃</button><button id="homeBtn" class="hide" onclick="goHome()" style="display:block;margin:4px auto 0;font-size:19px;font-weight:700;color:#fff;background:var(--navy,#24365c);text-decoration:none;border:0;border-radius:999px;padding:12px 30px;min-height:48px">🏠 홈으로</button></footer>
 </div>
 <div id="bulletin" class="hide" style="position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column">
   <div style="flex:none;display:flex;background:var(--navy)">
@@ -215,7 +234,12 @@ function nameOpts(sel) {
   }).join('');
 }
 function fRow(label, html) { return '<label class="f"><span>' + label + '</span>' + html + '</label>'; }
-function byField(id) { return fRow('기록자 (내 이름)', '<input id="' + id + '" value="' + esc(myName()) + '" placeholder="예: 박광희">'); }
+function byField(id) {
+  var n = myName(), f = fRow('기록자 (내 이름)', '<input id="' + id + '" value="' + esc(n) + '" placeholder="예: 박광희">');
+  if (!n) return f;
+  // 이름을 한 번 넣은 폰에서는 칸 대신 한 줄로 보여 준다
+  return '<div class="muted byline">기록자: <b>' + esc(n) + '</b><button type="button" class="copy" onclick="this.parentNode.classList.add(\'hide\');this.parentNode.nextElementSibling.classList.remove(\'hide\')">바꾸기</button></div><div class="hide">' + f + '</div>';
+}
 function ago(days) { return days === null || days === undefined ? '기록 없음' : days === 0 ? '오늘' : days + '일 전'; }
 function shortDate(ymd) { return ymd ? koDate(ymd) : ''; }
 function careSave(data, btn, done) {
@@ -243,7 +267,7 @@ function renderCare() {
   var today = state.today, h;
 
   // 심방 기록
-  h = '<div class="card"><h2>심방 기록하기</h2>'
+  h = addBtn('vForm', '＋ 심방 기록하기') + '<div class="card hide" id="vForm"><h2>심방 기록하기</h2>'
     + fRow('날짜', '<input type="date" id="vDate" value="' + today + '">')
     + fRow('구역원', '<select id="vName">' + nameOpts() + '</select>')
     + fRow('구분', '<select id="vType"><option>심방</option><option>전화</option><option>병문안</option><option>기타</option></select>')
@@ -270,7 +294,7 @@ function renderCare() {
 
   // 기도제목
   var ps = c.prayers || [], act = ps.filter(function (p) { return p.status !== '응답'; }), ans = ps.filter(function (p) { return p.status === '응답'; });
-  h = '<div class="card"><h2>기도제목 나누기</h2>'
+  h = addBtn('pForm', '＋ 기도제목 올리기') + '<div class="card hide" id="pForm"><h2>기도제목 나누기</h2>'
     + fRow('구역원', '<select id="pName">' + nameOpts() + '</select>')
     + fRow('기도제목', '<textarea id="pText" rows="3"></textarea>')
     + byField('pBy')
@@ -291,7 +315,7 @@ function renderCare() {
 
   // 경조사·병문안
   var ev = c.events || [], open = ev.filter(function (e) { return e.status !== '완료'; }), done = ev.filter(function (e) { return e.status === '완료'; });
-  h = '<div class="card"><h2>경조사 · 전출입 알리기</h2><p class="muted">여기 올린 소식은 구역모임 소식(보고서)의 「전출입」·「애경사」 칸에 자동으로 들어가요.</p>'
+  h = addBtn('eForm', '＋ 경조사 · 전출입 알리기') + '<div class="card hide" id="eForm"><h2>경조사 · 전출입 알리기</h2><p class="muted">여기 올린 소식은 구역모임 소식(보고서)의 「전출입」·「애경사」 칸에 자동으로 들어가요.</p>'
     + fRow('날짜', '<input type="date" id="eDate" value="' + today + '">')
     + fRow('구역원', '<select id="eName">' + nameOpts() + '</select>')
     + fRow('종류', '<select id="eType">' + ['입원', '수술', '출산', '결혼', '개업', '장례', '군입대', '이사', '새신자', '전입', '전출', '기타'].map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select>')
@@ -327,7 +351,7 @@ function renderCare() {
       + '<div class="verse" style="font-size:17px;margin-top:10px;background:#f4f6f9;border-radius:10px;padding:10px">' + esc(msg) + '</div>'
       + '<button class="btn light" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">당번 안내 문구 복사</button>';
   } else h += '<p class="muted">시트 「월별 당번」에 ' + m + '월 당번을 넣으면 여기에 나오고, 보낼 안내 문구도 만들어져요.</p>';
-  h += '</div><div class="card" id="meetForm"><h2>구역 모임 기록</h2>'
+  h += '</div>' + addBtn('meetForm', '＋ 구역 모임 기록하기') + '<div class="card hide" id="meetForm"><h2>구역 모임 기록</h2>'
     + '<p class="muted">모임 날 출석을 체크하고 간증을 요약해 두면, 그 달 경조사 소식과 함께 전도인께 드릴 보고서가 만들어져요. 같은 날짜로 다시 저장하면 고쳐져요.</p>'
     + fRow('날짜', '<input type="date" id="mDate" value="' + today + '">')
     + fRow('모임', '<input id="mTitle" value="구역 모임">')
@@ -376,7 +400,7 @@ function editMeeting(i) {
   var p = String(x.present || '').split(/\s*,\s*/);
   document.querySelectorAll('.mChk').forEach(function (k) { k.checked = p.indexOf(k.value) >= 0; });
   $('mCount').textContent = document.querySelectorAll('.mChk:checked').length;
-  $('meetForm').scrollIntoView({ behavior: 'smooth' });
+  toggleForm('meetForm', true);
 }
 var RGROUPS = [['은장회', '은빛 장년회'], ['봉사회', '봉사회'], ['어머니회', '어머니회'], ['청년회', '청년회']];
 var MOVE_KINDS = ['이사', '새신자', '전입', '전출'];
@@ -463,7 +487,10 @@ function eventDone(row, btn) {
 function move(n) { fetchDay(addDays(state.date, n)); }
 function goToday() { if (state.date !== state.today) fetchDay(state.today); }
 
-document.querySelectorAll('nav button').forEach(function (b) {
+document.querySelectorAll('nav .groups button').forEach(function (b) {
+  b.addEventListener('click', function () { setTab(GROUP_FIRST[b.getAttribute('data-g')]); });
+});
+document.querySelectorAll('nav .subs button').forEach(function (b) {
   b.addEventListener('click', function () {
     var t = b.getAttribute('data-tab');
     // 교회 소식지: 누르면 이번 주 소식지를 바로 연다. 닫으면 보던 화면으로 돌아간다
@@ -473,22 +500,53 @@ document.querySelectorAll('nav button').forEach(function (b) {
   });
 });
 // 홈 = 오늘 날짜의 「오늘 말씀」. 로그아웃은 홈에서만, 다른 화면에서는 「홈으로」
+// 「홈으로」는 화면 맨 끝에 보통 버튼으로 둔다 (끝까지 내려야 보이고, 내용을 가리지 않음)
 function updateFooter() {
   var home = state.tab === 'word' && state.date === state.today;
-  if ($('logoutBtn')) { $('logoutBtn').classList.toggle('hide', !home); $('homeBtn').classList.toggle('hide', home); document.body.style.paddingBottom = home ? '' : '84px'; homeAtEnd(); }
-// 「홈으로」는 화면 맨 끝까지 내렸을 때만 보인다 (내용이 짧으면 바로 보임)
-function homeAtEnd() {
-  var b = $('homeBtn'); if (!b) return;
-  var end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
-  b.style.opacity = end ? '1' : '0'; b.style.pointerEvents = end ? '' : 'none';
+  if ($('logoutBtn')) { $('logoutBtn').classList.toggle('hide', !home); $('homeBtn').classList.toggle('hide', home); }
+  updateBars();
 }
-window.addEventListener('scroll', homeAtEnd, { passive: true });
-window.addEventListener('resize', homeAtEnd);
+// 메뉴 묶음과 날짜 막대
+var GROUP_OF = { word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', money: 'money', dues: 'money', meet: 'meet', news: 'meet' };
+var GROUP_FIRST = { word: 'word', care: 'visit', money: 'money', meet: 'meet' };
+var DAY_TABS = ['word', 'amsong', 'room'], MONTH_TABS = ['bday', 'money', 'dues'];
+function ym(d) { return d ? d.slice(0, 7) : ''; }
+function updateBars() {
+  var t = state.tab, g = GROUP_OF[t] || 'word';
+  document.querySelectorAll('nav .groups button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === g); });
+  document.querySelectorAll('nav .subs button').forEach(function (b) {
+    b.classList.toggle('hide', b.getAttribute('data-grp') !== g);
+    b.classList.toggle('on', b.getAttribute('data-tab') === t);
+  });
+  var day = DAY_TABS.indexOf(t) >= 0, mon = MONTH_TABS.indexOf(t) >= 0;
+  $('dayBar').classList.toggle('hide', !day);
+  $('monthBar').classList.toggle('hide', !mon);
+  var away = day ? state.date !== state.today : mon ? ym(state.date) !== ym(state.today) : false;
+  $('todayBtn').classList.toggle('hide', !away);
+  $('todayBtn').textContent = mon ? '↩ 이번 달로 돌아가기' : '↩ 오늘로 돌아가기';
+  if (state.date) {
+    var m = +state.date.slice(5, 7), y = state.date.slice(0, 4);
+    $('monthText').textContent = (y !== (state.today || '').slice(0, 4) ? y + '년 ' : '') + m + '월' + (ym(state.date) === ym(state.today) ? ' · 이번 달' : '');
+  }
+}
+function moveMonth(n) {
+  var y = +state.date.slice(0, 4), m = +state.date.slice(5, 7) + n;
+  if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+  var key = y + '-' + (m < 10 ? '0' : '') + m;
+  fetchDay(key === ym(state.today) ? state.today : key + '-01');
+}
+// 입력 칸은 「＋ 기록하기」를 눌렀을 때만 펼친다
+function addBtn(id, label) { return '<button class="btn light addbtn" id="' + id + 'Btn" data-label="' + label + '" onclick="toggleForm(\'' + id + '\')">' + label + '</button>'; }
+function toggleForm(id, open) {
+  var f = $(id), b = $(id + 'Btn'); if (!f) return;
+  if (open === undefined) open = f.classList.contains('hide');
+  f.classList.toggle('hide', !open);
+  if (b) b.textContent = open ? '✕ 닫기' : b.getAttribute('data-label');
+  if (open) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function goHome() { setTab('word'); if (state.date !== state.today) fetchDay(state.today); }
 function setTab(t) {
   state.tab = t;
-  document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
   ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'visit', 'pray', 'event', 'meet'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
   window.scrollTo(0, 0);
   updateFooter();
@@ -512,7 +570,6 @@ function copyBtn(text, label) { copies.push(text); return '<button class="copy" 
 function render() {
   var d = state.data; copies = [];
   $('dateText').textContent = koDate(d.date) + (d.date === d.today ? ' · 오늘' : '');
-  $('todayBtn').classList.toggle('hide', d.date === d.today);
   updateFooter();
   $('loading').classList.add('hide');
 
@@ -680,7 +737,7 @@ function play() {
 // 앱 설치 (안드로이드 크롬): 설치 가능하면 버튼을 보여 준다
 var deferredInstall = null;
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; $('installBtn').classList.remove('hide'); });
-window.addEventListener('appinstalled', function () { $('installBtn').classList.add('hide'); toast('설치했습니다. 바탕화면의 61구역 아이콘을 누르세요.'); });
+window.addEventListener('appinstalled', function () { $('installBtn').classList.add('hide'); toast('설치했습니다. 홈 화면의 「섬김일지」 아이콘을 누르세요.'); });
 function install() { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
