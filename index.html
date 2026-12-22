@@ -26,15 +26,16 @@
   .datebar .d { flex:1; text-align:center; font-size:19px; font-weight:700; }
   .datebar button { background:#fff; color:var(--headink); border:0; border-radius:10px; font-size:17px; padding:8px 12px; min-width:64px; }
   .todaybtn { display:block; width:100%; margin-top:8px; background:var(--acc); color:var(--ink); border:0; border-radius:10px; font-size:18px; font-weight:700; padding:9px; }
-  /* 제목줄과 메뉴는 한 덩어리로 위에 붙어 있다: 제목, 4묶음(말씀·섬김·회계·모임), 그 묶음의 화면들. 고른 묶음만 흰색으로 아래 줄과 이어진다 */
+  /* 제목줄과 메뉴는 한 덩어리로 위에 붙어 있다: 제목, 5묶음(말씀·모임·섬김·묵상·회계), 그 묶음의 화면들. 고른 묶음만 흰색으로 아래 줄과 이어진다 */
   nav { position: sticky; top:0; z-index:5; background: var(--head); box-shadow:0 2px 6px rgba(0,0,0,.1); }
-  nav .groups { display:grid; grid-template-columns: repeat(4, 1fr); padding:0 6px; }
-  nav .groups button { font-size:18px; font-weight:700; min-height:44px; padding:4px 2px; border:0; border-radius:12px 12px 0 0; background:none; color:var(--headink); white-space:nowrap; }
+  nav .groups { display:grid; grid-template-columns: repeat(5, 1fr); padding:0 4px; }
+  nav .groups button { font-size:17px; font-weight:700; min-height:44px; padding:4px 0; border:0; border-radius:12px 12px 0 0; background:none; color:var(--headink); white-space:nowrap; }
   nav .groups button.on { background:#fff; color:var(--main); }
   nav .subs { display:grid; grid-auto-flow:column; grid-auto-columns:auto; background:#fff; padding:0 8px; }
   nav .subs button { font-size:17px; min-height:44px; padding:6px 2px 2px; border:0; border-bottom:4px solid transparent; background:none; color:var(--sub); white-space:nowrap; }
   nav .subs button.on { color:var(--main); border-bottom-color:var(--acc); font-weight:700; }
   @media (max-width:379px) { nav .groups button { font-size:16px; } nav .subs button { font-size:15px; } }
+  @media (max-width:339px) { nav .groups button { font-size:14px; } }
   .card { scroll-margin-top: 140px; }
   label.f, div.f { display:block; margin-top:10px; } label.f > span, div.f > span { display:block; font-size:16px; color:var(--sub); margin-bottom:4px; }
   label.f input, label.f select, label.f textarea { width:100%; font-size:18px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-family:inherit; color:var(--ink); }
@@ -99,6 +100,13 @@
   #vmenu button { font-size:18px; font-weight:700; min-height:48px; padding:6px 20px; border:0; border-radius:12px; background:#fff; color:var(--main); white-space:nowrap; } #vmenu .vx { background:#444; color:#fff; padding:6px 16px; }
   .accb .vn { color:var(--verse); font-weight:700; font-size:15px; margin-right:6px; }
   .accb .ch { margin:12px 0 4px; color:var(--main); font-weight:700; } .accb .ch:first-child { margin-top:2px; }
+  /* 묵상: 적는 칸은 글이 길어지면 함께 늘어난다. 쌓인 묵상은 제목을 누르면 펼쳐진다 */
+  .ued { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:16px; } .uadm { display:flex; align-items:center; gap:8px; padding-bottom:14px; } .uadm .copy { margin:0; }
+  #uText, .ut3 { min-height:260px; line-height:1.7; field-sizing:content; } .ucount { text-align:right; font-size:16px; color:var(--sub); margin-top:4px; }
+  .mu { border-bottom:1px solid var(--line); } .mu:last-of-type { border-bottom:0; } .mu summary { list-style:none; cursor:pointer; padding:12px 0; } .mu summary::-webkit-details-marker { display:none; }
+  .mu .ut { display:flex; justify-content:space-between; gap:10px; font-weight:700; overflow-wrap:anywhere; } .mu .ut::after { content:'▾'; color:var(--sub); font-weight:400; } .mu[open] .ut::after { content:'▴'; }
+  .mu .uref { color:var(--main); font-weight:700; padding-bottom:6px; }
+  .mu .ux { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; padding:0 0 16px; }
   .addbtn { margin-top:0; margin-bottom:12px; scroll-margin-top: 140px; }
   /* 맨 위에서 끌어내려도 새로고침되지 않게 (쓰던 기록이 날아가지 않도록) */
   html, body { overscroll-behavior-y: contain; }
@@ -133,6 +141,7 @@
       <button data-g="word" class="on">📖 말씀</button>
       <button data-g="meet">👥 모임</button>
       <button data-g="care">🤝 섬김</button>
+      <button data-g="muse">✍️ 묵상</button>
       <button data-g="money">💰 회계</button>
     </div>
     <div class="subs">
@@ -143,6 +152,7 @@
       <button data-tab="pray" data-grp="care" class="hide">기도제목</button>
       <button data-tab="event" data-grp="care" class="hide">경조사</button>
       <button data-tab="bday" data-grp="care" class="hide">구원생일</button>
+      <button data-tab="muse" data-grp="muse" class="hide">묵상 기록</button>
       <button data-tab="money" data-grp="money" class="hide">회계 보고</button>
       <button data-tab="dues" data-grp="money" class="hide">구역회비</button>
       <button data-tab="meet" data-grp="meet" class="hide">모임·당번</button>
@@ -183,6 +193,7 @@
     <section id="tab-pray" class="hide"></section>
     <section id="tab-event" class="hide"></section>
     <section id="tab-meet" class="hide"></section>
+    <section id="tab-muse" class="hide"></section>
   </main>
   <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--main);text-decoration:none;border:2px solid var(--main);border-radius:12px;padding:10px 18px">📲 폰에 앱으로 설치</button><button id="logoutBtn" onclick="forget()">로그아웃</button><button id="homeBtn" class="hide" onclick="goHome()" style="display:block;margin:4px auto 0;font-size:19px;font-weight:700;color:#fff;background:var(--main);text-decoration:none;border:0;border-radius:999px;padding:12px 30px;min-height:48px">🏠 홈으로</button></footer>
 </div>
@@ -252,7 +263,7 @@ function kstToday() { return new Date(Date.now() + 9 * 3600e3).toISOString().sli
 function quickGet(ymd) {
   try { return JSON.parse(load(QUICK_KEY)).filter(function (x) { return x.date === ymd; })[0] || null; } catch (e) { return null; }
 }
-function showLoading() { $('loading').classList.toggle('hide', !state.pending || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0)); }
+function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'muse' || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0)); }
 
 function fetchDay(ymd) {
   var seq = ++state.seq, want = state.want = ymd || kstToday();
@@ -596,8 +607,8 @@ function updateFooter() {
   updateBars();
 }
 // 메뉴 묶음과 날짜 막대
-var GROUP_OF = { word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', money: 'money', dues: 'money', meet: 'meet', news: 'meet', find: 'meet' };
-var GROUP_FIRST = { word: 'word', care: 'visit', money: 'money', meet: 'meet' };
+var GROUP_OF = { word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', muse: 'muse', money: 'money', dues: 'money', meet: 'meet', news: 'meet', find: 'meet' };
+var GROUP_FIRST = { word: 'word', care: 'visit', muse: 'muse', money: 'money', meet: 'meet' };
 var DAY_TABS = ['word', 'room'], WEEK_TABS = ['amsong'], MONTH_TABS = ['bday', 'money', 'dues'];
 function ym(d) { return d ? d.slice(0, 7) : ''; }
 // 암송의 한 주는 월요일~주일
@@ -877,11 +888,12 @@ function renderCareKeep() {
 }
 function setTab(t) {
   state.tab = t;
-  ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'meet'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
+  ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'meet', 'muse'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
   window.scrollTo(0, 0);
   updateFooter();
   showLoading();
   if (t === 'find') newsShow();
+  if (t === 'muse') museShow();
 }
 
 function copyText(t) {
@@ -1200,6 +1212,127 @@ function newsRun(keep) {
   if (r.miss.length && r.words.length) h += '<div class="muted" style="margin:0 4px 12px">「' + esc(r.miss.join(', ')) + '」은(는) 소식지에 없는 말이라 빼고 찾았습니다.</div>';
   out.innerHTML = h;
   if (!keep) out.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ===== 묵상: 제목과 내용을 직접 적어 시트 「묵상」 탭에 쌓는다 (Muse.gs) =====
+// 쓰던 글은 저장을 마칠 때까지 이 폰에 임시로 보관한다. 쌓인 묵상은 폰에 저장하지 않고 열 때마다 받는다
+var MUSE_KEY = 'g61_muse_draft', museDraft = null, museBusy = false, museSeq = 0, muse = null, museEd = null;
+function museGetDraft() {
+  if (!museDraft) { try { museDraft = JSON.parse(load(MUSE_KEY)); } catch (e) {} }
+  return museDraft = museDraft || { title: '', ref: '', text: '' };
+}
+function museTyped() {
+  var d = museGetDraft(); d.title = $('uTitle').value; d.ref = $('uRef').value; d.text = $('uText').value;
+  store(MUSE_KEY, d.title || d.ref || d.text ? JSON.stringify(d) : null);
+  museCount();
+}
+function museCount() {
+  var d = museGetDraft();
+  $('uCount').innerHTML = (d.title || d.ref || d.text ? '이 폰에 임시 보관됨 · ' : '') + '지금 <b>' + d.text.length.toLocaleString() + '자</b>';
+}
+function museShow() {
+  var d = museGetDraft();
+  // 고치던 글이 있으면 다른 메뉴에 다녀와도 지킨다. 비밀번호는 남기지 않는다
+  if (museEd) { museEd.querySelector('.upin').value = ''; if (!drafted(museEd)) museEd = null; }
+  $('tab-muse').innerHTML = '<div class="card"><h2>묵상 적기</h2>'
+    + fRow('묵상 제목', '<input id="uTitle" maxlength="100" autocomplete="off" oninput="museTyped()">')
+    + fRow('참고 성경 구절 (없으면 비움)', '<input id="uRef" maxlength="100" autocomplete="off" placeholder="예: 시편 23:1" oninput="museTyped()">')
+    + fRow('묵상 내용', '<textarea id="uText" maxlength="10000" oninput="museTyped()" placeholder="1,500자에서 2,000자 정도로 자유롭게 적어 주세요"></textarea>')
+    + '<div class="ucount" id="uCount"></div>' + byField('uBy').replace('기록자 (내 이름)', '작성자 (내 이름)').replace('기록자: ', '작성자: ')
+    + '<button class="btn" id="uSave" onclick="museSave()">저장</button>'
+    + '<p class="muted" style="margin-bottom:0">저장한 묵상은 이 앱을 함께 쓰는 분들이 모두 볼 수 있고, 저장한 뒤에는 관리자만 고치거나 지울 수 있어요.</p></div><div id="uList"></div>';
+  $('uTitle').value = d.title; $('uRef').value = d.ref || ''; $('uText').value = d.text;
+  museCount(); museBtn(); museList(); museLoad(0);
+}
+function museBtn(again) { var b = $('uSave'); if (b) { b.disabled = museBusy; b.textContent = museBusy ? '저장 중…' : again ? '다시 저장' : '저장'; } }
+/** call()과 달리 실패도 알려 준다: 긴 글을 적고 저장이 안 되었을 때 버튼이 멈춰 있지 않게 */
+function museCall(data, done) {
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webMuse', pin: state.pin, date: data }) })
+    .then(function (r) { return r.json(); }).catch(function () { return null; }).then(done);
+}
+function museSave() {
+  if (museBusy) return;
+  var d = museGetDraft(), title = d.title.trim(), text = d.text.trim(), by = v('uBy') || myName();
+  if (!title) { toast('묵상 제목을 적어 주세요'); return $('uTitle').focus(); }
+  if (!text) { toast('묵상 내용을 적어 주세요'); return $('uText').focus(); }
+  if (!by) { toast('작성자 이름을 적어 주세요'); return $('uBy').focus(); }
+  if (!confirm('저장한 뒤에는 관리자만 고치거나 지울 수 있어요. 저장할까요?')) return;
+  store(ME_KEY, by);
+  museBusy = true; museBtn(); museSeq++;
+  var sent = JSON.stringify(d);
+  museCall({ save: { title: title, ref: (d.ref || '').trim(), text: text, by: by } }, function (res) {
+    museBusy = false;
+    if (!res || !res.ok) { museBtn(true); toast('저장하지 못했어요. 적은 글은 그대로 있어요. 다시 눌러 주세요'); return; }
+    museSeq++; muse = { list: res.list, total: res.total, next: res.next };
+    // 저장하는 사이에 더 적었으면 그 글은 남겨 둔다
+    if (JSON.stringify(d) === sent) { museDraft = null; store(MUSE_KEY, null); $('uTitle').value = $('uRef').value = $('uText').value = ''; }
+    museCount(); museBtn(); museList();
+    toast('저장했어요');
+  });
+}
+function museLoad(skip) {
+  var seq = ++museSeq;
+  museCall({ skip: skip }, function (res) {
+    if (seq !== museSeq) return;   // 그사이 저장했거나 다시 열었으면 늦게 온 답은 버린다
+    if (!res || !res.ok) { if (muse && skip) { museList(); toast('불러오지 못했어요. 다시 눌러 주세요'); } else if (!muse) $('uList').innerHTML = '<div class="card muted">쌓인 묵상을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
+    muse = { list: skip ? muse.list.concat(res.list) : res.list, total: res.total, next: res.next };
+    museList();
+  });
+}
+function museList() {
+  var box = $('uList'); if (!box) return;
+  if (!muse) { box.innerHTML = '<div class="card muted">쌓인 묵상을 불러오는 중…</div>'; return; }
+  // 다시 그려도 펼쳐 읽던 글은 펼친 채로 둔다
+  var open = [].map.call(box.querySelectorAll('.mu[open]'), function (e) { return e.getAttribute('data-k'); });
+  var h = '<div class="card"><h2>쌓인 묵상 · ' + muse.total + '편</h2>';
+  if (!muse.list.length) h += '<p class="muted">아직 저장한 묵상이 없습니다.</p>';
+  muse.list.forEach(function (x, i) {
+    var k = x.at + ' ' + x.title;
+    var day = /^\d{4}-\d{2}-\d{2}/.test(x.at) ? koDate(x.at.slice(0, 10)) + x.at.slice(10) : x.at;
+    h += '<details class="mu" data-k="' + esc(k) + '"' + (open.indexOf(k) >= 0 ? ' open' : '') + '><summary><div class="ut">' + esc(x.title) + '</div><div class="muted">' + esc(x.by) + ' · ' + esc(day) + '</div></summary>' + (x.ref ? '<div class="uref">📖 ' + esc(x.ref) + '</div>' : '') + '<div class="ux">' + esc(x.text) + '</div>'
+      + '<div class="uadm muted">관리자 <button class="copy" onclick="museEdit(' + i + ',\'edit\')">고치기</button><button class="copy" onclick="museEdit(' + i + ',\'del\')">지우기</button></div></details>';
+  });
+  if (muse.next) h += '<button class="btn light" onclick="this.disabled=true;this.textContent=\'불러오는 중…\';museLoad(muse.next)">지난 묵상 더 보기</button>';
+  box.innerHTML = h + '</div>';
+  if (museEd) {
+    var at = [].filter.call(box.querySelectorAll('.mu'), function (e) { return e.getAttribute('data-k') === museEd.getAttribute('data-k'); })[0];
+    if (at) { at.open = true; at.appendChild(museEd); } else museEd = null;
+  }
+}
+/** 관리자: 그 글 아래에 고치는 칸이나 지우기 확인을 연다. 관리자 비밀번호는 누를 때마다 넣고 폰에 남기지 않는다 (서버가 확인) */
+function museEdit(i, op) {
+  var x = muse.list[i], del = op === 'del', el = document.createElement('div');
+  if (museEd) { if (drafted(museEd) && !confirm('고치던 글이 있어요. 그만둘까요?')) return; museEd.remove(); }
+  museSeq++;   // 늦게 온 목록이 고치는 사이에 줄 번호를 바꾸지 않게
+  el.className = 'ued'; el.setAttribute('data-k', x.at + ' ' + x.title);
+  el.innerHTML = (del ? '<b class="warn">이 묵상을 지울까요? 시트에서도 지워져요.</b>'
+    : fRow('묵상 제목', '<input class="ut1" maxlength="100" autocomplete="off" value="' + esc(x.title) + '">')
+      + fRow('참고 성경 구절 (없으면 비움)', '<input class="ut2" maxlength="100" autocomplete="off" value="' + esc(x.ref) + '">')
+      + fRow('묵상 내용', '<textarea class="ut3" maxlength="10000">' + esc(x.text) + '</textarea>'))
+    + fRow('관리자 비밀번호', '<input class="upin" type="password" inputmode="numeric" autocomplete="off">')
+    + '<button class="btn ugo">' + (del ? '지우기' : '고친 내용 저장') + '</button><button class="btn light uno">그만두기</button>';
+  el.querySelector('.uno').onclick = function () { el.remove(); museEd = null; };
+  el.querySelector('.ugo').onclick = function () { museAdmin(x, op, el); };
+  museEd = el;
+  $('uList').querySelectorAll('.mu')[i].appendChild(el);
+  el.scrollIntoView({ block: 'center' });
+}
+function museAdmin(x, op, el) {
+  var val = function (c) { var e = el.querySelector(c); return e ? e.value.trim() : ''; }, b = el.querySelector('.ugo'), label = op === 'del' ? '지우기' : '고친 내용 저장';
+  if (op === 'edit' && (!val('.ut1') || !val('.ut3'))) return toast('제목과 내용을 적어 주세요');
+  if (!val('.upin')) { toast('관리자 비밀번호를 넣어 주세요'); return el.querySelector('.upin').focus(); }
+  b.disabled = true; b.textContent = '확인 중…'; museSeq++;
+  museCall({ admin: { op: op, pin: val('.upin'), row: x.row, at: x.at, by: x.by, title: x.title, set: { title: val('.ut1'), ref: val('.ut2'), text: val('.ut3') } } }, function (res) {
+    b.disabled = false; b.textContent = label; el.querySelector('.upin').value = '';
+    if (!res || !res.ok) {
+      var e = res && res.error;
+      return toast(e === 'bad_admin' ? '관리자 비밀번호가 맞지 않아요' : e === 'admin_locked' ? '여러 번 틀려서 잠시 잠겼어요. 10분 뒤 다시 해 주세요' : e === 'no_admin_set' ? '관리자 비밀번호가 아직 설정되지 않았어요'
+        : e === 'gone' ? '시트에서 바뀌거나 지워진 글이에요. 묵상 메뉴를 다시 눌러 주세요' : '하지 못했어요. 잠시 뒤 다시 눌러 주세요');
+    }
+    museSeq++; el.remove(); if (museEd === el) museEd = null;
+    muse = { list: res.list, total: res.total, next: res.next };
+    museList(); toast(op === 'del' ? '지웠어요' : '고쳤어요');
+  });
 }
 
 // 암송 음원: 한 번 받으면 폰에 저장(최근 4주), 반복 재생 켜기/끄기
