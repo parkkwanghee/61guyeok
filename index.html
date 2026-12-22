@@ -81,6 +81,11 @@
   .copy { font-size:17px; min-height:46px; padding:8px 16px; border-radius:12px; border:1px solid var(--acc); background:#fff; color:var(--main); margin-top:8px; }
   /* 오늘 읽을 분량 아코디언 */
   /* 장을 누르면 지금 화면이 사라졌다가 새 장이 나타난다 (메뉴는 그대로) */
+  /* 버튼을 눌러 화면이 바뀔 때: 0.4초 사라지고 0.4초 나타난다 (사용자가 정한 빠르기) */
+  main, footer, nav .subs::after, #bulletin { transition:opacity .4s ease; }
+  #app.sw main, #app.sw footer, nav .subs::after, #bulletin.gone { opacity:0; }
+  nav .subs { position:relative; } nav .subs::after { content:''; position:absolute; inset:0; background:#fff; pointer-events:none; } #app.swn nav .subs::after { opacity:1; }
+  #app.sw section, #app.sw footer, #bulletin.gone { pointer-events:none; }
   #tab-word { transition:opacity .8s ease-out; } #tab-word.fading { opacity:0; transition:opacity .5s ease-in; }
   .acch { cursor:pointer; align-items:center; scroll-margin-top:140px; } .acch .chev { color:var(--sub); font-size:18px; transition:transform .2s; }
   .acc.open .acch .chev { transform:rotate(180deg); } .acc.open .acch { border-bottom:0; }
@@ -259,6 +264,11 @@ function fetchDay(ymd) {
     // 날짜에 딸린 다른 화면은 앞 날짜 것이 남지 않게 비운다
     ['room', 'bday', 'money', 'dues'].forEach(function (t) { $('tab-' + t).innerHTML = ''; });
     renderWord(q);
+  } else if (state.date && want !== state.date) {
+    // 저장해 둔 것이 없는 날·주·달: 막대는 바로 바꾸고, 앞의 것은 비운 채 「불러오는 중…」만 보인다
+    state.date = want; $('dateText').textContent = koDate(want) + (want === state.today ? ' · 오늘' : '');
+    ['word', 'amsong', 'room', 'bday', 'money', 'dues'].forEach(function (t) { $('tab-' + t).g61html = null; $('tab-' + t).innerHTML = ''; });
+    updateFooter();
   }
   showLoading();
   call('webData', [state.pin, ymd], function (res) {
@@ -271,11 +281,17 @@ function fetchDay(ymd) {
       return showPin('잠시 뒤 다시 해 주세요.');
     }
     store(PIN_KEY, state.pin);
+    // 「불러오는 중…」을 보고 있었으면 받은 내용도 휙 바뀌지 않고 서서히 나타나게 한다
+    var wait = !$('app').classList.contains('hide') && !$('loading').classList.contains('hide');
     $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
-    state.data = res; state.date = res.date; state.today = res.today; state.pending = false;
     if (res.days) store(QUICK_KEY, JSON.stringify(res.days));
-    render();
-    setTimeout(bibleEnsure, 1500);
+    function apply() {
+      if (seq !== state.seq) return;
+      state.data = res; state.date = res.date; state.today = res.today; state.pending = false;
+      render();
+      setTimeout(bibleEnsure, 1500);
+    }
+    if (wait) swap(apply); else apply();
   });
 }
 // ===== 섬김일지 돌봄 기능 (심방·기도제목·경조사·모임/당번·말씀방 참여) =====
@@ -538,11 +554,30 @@ function eventDone(row, btn) {
   careSave({ kind: 'eventDone', row: row, by: myName() }, btn);
 }
 
-function move(n) { fetchDay(addDays(state.date, n)); }
-function goToday() { if (state.date !== state.today) fetchDay(state.today); }
+/** 화면을 바꾸는 일은 이것으로 감싼다: 지금 화면이 사라진 뒤에 fn을 하고 다시 나타나게 한다. 사라지는 사이에 또 누르면 차례로 함께 한다 */
+var swapQ = null;
+function swap(fn) {
+  if (swapQ) { swapQ.push(fn); return; }
+  swapQ = [fn]; $('app').classList.add('sw');
+  setTimeout(function () {
+    var q = swapQ; swapQ = null;
+    try { q.forEach(function (f) { f(); }); } finally { $('app').classList.remove('sw', 'swn'); }
+  }, 420);
+}
+/** 메뉴를 누름: 누른 버튼은 바로 표시하고, 내용(묶음이 바뀌면 아랫줄도)은 서서히 바꾼다 */
+function menuGo(t) {
+  var g = GROUP_OF[t], same = g === (GROUP_OF[state.tab] || 'word');
+  document.querySelectorAll('nav .groups button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === g); });
+  if (same) document.querySelectorAll('nav .subs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+  else $('app').classList.add('swn');
+  pickClose();
+  swap(function () { openTab(t); });
+}
+function move(n) { swap(function () { fetchDay(addDays(state.date, n)); }); }
+function goToday() { if (state.date !== state.today) swap(function () { fetchDay(state.today); }); }
 
 document.querySelectorAll('nav .groups button').forEach(function (b) {
-  b.addEventListener('click', function () { openTab(GROUP_FIRST[b.getAttribute('data-g')]); });
+  b.addEventListener('click', function () { menuGo(GROUP_FIRST[b.getAttribute('data-g')]); });
 });
 document.querySelectorAll('nav .subs button').forEach(function (b) {
   b.addEventListener('click', function () {
@@ -550,7 +585,7 @@ document.querySelectorAll('nav .subs button').forEach(function (b) {
     // 교회 소식지: 누르면 이번 주 소식지를 바로 연다. 닫으면 보던 화면으로 돌아간다
     var bs = state.data && state.data.bulletins;
     if (t === 'news' && bs && bs.length) { openBulletin(bs[0].date); return; }
-    openTab(t);
+    menuGo(t);
   });
 });
 // 홈 = 오늘 날짜의 「오늘 말씀」. 로그아웃은 홈에서만, 다른 화면에서는 「홈으로」
@@ -594,15 +629,19 @@ function updateBars() {
   }
 }
 function moveWeek(n) {
-  var d = addDays(state.date, 7 * n);
-  fetchDay(sameWeek(d, state.today) ? state.today : d);
+  swap(function () {
+    var d = addDays(state.date, 7 * n);
+    fetchDay(sameWeek(d, state.today) ? state.today : d);
+  });
 }
 function goThisWeek() { if (!sameWeek(state.date, state.today)) goToday(); }
 function moveMonth(n) {
-  var y = +state.date.slice(0, 4), m = +state.date.slice(5, 7) + n;
-  if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
-  var key = y + '-' + (m < 10 ? '0' : '') + m;
-  fetchDay(key === ym(state.today) ? state.today : key + '-01');
+  swap(function () {
+    var y = +state.date.slice(0, 4), m = +state.date.slice(5, 7) + n;
+    if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+    var key = y + '-' + (m < 10 ? '0' : '') + m;
+    fetchDay(key === ym(state.today) ? state.today : key + '-01');
+  });
 }
 // 입력 칸은 「＋ 기록하기」를 눌렀을 때만 펼친다
 function addBtn(id, label) { return '<button class="btn light addbtn" id="' + id + 'Btn" data-label="' + label + '" onclick="toggleForm(\'' + id + '\')">' + label + '</button>'; }
@@ -807,7 +846,7 @@ function bibleLocal(ref, cb) {
     cb(out.length ? { ok: true, ref: ref, verses: out } : null);
   });
 }
-function goHome() { openTab('word'); }
+function goHome() { menuGo('word'); }
 /** 메뉴를 누르면 그 화면의 처음 모습에서 시작한다: 맨 위, 오늘 날짜, 펼친 본문은 접힘 (사용자 요청). 적던 기록은 지우지 않는다 */
 function openTab(t) {
   accStop = accFading;
@@ -987,7 +1026,11 @@ function showBulletin(html) {
   var fix = '<style>' + tint + 'main [id]{scroll-margin-top:64px}nav a.on:not(.g61on){background:transparent!important;color:' + c('headink') + '!important}nav a.g61on{background:' + c('main') + '!important;color:#fff!important;font-weight:700!important;box-shadow:none}nav a{transition:transform .1s}nav a:active{transform:scale(.92);background:' + c('acc') + '!important}</style><script>(function(){var L=[].slice.call(document.querySelectorAll("nav a[href^=\'#\']")),lock=0;var cur0=null;function mark(id){if(id===cur0)return;cur0=id;L.forEach(function(a){var on=a.getAttribute("href")==="#"+id;a.classList.toggle("g61on",on);var n=a.parentElement;while(n&&n.scrollWidth<=n.clientWidth)n=n.parentElement;if(on&&n&&n!==document.body&&n!==document.documentElement){n.scrollTo({left:a.offsetLeft-(n.clientWidth-a.offsetWidth)/2,behavior:"smooth"});}});}var M=document.querySelector("main")||document.body,turn=0;function go(t){var me=++turn;M.style.transition="opacity .5s ease-in";M.style.opacity=0;setTimeout(function(){if(me!==turn)return;lock=Date.now();var y=0;if(t){var h=t.querySelector("h1,h2,h3")||t,b=(document.querySelector("nav")||{}).offsetHeight||0;y=Math.max(0,h.getBoundingClientRect().top+window.pageYOffset-b-12);M.style.paddingBottom="";var lack=y+window.innerHeight-document.documentElement.scrollHeight;if(lack>0)M.style.paddingBottom=(parseFloat(getComputedStyle(M).paddingBottom)||0)+lack+"px";}window.scrollTo({top:y,left:0,behavior:"instant"});M.style.transition="opacity .8s ease-out";M.style.opacity=1;},540);}document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\'#\']");if(!a)return;e.preventDefault();var id=decodeURIComponent(a.getAttribute("href").slice(1));var t=id?document.getElementById(id):null;mark(id);lock=Date.now();go(t);},true);window.addEventListener("scroll",function(){if(Date.now()-lock<900)return;var cur=null,y=(document.querySelector("nav")||{}).offsetHeight||60;L.forEach(function(a){var t=document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));if(t&&t.getBoundingClientRect().top<=y+40)cur=t.id;});if(cur)mark(cur);},{passive:true});})();<\/script>';
   $('bulletinFrame').srcdoc = html + fix;
   $('bulletinOld').classList.toggle('hide', !(state.data && state.data.bulletins && state.data.bulletins.length > 1));
-  $('bulletin').classList.remove('hide');
+  // 소식지도 서서히 열고 닫는다
+  clearTimeout(bulTimer);
+  var bl = $('bulletin');
+  if (bl.classList.contains('hide')) { bl.classList.add('gone'); bl.classList.remove('hide'); void bl.offsetWidth; }
+  bl.classList.remove('gone');
   document.body.style.overflow = 'hidden';
 }
 function openBulletin(date) {
@@ -1005,8 +1048,11 @@ function openBulletin(date) {
     if (!cached) showBulletin(res.html);
   });
 }
+var bulTimer = 0;
 function closeBulletin() {
-  $('bulletin').classList.add('hide'); $('bulletinFrame').srcdoc = ''; document.body.style.overflow = '';
+  $('bulletin').classList.add('gone'); document.body.style.overflow = '';
+  clearTimeout(bulTimer);
+  bulTimer = setTimeout(function () { $('bulletin').classList.add('hide'); $('bulletinFrame').srcdoc = ''; }, 420);
 }
 
 // ===== 소식지 검색 (드라이브에 넣은 한글 파일 → 시트 「소식지검색」 → 폰에서 찾기) =====
