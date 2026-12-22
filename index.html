@@ -254,7 +254,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 로그아웃하면 지운다
@@ -286,7 +286,7 @@ function fetchDay(ymd) {
     if (seq !== state.seq) return;   // 그사이 다른 날짜를 눌렀으면 늦게 온 답은 버린다
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
       if (e === 'locked_long') return showPin('여러 번 틀려서 몇 시간 동안 새로 로그인할 수 없습니다. 나중에 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
@@ -302,7 +302,7 @@ function fetchDay(ymd) {
       if (seq !== state.seq) return;
       state.data = res; state.date = res.date; state.today = res.today; state.pending = false;
       render();
-      setTimeout(bibleEnsure, 1500);
+      setTimeout(bibleEnsure, 1500); setTimeout(musePrefetch, 1500);
     }
     if (wait) swap(apply); else apply();
   });
@@ -1220,8 +1220,21 @@ function newsRun(keep) {
 }
 
 // ===== 묵상: 제목과 내용을 직접 적어 시트 「묵상」 탭에 쌓는다 (Muse.gs) =====
-// 쓰던 글은 저장을 마칠 때까지 이 폰에 임시로 보관한다. 쌓인 묵상은 폰에 저장하지 않고 열 때마다 받는다
+// 쓰던 글은 저장을 마칠 때까지 이 폰에 임시로 보관한다. 쌓인 묵상은 최근 30편을 폰에 저장해 두고 바로 띄운 뒤, 새로 받은 것으로 바꾼다. 로그아웃하면 지운다
 var MUSE_KEY = 'g61_muse_draft', museDraft = null, museBusy = false, museSeq = 0, muse = null, museEd = null;
+var MUSE_LIST_KEY = 'g61_muse_list', museFresh = false;   // museFresh: 지금 보이는 목록이 서버에서 받은 것인가
+/** 받은 목록을 화면과 폰에 넣는다. 로그아웃한 뒤 늦게 온 답은 폰에 남기지 않는다 */
+function museSet(res, more) {
+  if (!load(PIN_KEY)) return;
+  museFresh = true;
+  if (more) { muse = { list: muse.list.concat(res.list), total: res.total, next: res.next }; return; }
+  muse = { list: res.list, total: res.total, next: res.next };
+  store(MUSE_LIST_KEY, null); store(MUSE_LIST_KEY, JSON.stringify(muse));   // 자리가 모자라 못 넣으면 옛 목록도 남기지 않는다
+}
+function museFromPhone() { if (!muse) try { muse = JSON.parse(load(MUSE_LIST_KEY)); } catch (e) {} }
+function museForget() { museSeq++; muse = museEd = null; museFresh = false; store(MUSE_LIST_KEY, null); if ($('uList')) $('uList').innerHTML = ''; }
+/** 로그인하거나 앱을 열면 뒤에서 미리 받아 둔다 (한 번만) */
+function musePrefetch() { if (load(PIN_KEY) && !museFresh && !museBusy && state.tab !== 'muse') museLoad(0); else if (state.tab === 'muse' && !muse) museLoad(0); }
 function museGetDraft() {
   if (!museDraft) { try { museDraft = JSON.parse(load(MUSE_KEY)); } catch (e) {} }
   return museDraft = museDraft || { title: '', ref: '', text: '' };
@@ -1247,6 +1260,7 @@ function museShow() {
     + '<button class="btn" id="uSave" onclick="museSave()">저장</button>'
     + '<p class="muted" style="margin-bottom:0">저장한 묵상은 이 앱을 함께 쓰는 분들이 모두 볼 수 있고, 저장한 뒤에는 관리자만 고치거나 지울 수 있어요.</p></div><div id="uList"></div>';
   $('uTitle').value = d.title; $('uRef').value = d.ref || ''; $('uText').value = d.text;
+  museFromPhone(); museFresh = false;
   museCount(); museBtn(); museList(); museLoad(0);
 }
 function museBtn(again) { var b = $('uSave'); if (b) { b.disabled = museBusy; b.textContent = museBusy ? '저장 중…' : again ? '다시 저장' : '저장'; } }
@@ -1268,7 +1282,7 @@ function museSave() {
   museCall({ save: { title: title, ref: (d.ref || '').trim(), text: text, by: by } }, function (res) {
     museBusy = false;
     if (!res || !res.ok) { museBtn(true); toast('저장하지 못했어요. 적은 글은 그대로 있어요. 다시 눌러 주세요'); return; }
-    museSeq++; muse = { list: res.list, total: res.total, next: res.next };
+    museSeq++; museSet(res);
     // 저장하는 사이에 더 적었으면 그 글은 남겨 둔다
     if (JSON.stringify(d) === sent) { museDraft = null; store(MUSE_KEY, null); $('uTitle').value = $('uRef').value = $('uText').value = ''; }
     museCount(); museBtn(); museList();
@@ -1279,9 +1293,10 @@ function museLoad(skip) {
   var seq = ++museSeq;
   museCall({ skip: skip }, function (res) {
     if (seq !== museSeq) return;   // 그사이 저장했거나 다시 열었으면 늦게 온 답은 버린다
-    if (!res || !res.ok) { if (muse && skip) { museList(); toast('불러오지 못했어요. 다시 눌러 주세요'); } else if (!muse) $('uList').innerHTML = '<div class="card muted">쌓인 묵상을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
-    muse = { list: skip ? muse.list.concat(res.list) : res.list, total: res.total, next: res.next };
-    museList();
+    if (!res || !res.ok) { if (muse && skip) { museList(); toast('불러오지 못했어요. 다시 눌러 주세요'); } else if (!muse && $('uList')) $('uList').innerHTML = '<div class="card muted">쌓인 묵상을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; return; }
+    // 폰에 있던 것과 같으면 다시 그리지 않는다 (읽던 글이 흔들리지 않게)
+    var old = JSON.stringify(muse); museSet(res, !!skip);
+    if (JSON.stringify(muse) !== old) museList();
   });
 }
 function museList() {
@@ -1306,6 +1321,8 @@ function museList() {
 }
 /** 관리자: 그 글 아래에 고치는 칸이나 지우기 확인을 연다. 관리자 비밀번호는 누를 때마다 넣고 폰에 남기지 않는다 (서버가 확인) */
 function museEdit(i, op) {
+  // 폰에 저장된 옛 글을 고쳐 시트의 새 내용을 덮어쓰지 않게, 새로 받은 뒤에만 고친다
+  if (!museFresh) return toast('새 내용을 받는 중이에요. 잠시 뒤 다시 눌러 주세요');
   var x = muse.list[i], del = op === 'del', el = document.createElement('div');
   if (museEd) { if (drafted(museEd) && !confirm('고치던 글이 있어요. 그만둘까요?')) return; museEd.remove(); }
   museSeq++;   // 늦게 온 목록이 고치는 사이에 줄 번호를 바꾸지 않게
@@ -1335,7 +1352,7 @@ function museAdmin(x, op, el) {
         : e === 'gone' ? '시트에서 바뀌거나 지워진 글이에요. 묵상 메뉴를 다시 눌러 주세요' : '하지 못했어요. 잠시 뒤 다시 눌러 주세요');
     }
     museSeq++; el.remove(); if (museEd === el) museEd = null;
-    muse = { list: res.list, total: res.total, next: res.next };
+    museSet(res);
     museList(); toast(op === 'del' ? '지웠어요' : '고쳤어요');
   });
 }
