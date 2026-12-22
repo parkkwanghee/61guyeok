@@ -250,7 +250,7 @@ function quickGet(ymd) {
 function showLoading() { $('loading').classList.toggle('hide', !state.pending || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0)); }
 
 function fetchDay(ymd) {
-  var seq = ++state.seq, want = ymd || kstToday();
+  var seq = ++state.seq, want = state.want = ymd || kstToday();
   var q = $('app').classList.contains('hide') ? null : quickGet(want);
   state.pending = true; state.quick = !!q;
   $('loading').textContent = '불러오는 중…';
@@ -542,7 +542,7 @@ function move(n) { fetchDay(addDays(state.date, n)); }
 function goToday() { if (state.date !== state.today) fetchDay(state.today); }
 
 document.querySelectorAll('nav .groups button').forEach(function (b) {
-  b.addEventListener('click', function () { setTab(GROUP_FIRST[b.getAttribute('data-g')]); });
+  b.addEventListener('click', function () { openTab(GROUP_FIRST[b.getAttribute('data-g')]); });
 });
 document.querySelectorAll('nav .subs button').forEach(function (b) {
   b.addEventListener('click', function () {
@@ -550,7 +550,7 @@ document.querySelectorAll('nav .subs button').forEach(function (b) {
     // 교회 소식지: 누르면 이번 주 소식지를 바로 연다. 닫으면 보던 화면으로 돌아간다
     var bs = state.data && state.data.bulletins;
     if (t === 'news' && bs && bs.length) { openBulletin(bs[0].date); return; }
-    setTab(t);
+    openTab(t);
   });
 });
 // 홈 = 오늘 날짜의 「오늘 말씀」. 로그아웃은 홈에서만, 다른 화면에서는 「홈으로」
@@ -628,8 +628,9 @@ document.addEventListener('click', function (e) {
   if (acc.classList.contains('open')) { acc.classList.remove('open'); body.classList.add('hide'); return; }
   // 화면이 사라지는 동안 본문을 준비하고, 다 사라진 뒤에 장을 바꾸고 자리를 옮긴 다음 다시 나타나게 한다
   var hidden = false, late = false, res = null, got = false;
-  accFading = true; box.classList.add('fading');
+  accFading = true; accStop = false; box.classList.add('fading');
   setTimeout(function () {
+    if (accStop) { accStop = false; accFading = false; box.classList.remove('fading'); return; }   // 사라지는 사이에 메뉴를 눌렀으면 펼치지 않는다
     hidden = true;
     // 한 번에 하나만 펼친다: 다른 줄은 접는다
     acc.parentNode.querySelectorAll('.acc.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); });
@@ -796,7 +797,35 @@ function bibleLocal(ref, cb) {
     cb(out.length ? { ok: true, ref: ref, verses: out } : null);
   });
 }
-function goHome() { setTab('word'); if (state.date !== state.today) fetchDay(state.today); }
+function goHome() { openTab('word'); }
+/** 메뉴를 누르면 그 화면의 처음 모습에서 시작한다: 맨 위, 오늘 날짜, 펼친 본문은 접힘 (사용자 요청). 적던 기록은 지우지 않는다 */
+function openTab(t) {
+  accStop = accFading;
+  document.querySelectorAll('.acc.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); });
+  pickClose();
+  FORMS.forEach(function (id) { if ($(id) && !drafted($(id))) toggleForm(id, false); });
+  if ($('newsQ')) { $('newsQ').value = ''; $('newsOut').innerHTML = ''; }
+  setTab(t);
+  if (state.want && state.want !== kstToday()) fetchDay(null);
+}
+var FORMS = ['vForm', 'pForm', 'eForm', 'meetForm'], accStop = false;
+/** 적던 것이 있는 입력칸인가 (처음 값과 하나라도 다르면) */
+function drafted(f) {
+  return [].some.call(f.querySelectorAll('input, textarea, select'), function (e) {
+    return e.tagName === 'SELECT' ? e.selectedIndex > 0 : e.type === 'checkbox' ? e.checked !== e.defaultChecked : e.value !== e.defaultValue;
+  });
+}
+/** 날짜를 새로 받아 다시 그려도 적던 기록은 그대로 둔다 */
+function renderCareKeep() {
+  var keep = FORMS.map($).filter(function (f) { return f && drafted(f); }), foc = document.activeElement;
+  renderCare();
+  keep.forEach(function (f) {
+    var n = $(f.id); if (!n) return;
+    n.parentNode.replaceChild(f, n);
+    if (!f.classList.contains('hide')) $(f.id + 'Btn').textContent = '✕ 닫기';
+    if (f.contains(foc)) foc.focus({ preventScroll: true });
+  });
+}
 function setTab(t) {
   state.tab = t;
   ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'meet'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
@@ -928,7 +957,7 @@ function render() {
     h += '</div>';
   } else h = '<div class="card muted">아직 등록된 소식지가 없습니다.</div>';
   $('tab-news').innerHTML = h;
-  renderCare();
+  renderCareKeep();
 }
 
 // 소식지는 한 번 받으면 폰에 저장해 두고 바로 연다 (로그아웃하면 지움)
