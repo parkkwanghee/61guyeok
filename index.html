@@ -625,7 +625,15 @@ var bibleCache = {}, accFading = false;
 document.addEventListener('click', function (e) {
   var hd = e.target.closest && e.target.closest('.acch'); if (!hd || accFading) return;
   var acc = hd.parentNode, body = acc.querySelector('.accb'), ref = hd.getAttribute('data-ref'), box = $('tab-word');
-  if (acc.classList.contains('open')) { acc.classList.remove('open'); body.classList.add('hide'); return; }
+  // 펼쳐 둔 장을 다시 누르면: 장을 바꿀 때와 같은 빠르기로 사라졌다가, 접힌 목록이 나타난다 (사용자 요청)
+  if (acc.classList.contains('open')) {
+    accFading = true; accStop = false; box.classList.add('fading');
+    setTimeout(function () {
+      acc.classList.remove('open'); body.classList.add('hide');
+      accStop = false; accFading = false; box.classList.remove('fading');
+    }, 540);
+    return;
+  }
   // 화면이 사라지는 동안 본문을 준비하고, 다 사라진 뒤에 장을 바꾸고 자리를 옮긴 다음 다시 나타나게 한다
   var hidden = false, late = false, res = null, got = false;
   accFading = true; accStop = false; box.classList.add('fading');
