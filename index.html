@@ -630,6 +630,8 @@ document.addEventListener('click', function (e) {
     accFading = true; accStop = false; box.classList.add('fading');
     setTimeout(function () {
       acc.classList.remove('open'); body.classList.add('hide');
+      // 읽던 자리에 그대로 두면 「오늘 읽을 분량」이 고정된 메뉴에 가려진다. 안 보일 때 맨 위로 옮긴다
+      window.scrollTo(0, 0);
       accStop = false; accFading = false; box.classList.remove('fading');
     }, 540);
     return;
