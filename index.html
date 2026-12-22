@@ -76,6 +76,8 @@
   .tag.ok { background:#e6f3ea; color:var(--green); } .tag.no { background:#fbeaea; color:var(--red); }
   .copy { font-size:17px; min-height:46px; padding:8px 16px; border-radius:12px; border:1px solid #c9d0db; background:#fff; color:var(--ink); margin-top:8px; }
   /* 오늘 읽을 분량 아코디언 */
+  /* 장을 누르면 지금 화면이 사라졌다가 새 장이 나타난다 (메뉴는 그대로) */
+  #tab-word { transition:opacity .4s ease-out; } #tab-word.fading { opacity:0; transition:opacity .25s ease-in; }
   .acch { cursor:pointer; align-items:center; scroll-margin-top:130px; } .acch .chev { color:var(--sub); font-size:18px; transition:transform .2s; }
   .acc.open .acch .chev { transform:rotate(180deg); } .acc.open .acch { border-bottom:0; }
   .accb { padding:4px 2px 14px; border-bottom:1px solid var(--line); font-size:19px; line-height:1.85; }
@@ -608,41 +610,48 @@ function toggleForm(id, open) {
 var NOTICE_KEY = 'g61_notice';
 (function () { var q = /[?&]notice=(on|off)/.exec(location.search); if (q) store(NOTICE_KEY, q[1] === 'on' ? '1' : null); })();
 function noticeOn() { return load(NOTICE_KEY) === '1'; }
-var bibleCache = {};
+var bibleCache = {}, accFading = false;
 document.addEventListener('click', function (e) {
-  var hd = e.target.closest && e.target.closest('.acch'); if (!hd) return;
-  var acc = hd.parentNode, body = acc.querySelector('.accb'), ref = hd.getAttribute('data-ref');
-  var open = !acc.classList.contains('open');
-  // 한 번에 하나만 펼친다: 다른 줄은 접는다
-  if (open) acc.parentNode.querySelectorAll('.acc.open').forEach(function (o) { if (o !== acc) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); } });
-  acc.classList.toggle('open', open); body.classList.toggle('hide', !open);
-  // 누른 장의 제목과 1절이 메뉴 바로 아래(화면 위쪽)에 오도록 내린다. 앞 장이 접혀 자리가 바뀐 뒤에 계산한다
+  var hd = e.target.closest && e.target.closest('.acch'); if (!hd || accFading) return;
+  var acc = hd.parentNode, body = acc.querySelector('.accb'), ref = hd.getAttribute('data-ref'), box = $('tab-word');
+  if (acc.classList.contains('open')) { acc.classList.remove('open'); body.classList.add('hide'); return; }
+  // 화면이 사라지는 동안 본문을 준비하고, 다 사라진 뒤에 장을 바꾸고 자리를 옮긴 다음 다시 나타나게 한다
+  var hidden = false, late = false, res = null, got = false;
+  accFading = true; box.classList.add('fading');
+  setTimeout(function () {
+    hidden = true;
+    // 한 번에 하나만 펼친다: 다른 줄은 접는다
+    acc.parentNode.querySelectorAll('.acc.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); });
+    acc.classList.add('open'); body.classList.remove('hide');
+    if (got) fill();
+    // 아직 못 받았으면 안내 문구를 먼저 보여 준다. 받은 뒤 자리가 움직이지 않게 높이를 잡아 둔다
+    else { late = true; body.style.minHeight = '100vh'; body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>'; toTop(); }
+    box.classList.remove('fading'); accFading = false;
+  }, 300);
+  // 누른 장의 제목과 1절이 메뉴 바로 아래(화면 위쪽)에 오게 한다. 화면이 안 보일 때 한 번에 옮긴다
   function toTop() {
-    requestAnimationFrame(function () {
-      var nav = document.querySelector('nav'), y = hd.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0) - 6;
-      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-    });
+    var nav = document.querySelector('nav'), y = hd.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0) - 6;
+    window.scrollTo(0, Math.max(0, y));
   }
-  if (!open) return;
-  if (body.getAttribute('data-done')) return toTop();
-  function show(res) {
-    if (!res || !res.ok || !res.verses || !res.verses.length) { body.innerHTML = '<p class="muted">본문을 불러오지 못했어요. 다시 눌러 주세요.</p>'; acc.classList.remove('open'); return; }
-    bibleCache[ref] = res;
-    var multi = res.verses[0].c !== res.verses[res.verses.length - 1].c, last = null, h = '';
-    res.verses.forEach(function (x) {
-      if (multi && x.c !== last) { h += '<div class="ch">' + x.c + '장</div>'; last = x.c; }
-      h += '<span class="vs"><span class="vn">' + x.v + '</span>' + esc(x.t) + '</span>';
-    });
-    body.innerHTML = h; body.setAttribute('data-done', '1');
-    toTop();
+  function show(r) { res = r; got = true; if (hidden) fill(); }
+  function fill() {
+    body.style.minHeight = '';
+    if (!body.getAttribute('data-done')) {
+      if (!res || !res.ok || !res.verses || !res.verses.length) { body.innerHTML = '<p class="muted">본문을 불러오지 못했어요. 다시 눌러 주세요.</p>'; acc.classList.remove('open'); return; }
+      bibleCache[ref] = res;
+      var multi = res.verses[0].c !== res.verses[res.verses.length - 1].c, last = null, h = '';
+      res.verses.forEach(function (x) {
+        if (multi && x.c !== last) { h += '<div class="ch">' + x.c + '장</div>'; last = x.c; }
+        h += '<span class="vs"><span class="vn">' + x.v + '</span>' + esc(x.t) + '</span>';
+      });
+      body.innerHTML = h; body.setAttribute('data-done', '1');
+    }
+    if (!late) toTop();
   }
+  if (body.getAttribute('data-done')) return show(null);
   if (bibleCache[ref]) return show(bibleCache[ref]);
   // 폰에 저장된 성경이 있으면 폰에서 바로 찾고, 아직 없으면 서버에서 그 부분만 받는다
-  bibleLocal(ref, function (res) {
-    if (res) return show(res);
-    body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>'; toTop();
-    call('webChapter', [state.pin, ref], show);
-  });
+  bibleLocal(ref, function (r) { if (r) show(r); else call('webChapter', [state.pin, ref], show); });
 });
 
 // ===== 성경 전체를 폰에 저장 (처음 한 번만 받음, 약 4MB) =====
