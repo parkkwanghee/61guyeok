@@ -589,8 +589,8 @@ function updateBars() {
     $('weekText').textContent = sameWeek(state.date, state.today) ? '이번주' : md(w) + ' ~ ' + md(addDays(w, 6));
     var m = +state.date.slice(5, 7), y = state.date.slice(0, 4);
     $('monthText').textContent = (y !== (state.today || '').slice(0, 4) ? y + '년 ' : '') + m + '월' + (ym(state.date) === ym(state.today) ? ' · 이번 달' : '');
-    // 내려 읽는 중에도 며칠 것인지 보이게 제목줄 오른쪽에 적는다
-    $('headDate').textContent = day ? koDate(state.date) : wk ? $('weekText').textContent : mon ? m + '월' : '';
+    // 제목줄 오른쪽은 어느 화면에서든 오늘 날짜. 보고 있는 날·주·달은 이동 막대에 나온다
+    $('headDate').textContent = koDate(kstToday());
   }
 }
 function moveWeek(n) {
