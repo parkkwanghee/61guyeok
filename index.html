@@ -15,8 +15,9 @@
   * { box-sizing: border-box; }
   body { margin:0; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
          font-size: 19px; line-height: 1.6; color: var(--ink); background: var(--bg); word-break: keep-all; }
-  header { background: var(--navy); color:#fff; padding: 14px 16px 10px; }
-  header h1 { margin:0; font-size: 21px; }
+  header { display:flex; align-items:center; gap:8px; height:40px; padding:0 14px; color:#fff; }
+  header h1 { flex:1; margin:0; font-size:19px; white-space:nowrap; } header .no { flex:none; background:#f6c445; color:#1b2230; font-weight:800; font-size:16px; line-height:26px; padding:0 7px; border-radius:8px; }
+  header .hd { font-size:16px; color:#dbe3f3; white-space:nowrap; }
   .bars { background: var(--navy); color:#fff; border-radius:14px; padding:8px 10px; margin-bottom:12px; }
   .bars .datebar:first-child, .bars .hide + .datebar { margin-top:0; }
   .bars .datebar { gap:6px; } .bars .datebar .d { white-space:nowrap; font-size:18px; } .bars .datebar button { min-width:0; padding:8px 10px; white-space:nowrap; }
@@ -24,15 +25,17 @@
   .datebar .d { flex:1; text-align:center; font-size:19px; font-weight:700; }
   .datebar button { background:#3a4f7a; color:#fff; border:0; border-radius:10px; font-size:17px; padding:8px 12px; min-width:64px; }
   .todaybtn { display:block; width:100%; margin-top:8px; background:#f6c445; color:#1b2230; border:0; border-radius:10px; font-size:18px; font-weight:700; padding:9px; }
-  /* 메뉴: 위 줄 4묶음(말씀·돌봄·회계·모임), 아래 줄 그 묶음의 화면들. 내려도 위에 붙어 있다 */
-  nav { position: sticky; top:0; z-index:5; padding:8px 12px; background:#fff; border-bottom:1px solid var(--line); box-shadow:0 2px 6px rgba(0,0,0,.06); }
-  nav .groups { display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; }
-  nav .groups button { font-size:18px; font-weight:700; min-height:48px; padding:6px 2px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
-  nav .groups button.on { background: var(--navy); color:#fff; border-color: var(--navy); }
-  nav .subs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; margin-top:8px; }
-  nav .subs button { font-size:16px; min-height:44px; padding:4px 2px; border:0; border-radius:999px; background:#eef1f6; color:var(--ink); white-space:nowrap; }
-  nav .subs button.on { background:#f6c445; color:#1b2230; font-weight:700; }
-  .card { scroll-margin-top: 130px; }
+  /* 제목줄과 메뉴는 한 덩어리로 위에 붙어 있다: 제목, 4묶음(말씀·섬김·회계·모임), 그 묶음의 화면들. 고른 묶음만 흰색으로 아래 줄과 이어진다 */
+  nav { position: sticky; top:0; z-index:5; background: var(--navy); box-shadow:0 2px 6px rgba(0,0,0,.1); }
+  nav .groups { display:grid; grid-template-columns: repeat(4, 1fr); padding:0 6px; }
+  nav .groups button { font-size:18px; font-weight:700; min-height:44px; padding:4px 2px; border:0; border-radius:12px 12px 0 0; background:none; color:#dbe3f3; white-space:nowrap; }
+  nav .groups button.on { background:#fff; color:var(--navy); }
+  nav .groups button:not(.on) .em { filter:brightness(0) invert(.9); }
+  nav .subs { display:grid; grid-auto-flow:column; grid-auto-columns:auto; background:#fff; padding:0 8px; }
+  nav .subs button { font-size:17px; min-height:44px; padding:6px 2px 2px; border:0; border-bottom:4px solid transparent; background:none; color:var(--sub); white-space:nowrap; }
+  nav .subs button.on { color:var(--navy); border-bottom-color:#f6c445; font-weight:700; }
+  @media (max-width:379px) { nav .groups button { font-size:16px; } nav .subs button { font-size:15px; } }
+  .card { scroll-margin-top: 140px; }
   label.f, div.f { display:block; margin-top:10px; } label.f > span, div.f > span { display:block; font-size:16px; color:var(--sub); margin-bottom:4px; }
   label.f input, label.f select, label.f textarea { width:100%; font-size:18px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-family:inherit; color:var(--ink); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; } .chip { display:inline-flex; align-items:center; gap:4px; font-size:17px; padding:6px 10px; border:1px solid var(--line); border-radius:20px; background:#fff; }
@@ -78,7 +81,7 @@
   /* 오늘 읽을 분량 아코디언 */
   /* 장을 누르면 지금 화면이 사라졌다가 새 장이 나타난다 (메뉴는 그대로) */
   #tab-word { transition:opacity .8s ease-out; } #tab-word.fading { opacity:0; transition:opacity .5s ease-in; }
-  .acch { cursor:pointer; align-items:center; scroll-margin-top:130px; } .acch .chev { color:var(--sub); font-size:18px; transition:transform .2s; }
+  .acch { cursor:pointer; align-items:center; scroll-margin-top:140px; } .acch .chev { color:var(--sub); font-size:18px; transition:transform .2s; }
   .acc.open .acch .chev { transform:rotate(180deg); } .acc.open .acch { border-bottom:0; }
   .accb { padding:4px 2px 14px; border-bottom:1px solid var(--line); font-size:19px; line-height:1.85; }
   /* 절을 누르면 빨간 밑줄, 길게 누르면 고르기와 「복사」. 폰의 글자 선택이 함께 뜨지 않게 막아 둔다 */
@@ -90,7 +93,7 @@
   #vmenu button { font-size:18px; font-weight:700; min-height:48px; padding:6px 20px; border:0; border-radius:12px; background:#fff; color:var(--navy); white-space:nowrap; } #vmenu .vx { background:#444; color:#fff; padding:6px 16px; }
   .accb .vn { color:#e02b20; font-weight:700; font-size:15px; margin-right:6px; }
   .accb .ch { margin:12px 0 4px; color:var(--navy); font-weight:700; } .accb .ch:first-child { margin-top:2px; }
-  .addbtn { margin-top:0; margin-bottom:12px; scroll-margin-top: 130px; }
+  .addbtn { margin-top:0; margin-bottom:12px; scroll-margin-top: 140px; }
   /* 맨 위에서 끌어내려도 새로고침되지 않게 (쓰던 기록이 날아가지 않도록) */
   html, body { overscroll-behavior-y: contain; }
   .byline { margin-top:10px; } .byline .copy { min-height:40px; margin:0 0 0 6px; padding:4px 12px; font-size:16px; }
@@ -118,15 +121,13 @@
 </div>
 
 <div id="app" class="hide">
-  <header>
-    <h1>61구역 섬김일지</h1>
-  </header>
   <nav>
+    <header><span class="no">61</span><h1>섬김일지</h1><span class="hd" id="headDate"></span></header>
     <div class="groups">
       <button data-g="word" class="on">📖 말씀</button>
       <button data-g="care">🤝 섬김</button>
       <button data-g="money">💰 회계</button>
-      <button data-g="meet">👥 모임</button>
+      <button data-g="meet"><span class="em">👥</span> 모임</button>
     </div>
     <div class="subs">
       <button data-tab="word" data-grp="word" class="on">오늘 말씀</button>
@@ -587,6 +588,8 @@ function updateBars() {
     $('weekText').textContent = sameWeek(state.date, state.today) ? '이번주' : md(w) + ' ~ ' + md(addDays(w, 6));
     var m = +state.date.slice(5, 7), y = state.date.slice(0, 4);
     $('monthText').textContent = (y !== (state.today || '').slice(0, 4) ? y + '년 ' : '') + m + '월' + (ym(state.date) === ym(state.today) ? ' · 이번 달' : '');
+    // 내려 읽는 중에도 며칠 것인지 보이게 제목줄 오른쪽에 적는다
+    $('headDate').textContent = day ? koDate(state.date) : wk ? $('weekText').textContent : mon ? m + '월' : '';
   }
 }
 function moveWeek(n) {
