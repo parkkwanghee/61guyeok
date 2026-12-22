@@ -127,7 +127,7 @@
 <div id="pinbox" class="hide">
   <div id="pin" class="card">
     <h2>61구역 섬김일지</h2>
-    <p>구역에서 받은 <b>숫자 비밀번호</b>를 넣어 주세요.<br><span class="muted">이 폰에서는 한 번만 넣으면 됩니다.</span></p>
+    <p>받으신 <b>숫자 비밀번호</b>를 넣어 주세요.<br><span class="muted">이 폰에서는 한 번만 넣으면 됩니다.</span></p>
     <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
     <div id="pinErr" class="err"></div>
     <button class="btn" onclick="tryPin()">들어가기</button>
@@ -254,7 +254,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(QUICK_KEY, null); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 로그아웃하면 지운다
@@ -286,12 +286,13 @@ function fetchDay(ymd) {
     if (seq !== state.seq) return;   // 그사이 다른 날짜를 눌렀으면 늦게 온 답은 버린다
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); store(QUICK_KEY, null); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
       return showPin('잠시 뒤 다시 해 주세요.');
     }
     store(PIN_KEY, state.pin);
+    store(WHO_KEY, res.me ? JSON.stringify(res.me) : null);
     // 「불러오는 중…」을 보고 있었으면 받은 내용도 휙 바뀌지 않고 서서히 나타나게 한다
     var wait = !$('app').classList.contains('hide') && !$('loading').classList.contains('hide');
     $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
@@ -306,8 +307,10 @@ function fetchDay(ymd) {
   });
 }
 // ===== 섬김일지 돌봄 기능 (심방·기도제목·경조사·모임/당번·말씀방 참여) =====
-var ME_KEY = 'g61_me';
-function myName() { try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
+var ME_KEY = 'g61_me', WHO_KEY = 'g61_who';
+// 임원별 비밀번호로 들어왔으면 서버가 알려 준 { role, name }. 기록에 남는 이름도 서버가 정한다. 공용 비밀번호면 null
+function who() { try { return JSON.parse(load(WHO_KEY)); } catch (e) { return null; } }
+function myName() { var w = who(); if (w) return w.name; try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
 function nameOpts(sel) {
   var ps = (state.data && state.data.care && state.data.care.people) || [];
   return '<option value="">구역원을 고르세요</option>' + ps.map(function (p) {
@@ -318,6 +321,7 @@ function fRow(label, html) { return '<label class="f"><span>' + label + '</span>
 function byField(id) {
   var n = myName(), f = fRow('기록자 (내 이름)', '<input id="' + id + '" value="' + esc(n) + '" placeholder="예: 박광희">');
   if (!n) return f;
+  if (who()) return '<div class="muted byline">기록자: <b>' + esc(n) + '</b></div>';
   // 이름을 한 번 넣은 폰에서는 칸 대신 한 줄로 보여 준다
   return '<div class="muted byline">기록자: <b>' + esc(n) + '</b><button type="button" class="copy" onclick="this.parentNode.classList.add(\'hide\');this.parentNode.nextElementSibling.classList.remove(\'hide\')">바꾸기</button></div><div class="hide">' + f + '</div>';
 }
@@ -325,7 +329,7 @@ function ago(days) { return days === null || days === undefined ? '기록 없음
 function shortDate(ymd) { return ymd ? koDate(ymd) : ''; }
 function careSave(data, btn, done) {
   var by = data.by;
-  try { if (by) localStorage.setItem(ME_KEY, by); } catch (e) {}
+  try { if (by && !who()) localStorage.setItem(ME_KEY, by); } catch (e) {}
   if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
   call('webSave', [state.pin, data], function (res) {
     if (btn) btn.disabled = false;
@@ -1257,7 +1261,7 @@ function museSave() {
   if (!text) { toast('묵상 내용을 적어 주세요'); return $('uText').focus(); }
   if (!by) { toast('작성자 이름을 적어 주세요'); return $('uBy').focus(); }
   if (!confirm('저장한 뒤에는 관리자만 고치거나 지울 수 있어요. 저장할까요?')) return;
-  store(ME_KEY, by);
+  if (!who()) store(ME_KEY, by);
   museBusy = true; museBtn(); museSeq++;
   var sent = JSON.stringify(d);
   museCall({ save: { title: title, ref: (d.ref || '').trim(), text: text, by: by } }, function (res) {
