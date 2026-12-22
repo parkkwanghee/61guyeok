@@ -207,7 +207,7 @@
 <div id="toast" class="hide"></div>
 
 <script>
-var PIN_KEY = 'g61_pin';
+var PIN_KEY = 'g61_pin', KEY_KEY = 'g61_key';   // g61_key: 로그인한 폰의 확인표. 누가 여러 번 틀려 잠겨도 이 폰은 그대로 쓴다
 var state = { pin: null, date: null, today: null, data: null, tab: 'word', amsong: null, notice: '', seq: 0, pending: false, quick: false };
 var WD = '일월화수목금토';
 
@@ -229,7 +229,7 @@ function addDays(ymd, n) {
 // 데이터는 구글 시트(Apps Script)에서 PIN으로 받아 온다. text/plain POST라 CORS 사전 요청이 없다.
 var API = 'https://script.google.com/macros/s/AKfycbwLADJdGBUaJAhUeNJTJnXE8D_-jpTmYYDfcR-3HFapxqfv4Hlhs49Xt0NFOeh0fR4EEA/exec';
 function call(fn, args, ok) {
-  var body = fn === 'webData' ? { action: 'web', pin: args[0], date: args[1] } : { action: fn, pin: args[0], date: args[1] };
+  var body = fn === 'webData' ? { action: 'web', pin: args[0], key: load(KEY_KEY), date: args[1] } : { action: fn, pin: args[0], key: load(KEY_KEY), date: args[1] };
   fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
     .then(function (r) { return r.json(); })
     .then(ok)
@@ -254,7 +254,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 로그아웃하면 지운다
@@ -286,12 +286,13 @@ function fetchDay(ymd) {
     if (seq !== state.seq) return;   // 그사이 다른 날짜를 눌렀으면 늦게 온 답은 버린다
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
+      if (e === 'locked_long') return showPin('여러 번 틀려서 몇 시간 동안 새로 로그인할 수 없습니다. 나중에 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
       return showPin('잠시 뒤 다시 해 주세요.');
     }
-    store(PIN_KEY, state.pin);
+    store(PIN_KEY, state.pin); store(KEY_KEY, res.key || null);
     store(WHO_KEY, res.me ? JSON.stringify(res.me) : null);
     // 「불러오는 중…」을 보고 있었으면 받은 내용도 휙 바뀌지 않고 서서히 나타나게 한다
     var wait = !$('app').classList.contains('hide') && !$('loading').classList.contains('hide');
@@ -831,7 +832,7 @@ function bibleEnsure() {
     if (d || bibleLoading) return;
     bibleLoading = true;
     // 뒤에서 받는 것이라 실패해도 화면에 '연결이 잘 안 됩니다'를 띄우지 않는다 (call() 대신 직접 받음). 다음에 열 때 다시 시도
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webBible', pin: state.pin, date: '' }) })
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webBible', pin: state.pin, key: load(KEY_KEY), date: '' }) })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         bibleLoading = false;
@@ -1251,7 +1252,7 @@ function museShow() {
 function museBtn(again) { var b = $('uSave'); if (b) { b.disabled = museBusy; b.textContent = museBusy ? '저장 중…' : again ? '다시 저장' : '저장'; } }
 /** call()과 달리 실패도 알려 준다: 긴 글을 적고 저장이 안 되었을 때 버튼이 멈춰 있지 않게 */
 function museCall(data, done) {
-  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webMuse', pin: state.pin, date: data }) })
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webMuse', pin: state.pin, key: load(KEY_KEY), date: data }) })
     .then(function (r) { return r.json(); }).catch(function () { return null; }).then(done);
 }
 function museSave() {
