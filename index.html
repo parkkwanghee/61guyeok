@@ -320,7 +320,7 @@ function nameOpts(sel) {
 }
 function fRow(label, html) { return '<label class="f"><span>' + label + '</span>' + html + '</label>'; }
 function byField(id) {
-  var n = myName(), f = fRow('기록자 (내 이름)', '<input id="' + id + '" value="' + esc(n) + '" placeholder="예: 박광희">');
+  var n = myName(), f = fRow('기록자 (내 이름)', '<input id="' + id + '" value="' + esc(n) + '" placeholder="예: ○○○">');
   if (!n) return f;
   if (who()) return '<div class="muted byline">기록자: <b>' + esc(n) + '</b></div>';
   // 이름을 한 번 넣은 폰에서는 칸 대신 한 줄로 보여 준다
@@ -357,7 +357,7 @@ function renderCare() {
     + fRow('날짜', '<input type="date" id="vDate" value="' + today + '">')
     + fRow('구역원', '<select id="vName">' + nameOpts() + '</select>')
     + fRow('구분', '<select id="vType"><option>심방</option><option>전화</option><option>병문안</option><option>기타</option></select>')
-    + fRow('함께 간 임원', '<input id="vWith" placeholder="예: 배운식, 박광희">')
+    + fRow('함께 간 임원', '<input id="vWith" placeholder="예: ○○○, ○○○">')
     + fRow('나눈 이야기 · 기도제목', '<textarea id="vNote" rows="4"></textarea>')
     + fRow('비용 (원, 없으면 비움)', '<input id="vCost" inputmode="numeric" placeholder="예: 30000">')
     + byField('vBy')
@@ -441,15 +441,15 @@ function renderCare() {
     + '<p class="muted">모임 날 출석을 체크하고 간증을 요약해 두면, 그 달 경조사 소식과 함께 전도인께 드릴 보고서가 만들어져요. 같은 날짜로 다시 저장하면 고쳐져요.</p>'
     + fRow('날짜', '<input type="date" id="mDate" value="' + today + '">')
     + fRow('모임', '<input id="mTitle" value="구역 모임">')
-    + fRow('장소', '<input id="mPlace" placeholder="예: 박광희 집사 댁">')
+    + fRow('장소', '<input id="mPlace" placeholder="예: ○○○ 집사 댁">')
     + '<div class="f"><span>온 분을 눌러 주세요 · <b id="mCount">0</b>명</span><div class="chips">'
     + (c.people || []).map(function (p, i) { return '<label class="chip"><input type="checkbox" class="mChk" value="' + esc(p.name) + '" onchange="$(\'mCount\').textContent=document.querySelectorAll(\'.mChk:checked\').length">' + esc(p.name) + '</label>'; }).join('')
     + '</div></div>'
     + fRow('명단 외 참석자 (쉼표로)', '<input id="mGuests" placeholder="예: 홍길동(봉사회), 김영희(새신자)">')
-    + fRow('교제내용 · 간증 요약', '<textarea id="mTesti" rows="5" placeholder="예: 이미정 자매 - 수술 후 회복 과정에서 받은 은혜"></textarea>')
+    + fRow('교제내용 · 간증 요약', '<textarea id="mTesti" rows="5" placeholder="예: ○○○ 자매 - 받은 은혜와 간증"></textarea>')
     + fRow('기도 부탁 · 전달 사항', '<textarea id="mNotes" rows="3"></textarea>')
     + fRow('다음 구역모임 장소 (집 주인)', '<select id="mNext"><option value="">아직 안 정함</option>' + (c.people || []).map(function (p) { return '<option>' + esc(p.name) + '</option>'; }).join('') + '</select>')
-    + fRow('메모 (보고서에는 안 나감)', '<input id="mMemo" placeholder="예: 다과 이미정">')
+    + fRow('메모 (보고서에는 안 나감)', '<input id="mMemo" placeholder="예: 다과 ○○○">')
     + byField('mBy')
     + '<button class="btn" onclick="careSave({kind:\'attend\',date:v(\'mDate\'),title:v(\'mTitle\'),place:v(\'mPlace\'),guests:v(\'mGuests\'),next:v(\'mNext\'),present:[].map.call(document.querySelectorAll(\'.mChk:checked\'),function(x){return x.value}),testimony:v(\'mTesti\'),notes:v(\'mNotes\'),memo:v(\'mMemo\'),by:v(\'mBy\')},this)">저장</button></div>'
     + '<div class="card"><h2>지난 모임</h2>';
