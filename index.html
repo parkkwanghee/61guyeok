@@ -181,7 +181,7 @@
 
 <script>
 var PIN_KEY = 'g61_pin';
-var state = { pin: null, date: null, today: null, data: null, tab: 'word' };
+var state = { pin: null, date: null, today: null, data: null, tab: 'word', amsong: null, notice: '', seq: 0, pending: false, quick: false };
 var WD = '일월화수목금토';
 
 function $(id) { return document.getElementById(id); }
@@ -227,21 +227,42 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(QUICK_KEY, null); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); state.pin = null; showPin(''); }
+
+// 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
+// 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 로그아웃하면 지운다
+var QUICK_KEY = 'g61_quick', QUICK_TABS = ['word', 'amsong'];
+function kstToday() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function quickGet(ymd) {
+  try { return JSON.parse(load(QUICK_KEY)).filter(function (x) { return x.date === ymd; })[0] || null; } catch (e) { return null; }
+}
+function showLoading() { $('loading').classList.toggle('hide', !state.pending || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0)); }
 
 function fetchDay(ymd) {
-  $('loading').classList.remove('hide'); $('loading').textContent = '불러오는 중…';
+  var seq = ++state.seq, want = ymd || kstToday();
+  var q = $('app').classList.contains('hide') ? null : quickGet(want);
+  state.pending = true; state.quick = !!q;
+  $('loading').textContent = '불러오는 중…';
+  if (q) {
+    state.date = want; if (!state.today || !ymd) state.today = kstToday();
+    // 날짜에 딸린 다른 화면은 앞 날짜 것이 남지 않게 비운다
+    ['room', 'bday', 'money', 'dues'].forEach(function (t) { $('tab-' + t).innerHTML = ''; });
+    renderWord(q);
+  }
+  showLoading();
   call('webData', [state.pin, ymd], function (res) {
+    if (seq !== state.seq) return;   // 그사이 다른 날짜를 눌렀으면 늦게 온 답은 버린다
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); store(QUICK_KEY, null); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
       return showPin('잠시 뒤 다시 해 주세요.');
     }
     store(PIN_KEY, state.pin);
     $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
-    state.data = res; state.date = res.date; state.today = res.today;
+    state.data = res; state.date = res.date; state.today = res.today; state.pending = false;
+    if (res.days) store(QUICK_KEY, JSON.stringify(res.days));
     render();
     setTimeout(bibleEnsure, 1500);
   });
@@ -693,6 +714,7 @@ function setTab(t) {
   ['word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'meet'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
   window.scrollTo(0, 0);
   updateFooter();
+  showLoading();
   if (t === 'find') newsShow();
 }
 
@@ -711,11 +733,12 @@ function copyText(t) {
 var copies = [];
 function copyBtn(text, label) { copies.push(text); return '<button class="copy" onclick="copyText(copies[' + (copies.length - 1) + '])">' + (label || '복사') + '</button>'; }
 
-function render() {
-  var d = state.data; copies = [];
-  $('dateText').textContent = koDate(d.date) + (d.date === d.today ? ' · 오늘' : '');
+/** 화면 내용이 같으면 다시 그리지 않는다 (펼쳐 둔 성경 본문과 듣고 있는 음원이 닫히지 않게) */
+function put(id, h) { var el = $(id); if (el.g61html === h) return false; el.g61html = h; el.innerHTML = h; return true; }
+/** 오늘 말씀과 이번 주 암송. d = { date, reading, amsong } */
+function renderWord(d) {
+  $('dateText').textContent = koDate(d.date) + (d.date === state.today ? ' · 오늘' : '');
   updateFooter();
-  $('loading').classList.add('hide');
 
   // 오늘 말씀 (맥체인)
   var r = d.reading, h = '';
@@ -729,12 +752,13 @@ function render() {
         return '<div class="acc"><div class="row acch" data-ref="' + esc(x) + '"><span class="big">' + esc(x) + '</span><span class="chev">▾</span></div><div class="accb hide"></div></div>';
       }).join('') + '</div>';
     if (r.notice && noticeOn()) h += '<div class="card"><h2>카톡 공지 문구</h2><div class="verse" style="font-size:18px">' + esc(r.notice) + '</div>'
-      + '<button class="btn light" onclick="copyText(copies[' + copies.push(r.notice) + '-1])">공지 문구 복사</button></div>';
+      + '<button class="btn light" onclick="copyText(state.notice)">공지 문구 복사</button></div>';
   } else h = '<div class="card muted">이 날짜의 읽기표가 없습니다.</div>';
-  $('tab-word').innerHTML = h;
+  state.notice = r ? r.notice : '';
+  put('tab-word', '<!--' + d.date + '-->' + h);
 
   // 암송
-  var a = d.amsong;
+  var a = state.amsong = d.amsong;
   if (a) {
     h = '<div class="card"><h2>' + esc(a.week) + '주 암송</h2><p class="muted">' + koDate(a.start) + ' ~ ' + koDate(a.end) + '</p>'
       + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
@@ -743,8 +767,13 @@ function render() {
         + '<button class="btn light" id="loopBtn" onclick="toggleLoop()" style="margin-top:10px"></button>' : '')
       + '</div>';
   } else h = '<div class="card muted">이 주의 암송이 없습니다.</div>';
-  $('tab-amsong').innerHTML = h;
-  if ($('loopBtn')) showLoop();
+  if (put('tab-amsong', h) && $('loopBtn')) showLoop();
+}
+
+function render() {
+  var d = state.data, h; copies = [];
+  $('loading').classList.add('hide');
+  renderWord(d);
 
   // 말씀방 글 (원문 그대로)
   if (d.messages.length) {
@@ -1015,7 +1044,7 @@ function startAudio(src) {
   au.classList.remove('hide'); $('playBtn').classList.add('hide'); au.play();
 }
 function play() {
-  var a = state.data && state.data.amsong, key = AUD_PREFIX + (a && a.start ? a.start : state.date), btn = $('playBtn');
+  var a = state.amsong, key = AUD_PREFIX + (a && a.start ? a.start : state.date), btn = $('playBtn');
   var cached = null; try { cached = localStorage.getItem(key); } catch (e) {}
   if (cached) return startAudio(cached);
   btn.textContent = '음원 받는 중…'; btn.disabled = true;
