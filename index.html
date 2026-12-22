@@ -142,6 +142,11 @@
         <div class="d" id="dateText" onclick="goToday()"></div>
         <button onclick="move(1)">다음 ▶</button>
       </div>
+      <div class="datebar hide" id="weekBar">
+        <button onclick="moveWeek(-1)">◀ 지난주</button>
+        <div class="d" id="weekText" onclick="goThisWeek()"></div>
+        <button onclick="moveWeek(1)">다음주 ▶</button>
+      </div>
       <div class="datebar hide" id="monthBar">
         <button onclick="moveMonth(-1)">◀ 지난달</button>
         <div class="d" id="monthText" onclick="goToday()"></div>
@@ -526,8 +531,12 @@ function updateFooter() {
 // 메뉴 묶음과 날짜 막대
 var GROUP_OF = { word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', money: 'money', dues: 'money', meet: 'meet', news: 'meet', find: 'meet' };
 var GROUP_FIRST = { word: 'word', care: 'visit', money: 'money', meet: 'meet' };
-var DAY_TABS = ['word', 'amsong', 'room'], MONTH_TABS = ['bday', 'money', 'dues'];
+var DAY_TABS = ['word', 'room'], WEEK_TABS = ['amsong'], MONTH_TABS = ['bday', 'money', 'dues'];
 function ym(d) { return d ? d.slice(0, 7) : ''; }
+// 암송의 한 주는 월요일~주일
+function monday(ymd) { var p = ymd.split('-'); return addDays(ymd, -((new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay() + 6) % 7)); }
+function sameWeek(a, b) { return !!a && !!b && monday(a) === monday(b); }
+function md(ymd) { return +ymd.slice(5, 7) + '/' + +ymd.slice(8, 10); }
 function updateBars() {
   var t = state.tab, g = GROUP_OF[t] || 'word';
   document.querySelectorAll('nav .groups button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === g); });
@@ -535,18 +544,26 @@ function updateBars() {
     b.classList.toggle('hide', b.getAttribute('data-grp') !== g);
     b.classList.toggle('on', b.getAttribute('data-tab') === t);
   });
-  var day = DAY_TABS.indexOf(t) >= 0, mon = MONTH_TABS.indexOf(t) >= 0;
+  var day = DAY_TABS.indexOf(t) >= 0, wk = WEEK_TABS.indexOf(t) >= 0, mon = MONTH_TABS.indexOf(t) >= 0;
   $('dayBar').classList.toggle('hide', !day);
+  $('weekBar').classList.toggle('hide', !wk);
   $('monthBar').classList.toggle('hide', !mon);
-  var away = day ? state.date !== state.today : mon ? ym(state.date) !== ym(state.today) : false;
+  var away = day ? state.date !== state.today : wk ? !sameWeek(state.date, state.today) : mon ? ym(state.date) !== ym(state.today) : false;
   $('todayBtn').classList.toggle('hide', !away);
-  $('todayBtn').textContent = mon ? '↩ 이번 달로 돌아가기' : '↩ 오늘로 돌아가기';
-  $('bars').classList.toggle('hide', !day && !mon);
+  $('todayBtn').textContent = mon ? '↩ 이번 달로 돌아가기' : wk ? '↩ 이번주로 돌아가기' : '↩ 오늘로 돌아가기';
+  $('bars').classList.toggle('hide', !day && !wk && !mon);
   if (state.date) {
+    var w = monday(state.date);
+    $('weekText').textContent = sameWeek(state.date, state.today) ? '이번주' : md(w) + ' ~ ' + md(addDays(w, 6));
     var m = +state.date.slice(5, 7), y = state.date.slice(0, 4);
     $('monthText').textContent = (y !== (state.today || '').slice(0, 4) ? y + '년 ' : '') + m + '월' + (ym(state.date) === ym(state.today) ? ' · 이번 달' : '');
   }
 }
+function moveWeek(n) {
+  var d = addDays(state.date, 7 * n);
+  fetchDay(sameWeek(d, state.today) ? state.today : d);
+}
+function goThisWeek() { if (!sameWeek(state.date, state.today)) goToday(); }
 function moveMonth(n) {
   var y = +state.date.slice(0, 4), m = +state.date.slice(5, 7) + n;
   if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
