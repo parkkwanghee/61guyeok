@@ -1,5 +1,5 @@
 // 화면 파일만 저장해 두고(빨리 열리게), 데이터는 항상 새로 받는다. 바꾸면 VERSION을 올린다.
-const VERSION = 'g61-v65';
+const VERSION = 'g61-v66';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
