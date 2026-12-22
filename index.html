@@ -77,7 +77,7 @@
   .copy { font-size:17px; min-height:46px; padding:8px 16px; border-radius:12px; border:1px solid #c9d0db; background:#fff; color:var(--ink); margin-top:8px; }
   /* 오늘 읽을 분량 아코디언 */
   /* 장을 누르면 지금 화면이 사라졌다가 새 장이 나타난다 (메뉴는 그대로) */
-  #tab-word { transition:opacity .4s ease-out; } #tab-word.fading { opacity:0; transition:opacity .25s ease-in; }
+  #tab-word { transition:opacity .8s ease-out; } #tab-word.fading { opacity:0; transition:opacity .5s ease-in; }
   .acch { cursor:pointer; align-items:center; scroll-margin-top:130px; } .acch .chev { color:var(--sub); font-size:18px; transition:transform .2s; }
   .acc.open .acch .chev { transform:rotate(180deg); } .acc.open .acch { border-bottom:0; }
   .accb { padding:4px 2px 14px; border-bottom:1px solid var(--line); font-size:19px; line-height:1.85; }
@@ -627,7 +627,7 @@ document.addEventListener('click', function (e) {
     // 아직 못 받았으면 안내 문구를 먼저 보여 준다. 받은 뒤 자리가 움직이지 않게 높이를 잡아 둔다
     else { late = true; body.style.minHeight = '100vh'; body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>'; toTop(); }
     box.classList.remove('fading'); accFading = false;
-  }, 300);
+  }, 540);
   // 누른 장의 제목과 1절이 메뉴 바로 아래(화면 위쪽)에 오게 한다. 화면이 안 보일 때 한 번에 옮긴다
   function toTop() {
     var nav = document.querySelector('nav'), y = hd.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0) - 6;
