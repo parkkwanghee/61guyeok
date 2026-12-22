@@ -679,14 +679,14 @@ function pickClose() {
   if ($('vmenu')) $('vmenu').remove();
   document.querySelectorAll('.vs.pick').forEach(function (o) { o.classList.remove('pick'); });
 }
-/** 고른 절들의 자리 이름: "역대하 26:4", "역대하 26:4-6, 9", 장이 다르면 "역대하 26:23, 27:1-2" */
+/** 고른 절들의 자리 이름: "역대하 26:4", "역대하 26:4~6, 9", 장이 다르면 "역대하 26:23, 27:1~2" */
 function pickRef(els) {
   var book = '', out = [], run = null;
   els.forEach(function (el) {
     var m = /^(.+) (\d+):(\d+)$/.exec(el.getAttribute('data-v')), c = +m[2], v = +m[3]; book = m[1];
     if (run && run.c === c && run.b === v - 1) run.b = v; else out.push(run = { c: c, a: v, b: v });
   });
-  return book + ' ' + out.map(function (r, i) { return (i && out[i - 1].c === r.c ? '' : r.c + ':') + r.a + (r.b > r.a ? '-' + r.b : ''); }).join(', ');
+  return book + ' ' + out.map(function (r, i) { return (i && out[i - 1].c === r.c ? '' : r.c + ':') + r.a + (r.b > r.a ? '~' + r.b : ''); }).join(', ');
 }
 /** 첫 줄에 자리 이름(괄호 없이), 그 아래 줄부터 말씀. 여러 절이면 절 번호를 붙여 한 줄씩 (사용자 요청 모양) */
 function pickText(els) {
