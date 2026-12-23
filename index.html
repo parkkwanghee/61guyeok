@@ -260,7 +260,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); store(AUDV_KEY, null); bdayForget(); state.seq++; state.pin = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); store(AUDV_KEY, null); bdayForget(); state.seq++; state.pin = null; state.demo = null; showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 구원생일의 이름·소속·구원일만 저장한다(사용자 승인). 로그아웃하면 지운다
@@ -968,7 +968,43 @@ function renderWord(d) {
 
 /** 시트의 회계 연도가 아닌 달: 다른 해의 숫자를 보여 주지 않는다 */
 function noYearCard(x, title, ymd) {
-  return '<div class="card"><h2>' + x.month + '월 ' + title + '</h2><p class="muted">회계 자료 없음. 시트의 회계는 ' + esc(x.noYear) + '년 것이라 ' + ymd.slice(0, 4) + '년 ' + x.month + '월 자료는 없습니다.</p></div>';
+  return '<div class="card"><h2>' + x.month + '월 ' + title + '</h2><p class="muted">회계 자료 없음. 시트의 회계는 ' + esc(x.noYear) + '년 것이라 ' + ymd.slice(0, 4) + '년 ' + x.month + '월 자료는 없습니다.</p>' + demoBtn(state.data) + '</div>';
+}
+/** 가상 자료로 미리 보기: 회계 연도 바로 앞 12월에만 있다. 실제 시트에는 쓰지 않고 폰에도 저장하지 않아 앱을 닫으면 사라진다.
+ *  이름·회비·분류는 비밀번호로 받은 시트의 회계 연도 12월 것을 쓴다. 이 파일은 공개 저장소에 있으니 구역원 이름을 적지 않는다.
+ *  다른 임원이 실제로 오해하지 않게 부구역장(관리자)과 공용 비밀번호에만 버튼이 보인다. 걷어 낼 때는 demo가 든 곳을 모두 지운다 */
+function demoCan(d) { var w = who(); return (!w || w.role === '부구역장') && !!d.report.noYear && d.date.slice(0, 7) === (d.report.noYear - 1) + '-12'; }
+function demoOf(d) { return state.demo && demoCan(d) ? state.demo : null; }
+function demoBtn(d) { return demoCan(d) ? '<button class="btn light" onclick="demoOpen()">가상 자료로 미리 보기</button>' : ''; }
+function demoBar() { return '<div class="card"><p class="warn">가상 자료입니다. 실제 회계 기록이 아닙니다.</p><p class="muted">화면을 미리 보려고 지어낸 숫자이고, 납부와 미납도 실제와 상관없습니다. 시트에는 들어가지 않습니다.</p><button class="btn light" onclick="demoClose()">가상 자료 끄기</button></div>'; }
+function demoShow(x) { swap(function () { state.demo = x; render(); window.scrollTo(0, 0); }); }
+function demoClose() { demoShow(null); }
+function demoOpen() {
+  var pin = state.pin; toast('가상 자료를 만드는 중…');
+  call('webData', [pin, state.data.report.noYear + '-12-01'], function (res) {
+    if (state.pin !== pin) return;
+    if (!res || !res.ok || res.report.noYear || !res.dues.people.length) return toast('가상 자료를 만들지 못했어요. 잠시 뒤 다시 해 주세요.');
+    demoShow(demoMake(res));
+  });
+}
+/** 다섯 명에 한 명은 12월 미납(80% 납부), 11월까지는 모두 낸 것으로 한다. 합계는 모두 서로 맞게 셈한다 */
+function demoMake(res) {
+  var won = function (n) { return n ? String(n).replace(/\B(?=(\d{3})+$)/g, ',') : '-'; }, sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+  var paid = 0, dec = 0, before = 0, left = 0;
+  var people = res.dues.people.map(function (p, i) {
+    var fee = +String(p.fee).replace(/\D/g, '') || 0, ok = i % 5 !== 4;
+    before += fee * 11; if (ok) { paid++; dec += fee; } else left += fee;
+    return { name: p.name, group: p.group, month: ok ? won(fee) : '', total: won(fee * (ok ? 12 : 11)), status: ok ? '완납' : '미납' };
+  });
+  var IN = { '찬조·헌물': 100000, '통장 이자': 320 }, OUT = { '심방': 60000, '구역 행사': 120000, '교구회비·분담금': 50000, '생월자 쿠폰': 20000, '선물': 30000 };
+  var inc = res.report.income.map(function (x) { return x.label === '구역회비' ? dec : IN[x.label] || 0; }), out = res.report.expense.map(function (x) { return OUT[x.label] || 0; });
+  var item = function (list, n) { return list.map(function (x, i) { return { label: x.label, value: won(n[i]) }; }); };
+  var carry = 385000, given = before + 450000;   // 1~11월 수입. 지출은 전월 이월이 맞도록 나머지로 셈한다
+  return {
+    report: { month: 12, carry: won(carry), income: item(res.report.income, inc), incomeTotal: won(sum(inc)), expense: item(res.report.expense, out), expenseTotal: won(sum(out)),
+      balance: won(carry + sum(inc) - sum(out)), yearIncome: won(given + sum(inc)), yearExpense: won(given - carry + sum(out)) },
+    dues: { month: 12, monthSum: won(dec), yearSum: won(before + dec), yearLeft: won(left), paid: paid, count: people.length, people: people },
+  };
 }
 /** 그 달에 낸 금액. 그 달 칸이 비었으면 시트 「납부 상태」 그대로 (한꺼번에 낸 분이 미납으로 보이지 않게) */
 function dueTag(p) {
@@ -1017,35 +1053,35 @@ function render() {
   renderBday(d.date);
 
   // 회계 보고
-  var m = d.report;
+  var demo = demoOf(d), fake = demo ? ' (가상)' : '', m = demo ? demo.report : d.report;
   if (m.noYear) h = noYearCard(m, '회계 보고', d.date);
   else {
-  h = '<div class="card"><h2>' + m.month + '월 회계 보고</h2>'
+  h = '<div class="card"><h2>' + m.month + '월 회계 보고' + fake + '</h2>'
     + '<div class="row"><span class="lbl">전월 이월</span><span>' + esc(m.carry) + '</span></div>'
     + '<div class="row"><span class="lbl">수입 합계</span><b>' + esc(m.incomeTotal) + '</b></div>'
     + '<div class="row"><span class="lbl">지출 합계</span><b>' + esc(m.expenseTotal) + '</b></div>'
     + '<div class="row"><span class="lbl">월말 잔액</span><span class="big">' + esc(m.balance) + '</span></div></div>';
   function items(title, list) {
-    var s = '<div class="card"><h2>' + title + '</h2><table>';
+    var s = '<div class="card"><h2>' + title + fake + '</h2><table>';
     list.forEach(function (it) { s += '<tr><td>' + esc(it.label) + '</td><td class="n">' + esc(it.value) + '</td></tr>'; });
     return s + '</table></div>';
   }
   h += items('수입 내역', m.income) + items('지출 내역', m.expense)
     + '<div class="card muted">올해 누계 · 수입 ' + esc(m.yearIncome) + ' · 지출 ' + esc(m.yearExpense) + '</div>';
   }
-  $('tab-money').innerHTML = h;
+  $('tab-money').innerHTML = (demo ? demoBar() : '') + h;
 
   // 구역회비
-  var u = d.dues;
+  var u = demo ? demo.dues : d.dues;
   if (u.noYear) h = noYearCard(u, '구역회비', d.date);
   else {
-  h = '<div class="card"><h2>' + u.month + '월 구역회비</h2>'
+  h = '<div class="card"><h2>' + u.month + '월 구역회비' + fake + '</h2>'
     + '<div class="row"><span class="lbl">이번 달 납부</span><b>' + u.paid + ' / ' + u.count + '명</b></div>'
     + '<div class="row"><span class="lbl">올해 완납</span><b>' + u.people.filter(function (p) { return p.status === '완납'; }).length + '명</b></div>'
     + '<div class="row"><span class="lbl">이번 달 합계</span><b>' + esc(u.monthSum) + '</b></div>'
     + '<div class="row"><span class="lbl">올해 납부 합계</span><span>' + esc(u.yearSum) + '</span></div>'
     + '<div class="row"><span class="lbl">올해 남은 금액</span><span>' + esc(u.yearLeft) + '</span></div></div>'
-    + '<div class="card"><h2>사람별</h2><table>';
+    + '<div class="card"><h2>사람별' + fake + '</h2><table>';
   u.people.forEach(function (p) {
     h += '<tr><td>' + esc(p.name) + ' <span class="muted" style="font-size:15px">' + esc(p.group) + '</span></td>'
       + '<td class="n">' + dueTag(p) + '</td>'
@@ -1053,7 +1089,7 @@ function render() {
   });
   h += '</table></div>';
   }
-  $('tab-dues').innerHTML = h;
+  $('tab-dues').innerHTML = (demo ? demoBar() : '') + h;
 
   // 교회 소식지 (드라이브 비공개 폴더, 비밀번호로 받아 옴)
   var bs = d.bulletins || [];
