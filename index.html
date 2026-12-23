@@ -1078,6 +1078,11 @@ function demoMake(res) {
     dues: { month: 12, monthSum: won(dec), yearSum: won(before + dec), yearLeft: won(left), paid: paid, count: people.length, people: people },
   };
 }
+/** 매달 카카오톡으로 교회에 보내는 회계 보고 글. 양식은 사용자가 정했다. 시트의 「-」(없음)는 0원. 가상 자료는 실수로 보내지 않게 첫 줄에 적는다 */
+function moneyText(m, fake) {
+  var won = function (x) { x = String(x == null ? '' : x).replace(/[원₩\s]/g, ''); return (/\d/.test(x) ? x : '0') + '원'; };
+  return '61구역 ' + m.month + '월 구역회비 내역' + fake + '\n전월이월 : ' + won(m.carry) + '\n수입 : ' + won(m.incomeTotal) + '\n지출 : ' + won(m.expenseTotal) + '\n잔액 : ' + won(m.balance);
+}
 /** 한 분의 1~12월 납부 내역. 시트 「구역회비」의 달 칸을 그대로 보이고, 빈 칸은 「-」로 둔다 (미납인지는 시트의 납부 상태가 정한다) */
 var duesTimer = 0;
 function duesOpen(i) {
@@ -1146,11 +1151,13 @@ function render() {
   var demo = demoOf(d), fake = demo ? ' (가상)' : '', m = demo ? demo.report : d.report;
   if (m.noYear) h = noYearCard(m, '회계 보고', d.date);
   else {
+  state.moneyText = moneyText(m, fake);
   h = '<div class="card"><h2>' + m.month + '월 회계 보고' + fake + '</h2>'
     + '<div class="row"><span class="lbl">전월 이월</span><span>' + esc(m.carry) + '</span></div>'
     + '<div class="row"><span class="lbl">수입 합계</span><b>' + esc(m.incomeTotal) + '</b></div>'
     + '<div class="row"><span class="lbl">지출 합계</span><b>' + esc(m.expenseTotal) + '</b></div>'
-    + '<div class="row"><span class="lbl">월말 잔액</span><span class="big">' + esc(m.balance) + '</span></div></div>';
+    + '<div class="row"><span class="lbl">월말 잔액</span><span class="big">' + esc(m.balance) + '</span></div>'
+    + '<button class="btn light" onclick="copyText(state.moneyText)">카카오톡 보고 글 복사</button></div>';
   function items(title, list) {
     var s = '<div class="card"><h2>' + title + fake + '</h2><table>';
     list.forEach(function (it) { s += '<tr><td>' + esc(it.label) + '</td><td class="n">' + esc(it.value) + '</td></tr>'; });
