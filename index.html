@@ -66,6 +66,9 @@
   .card h2 { margin: 0 0 10px; font-size: 21px; letter-spacing:-.02em; color: var(--ink); }
   /* 제목은 흰 카드 바깥 위에 놓는다 (아이폰 설정 화면처럼). :has를 모르는 옛 브라우저에서는 카드 안에 남는다 */
   @supports selector(.card:has(> h2)) { .card:has(> h2) { position:relative; margin-top:50px; } .card > h2 { position:absolute; left:6px; top:-40px; margin:0; white-space:nowrap; } }
+  /* 제목 줄 오른쪽 끝의 복사 그림 (회계 보고) */
+  .cpi { float:right; display:flex; align-items:center; justify-content:center; width:48px; height:48px; padding:0; border:0; border-radius:50%; background:none; color:var(--main); -webkit-tap-highlight-color:transparent; } .cpi:active { background:var(--fill); } .cpi svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linejoin:round; stroke-linecap:round; }
+  @supports selector(.card:has(> h2)) { .card > .cpi { position:absolute; float:none; right:0; top:-49px; } }
   .muted { color: var(--sub); font-size: 17px; }
   .big { font-size: 22px; font-weight: 700; } .acch .big { font-size:20px; font-weight:600; }
   .row { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:52px; padding:10px 0; border-bottom:1px solid var(--line); }
@@ -143,7 +146,7 @@
     .tablet main { max-width:none; padding:calc(12 * var(--u)) calc(18 * var(--u)); }
     .tablet .datebar .d { font-size:calc(22 * var(--u)); } .tablet .datebar button { font-size:calc(20 * var(--u)); min-height:calc(52 * var(--u)); padding:calc(8 * var(--u)) calc(22 * var(--u)); } .tablet .todaybtn { font-size:calc(21 * var(--u)); min-height:calc(54 * var(--u)); }
     .tablet .card { padding:calc(18 * var(--u)) calc(26 * var(--u)); border-radius:calc(26 * var(--u)); scroll-margin-top:calc(190 * var(--u)); } .tablet .card:has(> .row, > .acc, > .msg, > .bday, > .mu, > table) { padding-top:calc(6 * var(--u)); padding-bottom:calc(6 * var(--u)); }
-    .tablet .card h2 { font-size:calc(25 * var(--u)); } .tablet .card:has(> h2) { margin-top:calc(58 * var(--u)); } .tablet .card > h2 { top:calc(-47 * var(--u)); left:calc(8 * var(--u)); }
+    .tablet .card h2 { font-size:calc(25 * var(--u)); } .tablet .card:has(> h2) { margin-top:calc(58 * var(--u)); } .tablet .card > h2 { top:calc(-47 * var(--u)); left:calc(8 * var(--u)); } .tablet .cpi { width:calc(56 * var(--u)); height:calc(56 * var(--u)); } .tablet .card > .cpi { top:calc(-57 * var(--u)); } .tablet .cpi svg { width:calc(31 * var(--u)); height:calc(31 * var(--u)); }
     .tablet .muted, .tablet .msg .t { font-size:calc(19 * var(--u)); } .tablet .muted[style*="font-size"] { font-size:calc(18 * var(--u)) !important; } .tablet .tag { font-size:calc(18 * var(--u)); padding:calc(2 * var(--u)) calc(12 * var(--u)); }
     .tablet .big { font-size:calc(27 * var(--u)); } .tablet .acch .big { font-size:calc(26 * var(--u)); } .tablet .acch .big, .tablet .btn, .tablet .copy, .tablet nav .groups button, .tablet .datebar .d { font-weight:700; } .tablet .row { min-height:calc(64 * var(--u)); padding:calc(12 * var(--u)) 0; }
     .tablet .btn { font-size:calc(22 * var(--u)); padding:calc(16 * var(--u)); } .tablet .copy { font-size:calc(20 * var(--u)); min-height:calc(52 * var(--u)); padding:calc(9 * var(--u)) calc(22 * var(--u)); } .tablet footer button { font-size:calc(20 * var(--u)) !important; min-height:calc(52 * var(--u)); }
@@ -1079,6 +1082,7 @@ function demoMake(res) {
   };
 }
 /** 매달 카카오톡으로 교회에 보내는 회계 보고 글. 양식은 사용자가 정했다. 시트의 「-」(없음)는 0원. 가상 자료는 실수로 보내지 않게 첫 줄에 적는다 */
+function moneyCan() { var w = who(); return !!w && w.role === '부구역장'; }   // 복사 그림은 부구역장(태블릿 포함)으로 들어왔을 때만 (사용자 요청)
 function moneyText(m, fake) {
   var won = function (x) { x = String(x == null ? '' : x).replace(/[원₩\s]/g, ''); return (/\d/.test(x) ? x : '0') + '원'; };
   return '61구역 ' + m.month + '월 구역회비 내역' + fake + '\n전월이월 : ' + won(m.carry) + '\n수입 : ' + won(m.incomeTotal) + '\n지출 : ' + won(m.expenseTotal) + '\n잔액 : ' + won(m.balance);
@@ -1152,12 +1156,11 @@ function render() {
   if (m.noYear) h = noYearCard(m, '회계 보고', d.date);
   else {
   state.moneyText = moneyText(m, fake);
-  h = '<div class="card"><h2>' + m.month + '월 회계 보고' + fake + '</h2>'
+  h = '<div class="card"><h2>' + m.month + '월 회계 보고' + fake + '</h2>' + (!moneyCan() ? '' : '<button class="cpi" onclick="copyText(state.moneyText)" aria-label="카카오톡 보고 글 복사" title="카카오톡 보고 글 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg></button>')
     + '<div class="row"><span class="lbl">전월 이월</span><span>' + esc(m.carry) + '</span></div>'
     + '<div class="row"><span class="lbl">수입 합계</span><b>' + esc(m.incomeTotal) + '</b></div>'
     + '<div class="row"><span class="lbl">지출 합계</span><b>' + esc(m.expenseTotal) + '</b></div>'
-    + '<div class="row"><span class="lbl">월말 잔액</span><span class="big">' + esc(m.balance) + '</span></div>'
-    + '<button class="btn light" onclick="copyText(state.moneyText)">카카오톡 보고 글 복사</button></div>';
+    + '<div class="row"><span class="lbl">월말 잔액</span><span class="big">' + esc(m.balance) + '</span></div></div>';
   function items(title, list) {
     var s = '<div class="card"><h2>' + title + fake + '</h2><table>';
     list.forEach(function (it) { s += '<tr><td>' + esc(it.label) + '</td><td class="n">' + esc(it.value) + '</td></tr>'; });
@@ -1178,7 +1181,7 @@ function render() {
     + '<div class="row"><span class="lbl">이번 달 합계</span><b>' + esc(u.monthSum) + '</b></div>'
     + '<div class="row"><span class="lbl">올해 납부 합계</span><span>' + esc(u.yearSum) + '</span></div>'
     + '<div class="row"><span class="lbl">올해 남은 금액</span><span>' + esc(u.yearLeft) + '</span></div></div>'
-    + '<div class="card"><h2>사람별' + fake + '</h2><p class="muted">이름을 누르면 1~12월 납부 내역이 나옵니다.</p><table>';
+    + '<div class="card"><h2>성도별' + fake + '</h2><p class="muted">이름을 누르면 1~12월 납부 내역이 나옵니다.</p><table>';
   u.people.forEach(function (p, i) {
     h += '<tr class="who2" onclick="duesOpen(' + i + ')"><td><span class="nm">' + esc(p.name) + '</span> <span class="muted" style="font-size:15px">' + esc(p.group) + '</span></td>'
       + '<td class="n">' + dueTag(p) + '</td>'
