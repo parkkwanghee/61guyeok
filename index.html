@@ -186,9 +186,13 @@
     .tablet #tab-word > .card:has(> .acc.open) { max-width:none; padding-right:0; margin-bottom:0; height:calc(100dvh - var(--tabh) - calc(156 * var(--u))); min-height:calc(260 * var(--u)); }
     .tablet main:has(#tab-word:not(.hide) .acc.open) .bars, .tablet main:has(#tab-word:not(.hide) .acc.open) + footer { display:none; } /* 읽는 동안에는 날짜 막대를 접어 본문 자리를 넓힌다 */
     .tablet .acch { min-height:calc(58 * var(--u)); padding:calc(8 * var(--u)) 0; }
-    .tablet #tab-word > .card:has(> .acc.open) > .acc { width:calc(330 * var(--u)); }
-    .tablet #tab-word .acc.open > .acch { margin-left:calc(-14 * var(--u)); padding:calc(8 * var(--u)) calc(10 * var(--u)) calc(8 * var(--u)) calc(14 * var(--u)); border-radius:calc(16 * var(--u)); background:var(--soft); }
-    .tablet #tab-word .acc.open > .accb { position:absolute; top:0; right:0; bottom:0; left:calc(380 * var(--u)); overflow-y:auto; overscroll-behavior:contain; min-height:0 !important; padding:calc(14 * var(--u)) calc(34 * var(--u)) calc(100 * var(--u)) calc(30 * var(--u)); border:0; border-left:1px solid var(--line); }
+    .tablet #tab-word > .card:has(> .acc.open) > .acc { width:calc(226 * var(--u)); }
+    .tablet #tab-word > .card:has(> .acc.open)::after { content:''; position:absolute; top:0; bottom:0; left:calc(266 * var(--u)); border-left:1px solid var(--line); }
+    .tablet #tab-word > .card:has(> .acc.open) > .acc > .acch { margin-left:calc(-14 * var(--u)); padding:calc(8 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u)) calc(14 * var(--u)); gap:calc(6 * var(--u)); }
+    .tablet #tab-word .acc.open > .acch, .tablet #tab-word.vsw .acc.next > .acch { border-radius:calc(16 * var(--u)); background:var(--soft); } .tablet #tab-word.vsw .acc.open:not(.next) > .acch { background:none; }
+    .tablet #tab-word .acc.open > .accb { position:absolute; top:0; right:0; bottom:0; left:calc(267 * var(--u)); overflow-y:auto; overscroll-behavior:contain; min-height:0 !important; padding:calc(14 * var(--u)) calc(34 * var(--u)) calc(100 * var(--u)) calc(30 * var(--u)); border:0; transition:opacity .8s ease-out; }
+    /* 다른 장으로 바꿀 때는 본문만 사라졌다 나타난다 (사용자 요청). 빠르기는 폰에서 장을 바꿀 때와 같다 */
+    .tablet #tab-word.vsw .accb { opacity:0; transition:opacity .5s ease-in; }
     .tablet #duesPop .pop { max-width:calc(860 * var(--u)); } .tablet #duesPop .pop table:not(.sum) tbody { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(6,auto); grid-auto-flow:column; column-gap:calc(48 * var(--u)); } .tablet #duesPop .pop table:not(.sum) tr { display:flex; justify-content:space-between; border-bottom:1px solid var(--line); } .tablet #duesPop .pop table:not(.sum) td { border:0; }
   }
 </style>
@@ -799,9 +803,12 @@ document.addEventListener('click', function (e) {
   }
   // 화면이 사라지는 동안 본문을 준비하고, 다 사라진 뒤에 장을 바꾸고 자리를 옮긴 다음 다시 나타나게 한다
   var hidden = false, late = false, res = null, got = false;
-  accFading = true; accStop = false; box.classList.add('fading');
+  // 태블릿 가로 화면에서 본문이 이미 열려 있으면 왼쪽 목록은 그대로 두고 오른쪽 본문만 바꾼다
+  var cur = box.querySelector('.acc.open .accb'), fade = cur && getComputedStyle(cur).position === 'absolute' ? 'vsw' : 'fading';
+  function faded() { box.classList.remove(fade); acc.classList.remove('next'); accFading = false; }
+  accFading = true; accStop = false; acc.classList.add('next'); box.classList.add(fade);
   setTimeout(function () {
-    if (accStop) { accStop = false; accFading = false; box.classList.remove('fading'); return; }   // 사라지는 사이에 메뉴를 눌렀으면 펼치지 않는다
+    if (accStop) { accStop = false; faded(); return; }   // 사라지는 사이에 메뉴를 눌렀으면 펼치지 않는다
     hidden = true;
     // 한 번에 하나만 펼친다: 다른 줄은 접는다
     acc.parentNode.querySelectorAll('.acc.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); });
@@ -809,7 +816,8 @@ document.addEventListener('click', function (e) {
     if (got) fill();
     // 아직 못 받았으면 안내 문구를 먼저 보여 준다. 받은 뒤 자리가 움직이지 않게 높이를 잡아 둔다
     else { late = true; body.style.minHeight = '100vh'; body.innerHTML = '<p class="muted">본문을 불러오는 중…</p>'; toTop(); }
-    box.classList.remove('fading'); accFading = false;
+    void body.offsetWidth;   // 안 보이는 모습을 한 번 그린 뒤에 나타나게 한다
+    faded();
   }, 540);
   // 누른 장의 제목과 1절이 메뉴 바로 아래(화면 위쪽)에 오게 한다. 화면이 안 보일 때 한 번에 옮긴다
   function toTop() {
