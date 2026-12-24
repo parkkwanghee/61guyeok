@@ -155,6 +155,21 @@
   #logoutBtn { position:fixed; z-index:45; background:#fff; color:var(--red); border:1px solid var(--line); border-radius:16px; padding:12px 26px; font-size:19px; font-weight:600; min-height:52px; box-shadow:0 6px 24px rgba(0,0,0,.18); }
   footer { text-align:center; padding: 10px 0 30px; }
   footer button { background:none; border:0; color: var(--main); font-size: 17px; min-height:44px; }
+  /* 말씀과 감사: 달과 성도를 골라 날짜별로 본다 (사용자가 준 그림의 모양, 색은 앱의 초록). 크기는 모두 em이라 태블릿에서도 글씨를 따라 커진다 */
+  .rhero { background:radial-gradient(circle at 92% 0, rgba(246,196,69,.34), transparent 46%), linear-gradient(125deg, #2c4212, #48691f 62%, #587d2b); color:#fff; border-radius:22px; padding:1em 1.05em 1.05em; margin-bottom:14px; }
+  .rhero small { display:block; font-size:.84em; font-weight:600; color:#e6efd6; } .rhero b.rt1 { display:block; margin:.35em 0 .2em; font-size:1.42em; line-height:1.3; letter-spacing:-.03em; } .rhero p { margin:0; font-size:.88em; line-height:1.5; color:#eef4e3; }
+  .rst { display:grid; grid-template-columns:repeat(3,1fr); gap:.45em; margin-top:.85em; } .rst div { text-align:center; padding:.45em .2em; border:1px solid rgba(255,255,255,.24); border-radius:14px; background:rgba(255,255,255,.09); } .rst b { display:block; font-size:1.06em; } .rst span { display:block; font-size:.78em; color:#e6efd6; }
+  .rsel label { display:block; margin:.3em 0 .55em; font-size:.86em; font-weight:600; color:var(--sub); } .rsel select { display:block; width:100%; margin-top:.25em; padding:.6em .7em; font:inherit; font-size:1.13em; font-weight:400; color:var(--ink); background:#fff; border:1px solid #c9c9cf; border-radius:14px; }
+  .rlinks { display:flex; justify-content:space-between; gap:10px; } .rlinks button { min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:.88em; color:var(--main); text-decoration:underline; text-underline-offset:4px; }
+  .fold > summary { display:flex; align-items:center; gap:8px; min-height:44px; list-style:none; cursor:pointer; font-weight:700; -webkit-tap-highlight-color:transparent; } .fold > summary::-webkit-details-marker { display:none; } .fold > summary > span:first-child { flex:1; min-width:0; } #roomCnt > summary > span { font-size:.9em; letter-spacing:-.045em; }
+  .fold > summary::after { content:'펼치기'; flex:none; padding:.3em .95em; border-radius:99px; background:var(--main); color:#fff; font-size:.82em; } .fold[open] > summary::after { content:'접기'; background:var(--fill); color:var(--main); }
+  .rppl { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 4px; } .rppl button { min-height:44px; padding:.3em .85em; border:1px solid var(--pa); border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-size:.88em; } .rppl button b { color:var(--pa); margin-left:3px; } .rppl button.on { background:var(--pa); color:#fff; } .rppl button.on b { color:#fff; }
+  .rday { margin:22px 0 0; } #roomList > .rday:first-child { margin-top:6px; } .rdh { display:flex; align-items:center; gap:.55em; margin-bottom:.6em; } .rdh i { flex:none; min-width:3.1em; padding:.75em .3em; border-radius:12px; background:var(--headink); color:#fff; font-size:.76em; line-height:1.2; font-style:normal; font-weight:800; text-align:center; } .rdh b { flex:1; min-width:0; font-size:1em; line-height:1.35; } .rdh span { flex:none; font-size:.8em; color:var(--sub); }
+  .rms { margin-left:.6em; padding-left:.95em; border-left:1px solid #cfd3c8; } .rm { position:relative; margin-bottom:12px; padding:.65em .85em .8em; border:1px solid var(--pa); border-left-width:4px; border-radius:16px; background:#fff; }
+  .rm::before { content:''; position:absolute; left:calc(-.95em - 10px); top:1.05em; width:12px; height:12px; border:3px solid var(--bg); border-radius:50%; background:var(--pa); box-shadow:0 0 0 1px var(--pa); box-sizing:border-box; }
+  .rmh { display:flex; align-items:center; flex-wrap:wrap; gap:4px .6em; margin-bottom:.35em; } .rmh b { padding:.1em .75em; border-radius:99px; background:var(--pa); color:#fff; font-size:.84em; } .rmh span { font-size:.84em; color:var(--sub); }
+  .rmb { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; }   /* 올린 그대로: 줄바꿈·빈 줄·띄어쓰기를 지킨다 */
+  #roomUp { position:fixed; z-index:6; right:max(16px, calc(50vw - 324px)); bottom:calc(var(--tabh) + 14px); width:2.75em; height:2.75em; padding:0; border:0; border-radius:50%; background:var(--headink); color:#fff; font:inherit; box-shadow:0 3px 12px rgba(0,0,0,.3); } #roomUp svg { width:1.3em; height:1.3em; display:block; margin:auto; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   /* ===== 태블릿 화면: 태블릿 전용 비밀번호로 들어왔을 때만(html.tablet). 폰과 PC 화면에는 닿지 않는다. 기준은 부구역장 태블릿 Lenovo TB-J706F.
      크롬이 이 태블릿을 가로 1450px쯤으로 셈하기도 하고(데스크톱 사이트) 1100px쯤으로 셈하기도 해서, 크기는 모두 화면 폭에 맞춘 --u로 적는다. 글씨를 통째로 키우거나 줄일 때는 --u의 나누는 수만 바꾼다(작을수록 크다) ===== */
   @media (min-width:600px) {
@@ -199,6 +214,8 @@
     .tablet main > section > .card { margin-top:calc(56 * var(--u)); } .tablet main > section > .card:only-child, .tablet main > section > .card[id$=Form], .tablet main > section > .addbtn { grid-column:1 / -1; width:100%; }
     .tablet main > section > .card:only-child:not(:has(> h2)) { margin-top:0; }
     .tablet main > section > .addbtn { order:-2; } .tablet main > section > .card[id$=Form] { order:-1; }
+    /* 말씀과 감사: 왼쪽에 고르는 칸과 (맨 아래) 안부 전화, 오른쪽에 글 */
+    .tablet main > #tab-room { grid-template-columns:minmax(0,2fr) minmax(0,3fr); grid-template-rows:auto 1fr; } .tablet #roomList { grid-column:2; grid-row:1 / 3; } .tablet #roomUp { right:calc(18 * var(--u)); }
     /* 소식지 검색: 왼쪽에 묻는 칸, 오른쪽에 찾은 것 */
     .tablet #tab-find { grid-template-rows:auto 1fr; } .tablet #newsOut { grid-column:2; grid-row:1 / 3; } .tablet #newsOut > .card:first-child { margin-top:calc(56 * var(--u)); } .tablet #tab-find > #newsInfo { margin-top:0; }
     /* 묵상: 왼쪽에 적는 칸, 오른쪽에 쌓인 묵상 */
@@ -327,7 +344,7 @@ splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각
     <div id="loading" class="card muted">불러오는 중…</div>
     <section id="tab-word"></section>
     <section id="tab-amsong" class="hide"></section>
-    <section id="tab-room" class="hide"></section>
+    <section id="tab-room" class="hide"><div id="roomTop"></div><div id="roomList"></div><div id="quietOut"></div><button id="roomUp" class="hide" onclick="roomJump(false)" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button></section>
     <section id="tab-bday" class="hide"></section>
     <section id="tab-money" class="hide"></section>
     <section id="tab-dues" class="hide"></section>
@@ -401,7 +418,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); store(AUDV_KEY, null); bdayForget(); state.seq++; state.pin = null; state.demo = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); roomForget(); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); store(AUDV_KEY, null); bdayForget(); state.seq++; state.pin = null; state.demo = null; showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 구원생일의 이름·소속·구원일만 저장한다(사용자 승인). 로그아웃하면 지운다
@@ -410,7 +427,7 @@ function kstToday() { return new Date(Date.now() + 9 * 3600e3).toISOString().sli
 function quickGet(ymd) {
   try { return JSON.parse(load(QUICK_KEY)).filter(function (x) { return x.date === ymd; })[0] || null; } catch (e) { return null; }
 }
-function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'muse' || (state.tab === 'bday' && !!state.bdays) || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0)); }
+function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'muse' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0)); }
 
 function fetchDay(ymd) {
   var seq = ++state.seq, want = state.want = ymd || kstToday();
@@ -420,12 +437,12 @@ function fetchDay(ymd) {
   if (q) {
     state.date = want; if (!state.today || !ymd) state.today = kstToday();
     // 날짜에 딸린 다른 화면은 앞 날짜 것이 남지 않게 비운다
-    ['room', 'money', 'dues'].forEach(function (t) { $('tab-' + t).innerHTML = ''; });
+    ['money', 'dues'].forEach(function (t) { $('tab-' + t).innerHTML = ''; });
     renderWord(q);
   } else if (state.date && want !== state.date) {
     // 저장해 둔 것이 없는 날·주·달: 막대는 바로 바꾸고, 앞의 것은 비운 채 「불러오는 중…」만 보인다
     state.date = want; $('dateText').textContent = koDate(want) + (want === state.today ? ' · 오늘' : '');
-    ['word', 'amsong', 'room', 'money', 'dues'].forEach(function (t) { $('tab-' + t).g61html = null; $('tab-' + t).innerHTML = ''; });
+    ['word', 'amsong', 'money', 'dues'].forEach(function (t) { $('tab-' + t).g61html = null; $('tab-' + t).innerHTML = ''; });
     updateFooter();
   }
   if (!state.bdays) state.bdays = bdayFromPhone();
@@ -435,7 +452,7 @@ function fetchDay(ymd) {
     if (seq !== state.seq) return;   // 그사이 다른 날짜를 눌렀으면 늦게 온 답은 버린다
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bdayForget(); museForget(); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bdayForget(); museForget(); roomForget(); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
       if (e === 'locked_long') return showPin('여러 번 틀려서 몇 시간 동안 새로 로그인할 수 없습니다. 나중에 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
@@ -453,7 +470,7 @@ function fetchDay(ymd) {
       if (seq !== state.seq) return;
       state.data = res; state.bdays = res.bdays; state.date = res.date; state.today = res.today; state.pending = false;
       render();
-      setTimeout(bibleEnsure, 1500); setTimeout(musePrefetch, 1500);
+      setTimeout(bibleEnsure, 1500); setTimeout(musePrefetch, 1500); setTimeout(roomPrefetch, 1500);
     }
     if (wait) swap(apply); else apply();
   });
@@ -620,10 +637,9 @@ function renderCare() {
   });
   $('tab-meet').innerHTML = h + '</div>';
 
-  // 말씀방 참여 (말씀방 글 맨 위)
-  var q = c.quiet || { empty: true, list: [] }, old = $('quietCard');
-  if (old) old.remove();
-  h = '<div class="card" id="quietCard"><h2>말씀방 참여 · 안부 전화</h2>';
+  // 말씀방 참여 (말씀과 감사 맨 아래, 처음에는 접어 둔다. 사용자 요청)
+  var q = c.quiet || { empty: true, list: [] };
+  h = '<details class="card fold" id="quietCard"><summary><span>말씀방 참여 · 안부 전화</span>' + ((q.list || []).length ? '<span class="muted">' + q.list.length + '명</span>' : '') + '</summary>';
   if (q.empty) h += '<p class="muted">말씀방 기록이 쌓이면, ' + (q.days || 7) + '일 넘게 글이 없는 분을 여기에 알려 드려요.</p>';
   else if (!q.list.length) h += '<p class="muted">최근 ' + q.days + '일 안에 모두 글을 올리셨어요. 🙂</p>';
   else {
@@ -632,7 +648,7 @@ function renderCare() {
       h += '<div class="row"><span>' + esc(p.name) + '<span class="tag">' + esc(p.group) + '</span></span><span class="warn">' + (p.days === null ? '기록 없음' : p.days + '일째 조용') + '</span></div>';
     });
   }
-  $('tab-room').insertAdjacentHTML('afterbegin', h + '</div>');
+  put('quietOut', h + '</details>');
 }
 // ===== 구역모임 보고서 (전도인께 드리는 A4) =====
 function editMeeting(i) {
@@ -788,7 +804,7 @@ function logoutShow(on) {
 // 메뉴 묶음과 날짜 막대
 var GROUP_OF = { word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', muse: 'muse', money: 'money', dues: 'money', meet: 'meet', news: 'meet', find: 'meet' };
 var GROUP_FIRST = { word: 'word', care: 'visit', muse: 'muse', money: 'money', meet: 'meet' };
-var DAY_TABS = ['word', 'room'], WEEK_TABS = ['amsong'], MONTH_TABS = ['bday', 'money', 'dues'];
+var DAY_TABS = ['word'], WEEK_TABS = ['amsong'], MONTH_TABS = ['bday', 'money', 'dues'];
 function ym(d) { return d ? d.slice(0, 7) : ''; }
 // 암송의 한 주는 월요일~주일
 function monday(ymd) { var p = ymd.split('-'); return addDays(ymd, -((new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay() + 6) % 7)); }
@@ -1086,6 +1102,7 @@ function openTab(t) {
   pickClose();
   FORMS.forEach(function (id) { if ($(id) && !drafted($(id))) toggleForm(id, false); });
   if ($('newsQ')) { $('newsQ').value = ''; $('newsOut').innerHTML = ''; }
+  room.m = room.who = ''; document.querySelectorAll('#tab-room details[open]').forEach(function (o) { o.open = false; });
   setTab(t);
   if (state.want && state.want !== kstToday()) fetchDay(null);
 }
@@ -1116,6 +1133,7 @@ function setTab(t) {
   if (t === 'amsong') audCheck();
   if (t === 'find') newsShow();
   if (t === 'muse') museShow();
+  if (t === 'room') roomShow();
 }
 
 // 카드 제목 줄 오른쪽 끝의 복사 그림
@@ -1271,16 +1289,6 @@ function render() {
   $('loading').classList.add('hide');
   renderWord(d);
 
-  // 말씀방 글 (원문 그대로)
-  if (d.messages.length) {
-    h = '<div class="card"><h2>말씀과 감사 · ' + d.messages.length + '개</h2>';
-    d.messages.forEach(function (m) {
-      h += '<div class="msg"><span class="who">' + esc(m.sender) + '</span><span class="t">' + esc(m.time) + '</span><div class="body">' + esc(m.message) + '</div></div>';
-    });
-    h += '</div>';
-  } else h = '<div class="card muted">이 날 기록된 「말씀과 감사」 글이 없습니다.</div>';
-  $('tab-room').innerHTML = h;
-
   renderBday(d.date);
 
   // 회계 보고
@@ -1337,6 +1345,71 @@ function render() {
   $('tab-news').innerHTML = h;
   renderCareKeep();
 }
+
+// ===== 말씀과 감사: 카톡방 글을 달마다 받아 날짜별로 보여 준다 (서버 webRoom) =====
+// 글은 올린 그대로 보인다. 이름, 띄어쓰기, 빈 줄, 오타 어느 것도 고치지 않는다 (사용자 규칙). 폰에 저장하지 않고 앱을 닫으면 사라진다
+// m: 고른 달(비면 서버가 고른 달 def: 이번 달, 아직 글이 없으면 글이 있는 가장 최근 달), who: 고른 성도, by: 받은 달의 글
+var room = { by: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false };
+var ROOM_COLORS = ['#477bb7', '#b0603a', '#7959a8', '#36805e', '#8a6c18', '#b64f77', '#287e78', '#806a42', '#525fbb', '#637834', '#ad4d4d', '#2f7894', '#8a5a9e', '#9a5e26', '#4a763a', '#a34763', '#3f6f8f', '#766b28', '#5e5e9a', '#9a4f3f'];
+function roomForget() { room = { by: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false }; ['roomTop', 'roomList', 'quietOut'].forEach(function (id) { put(id, ''); }); }
+function roomMonth() { return room.m || room.def; }
+function roomPrefetch() { if (!room.def && load(PIN_KEY)) roomLoad(''); }
+function roomShow() { roomDraw(); roomLoad(room.m); }
+function roomLoad(m) {
+  var r = room; if (r.busy[m]) return;
+  r.busy[m] = true; r.fail = false;
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webRoom', pin: state.pin, key: load(KEY_KEY), date: m }) })
+    .then(function (x) { return x.json(); }).catch(function () { return null; }).then(function (res) {
+      if (r !== room) return;   // 그사이 로그아웃했으면 버린다
+      r.busy[m] = false;
+      var mine = m === r.m, wait = mine && !r.by[roomMonth()];
+      if (res && res.ok) { r.months = res.months; r.by[res.month] = res.list; if (!m) r.def = res.month; }
+      else if (wait) r.fail = true;
+      if (state.tab !== 'room') return;
+      if (wait) swap(roomDraw); else roomDraw();
+    });
+}
+function roomPick(m, who) { room.m = m; room.who = who; var need = !room.by[m]; swap(roomDraw); if (need) roomLoad(m); }
+function roomWho(i) { var n = room.names[i]; roomPick(roomMonth(), room.who === n ? '' : n); }
+function roomTime(t) { var p = t.split(':'), h = +p[0]; return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + p[1]; }
+function roomDraw() {
+  var m = roomMonth(), list = room.by[m], cnt = {}, order = [], h, wait = room.fail
+    ? '<div class="card"><p class="muted">글을 불러오지 못했어요.</p><button class="btn light" onclick="roomLoad(room.m);roomDraw()">다시 불러오기</button></div>'
+    : '<div class="card muted">글을 불러오는 중…</div>';
+  if (!m) { put('roomTop', ''); put('roomList', wait); return roomUp(); }
+  (list || []).forEach(function (x) { if (!cnt[x.by]) { cnt[x.by] = 0; order.push(x.by); } cnt[x.by]++; });
+  var who = room.who, col = function (n) { return ROOM_COLORS[Math.max(0, order.indexOf(n)) % ROOM_COLORS.length]; };
+  var show = (list || []).filter(function (x) { return !who || x.by === who; }), days = [];
+  show.forEach(function (x) { var d = days[days.length - 1]; if (!d || d.d !== x.d) days.push(d = { d: x.d, list: [] }); d.list.push(x); });
+  var names = room.names = order.slice().sort(function (a, b) { return cnt[b] - cnt[a] || a.localeCompare(b, 'ko'); });
+  var label = m.slice(0, 4) + '년 ' + (+m.slice(5)) + '월', n = function (x, u) { return list ? x + u : '·'; };
+  var months = room.months.some(function (x) { return x.m === m; }) ? room.months : [{ m: m, n: 0 }].concat(room.months);
+  h = '<div class="rhero"><small>61구역 · 말씀방 기록</small><b class="rt1">' + (who ? esc(who) + ' · ' + label : '말씀방, ' + label + '의 기록') + '</b><p>말씀과 감사가 이어진 하루하루를 <span style="white-space:nowrap">월별·성도별로</span> 모아 봅니다.</p>'
+    + '<div class="rst"><div><b>' + n(days.length, '일') + '</b><span>기록된 날짜</span></div><div><b>' + n(show.length, '개') + '</b><span>메시지</span></div><div><b>' + n(who ? (cnt[who] ? 1 : 0) : order.length, '명') + '</b><span>작성자</span></div></div></div>'
+    + '<div class="card rsel"><label>월 선택<select id="roomM" onchange="roomPick(this.value, room.who)">' + months.map(function (x) { return '<option value="' + x.m + '"' + (x.m === m ? ' selected' : '') + '>' + x.m.slice(0, 4) + '년 ' + (+x.m.slice(5)) + '월 · ' + x.n + '개</option>'; }).join('') + '</select></label>'
+    + '<label>성도<select id="roomW" onchange="roomPick(roomMonth(), this.value)"><option value="">참여 성도 (' + order.length + '명)</option>'
+    + (who && !cnt[who] ? [who] : []).concat(names.slice().sort(function (a, b) { return a.localeCompare(b, 'ko'); })).map(function (x) { return '<option value="' + esc(x) + '"' + (x === who ? ' selected' : '') + '>' + esc(x) + ' · ' + (cnt[x] || 0) + '개</option>'; }).join('') + '</select></label>'
+    + '<div class="rlinks"><button onclick="roomPick(roomMonth(), \'\')">선택 해제</button>' + (days.length > 1 ? '<button onclick="roomJump(true)">가장 최근 날짜로 ↓</button>' : '') + '</div></div>'
+    + (names.length ? '<details class="card fold" id="roomCnt"><summary><span>작성자별 메시지 수 · ' + label + '</span></summary><div class="rppl">' + names.map(function (x, i) { return '<button class="' + (x === who ? 'on' : '') + '" style="--pa:' + col(x) + '" onclick="roomWho(' + i + ')">' + esc(x) + ' <b>' + cnt[x] + '</b></button>'; }).join('') + '</div></details>' : '');
+  var open = $('roomCnt') && $('roomCnt').open;
+  if (put('roomTop', h) && open && $('roomCnt')) $('roomCnt').open = true;
+  // 카톡이 보낸 줄바꿈 표시(\r\n, \n)만 화면의 줄바꿈으로 맞춘다. 글자는 그대로다
+  put('roomList', !list ? wait : !days.length ? '<div class="card muted">' + (who ? esc(who) + ' 이름으로 ' : '') + label + '에 기록된 글이 없습니다.</div>' : days.map(function (d) {
+    return '<div class="rday"><div class="rdh"><i>' + d.d.slice(5).replace('-', '.') + '</i><b>' + longDate(d.d) + '</b><span>' + d.list.length + '개 메시지</span></div><div class="rms">' + d.list.map(function (x) {
+      return '<div class="rm" style="--pa:' + col(x.by) + '"><div class="rmh"><b>' + esc(x.by) + '</b><span>' + roomTime(x.t) + '</span></div><div class="rmb">' + esc(x.text.replace(/\r\n?/g, '\n')) + '</div></div>';
+    }).join('') + '</div></div>';
+  }).join(''));
+  roomUp();
+}
+/** 맨 위로, 또는 가장 최근 날짜로. 다른 화면처럼 움직이는 모습은 보이지 않고 사라졌다 나타난다 */
+function roomJump(last) {
+  swap(function () {
+    var d = last && $('roomList').lastElementChild;
+    window.scrollTo(0, d ? d.getBoundingClientRect().top + window.scrollY - document.querySelector('nav').offsetHeight - 10 : 0);
+  });
+}
+function roomUp() { $('roomUp').classList.toggle('hide', window.scrollY < 300); }
+window.addEventListener('scroll', function () { if (state.tab === 'room') roomUp(); }, { passive: true });
 
 // 소식지는 한 번 받으면 폰에 저장해 두고 바로 연다 (로그아웃하면 지움)
 var BUL_PREFIX = 'g61_bul_';
