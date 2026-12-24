@@ -165,11 +165,11 @@
   .rlinks { display:flex; justify-content:space-between; gap:10px; } .rlinks button { min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:var(--rm); color:var(--main); text-decoration:underline; text-underline-offset:4px; }
   .fold > summary { display:flex; align-items:center; gap:8px; min-height:44px; list-style:none; cursor:pointer; font-weight:700; -webkit-tap-highlight-color:transparent; } .fold > summary::-webkit-details-marker { display:none; } .fold > summary > span:first-child { flex:1; min-width:0; } #roomCnt > summary > span { font-size:.9em; letter-spacing:-.045em; }
   .fold > summary::after { content:'펼치기'; flex:none; padding:.3em .95em; border-radius:99px; background:var(--main); color:#fff; font-size:.82em; } .fold[open] > summary::after { content:'접기'; background:var(--fill); color:var(--main); }
-  .rppl { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 4px; } .rppl button { min-height:44px; padding:.3em .85em; border:1px solid var(--pa); border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-size:var(--rm); } .rppl button b { color:var(--pa); margin-left:3px; } .rppl button.on { background:var(--pa); color:#fff; } .rppl button.on b { color:#fff; }
+  .rppl { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 4px; } .rppl button { min-height:44px; padding:.3em .85em; border:2px solid var(--pa); border-radius:99px; background:var(--pa); color:var(--ink); font:inherit; font-size:var(--rm); } .rppl button b { margin-left:3px; } .rppl button.on { border-color:var(--ink); font-weight:700; }
   .rday { margin:22px 0 0; } #roomList > .rday:first-child { margin-top:6px; } .rdh { display:flex; align-items:center; gap:.55em; margin-bottom:.6em; } .rdh i { flex:none; min-width:3.1em; padding:.75em .3em; border-radius:12px; background:var(--headink); color:#fff; font-size:var(--rx); line-height:1.2; font-style:normal; font-weight:800; text-align:center; } .rdh b { flex:1; min-width:0; font-size:1em; line-height:1.35; } .rdh span { flex:none; font-size:var(--rx); color:var(--sub); }
-  .rms { margin-left:.6em; padding-left:.95em; border-left:1px solid #cfd3c8; } .rm { position:relative; margin-bottom:12px; padding:.65em .85em .8em; border:1px solid var(--pa); border-left-width:4px; border-radius:16px; background:#fff; }
+  .rms { margin-left:.6em; padding-left:.95em; border-left:1px solid #cfd3c8; } .rm { position:relative; margin-bottom:12px; padding:.65em .85em .8em; border:2px solid var(--pa); border-left-width:6px; border-radius:16px; background:#fff; }
   .rm::before { content:''; position:absolute; left:calc(-.95em - 10px); top:1.05em; width:12px; height:12px; border:3px solid var(--bg); border-radius:50%; background:var(--pa); box-shadow:0 0 0 1px var(--pa); box-sizing:border-box; }
-  .rmh { display:flex; align-items:center; flex-wrap:wrap; gap:4px .6em; margin-bottom:.35em; } .rmh b { padding:.1em .75em; border-radius:99px; background:var(--pa); color:#fff; font-size:var(--rs); } .rmh span { font-size:var(--rs); color:var(--sub); }
+  .rmh { display:flex; align-items:center; flex-wrap:wrap; gap:4px .6em; margin-bottom:.35em; } .rmh b { padding:.1em .75em; border-radius:99px; background:var(--pa); color:var(--ink); font-size:var(--rs); } .rmh span { font-size:var(--rs); color:var(--sub); }
   .rmb { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; }   /* 올린 그대로: 줄바꿈·빈 줄·띄어쓰기를 지킨다 */
   #roomUp { position:fixed; z-index:6; right:max(16px, calc(50vw - 324px)); bottom:calc(var(--tabh) + 14px); width:2.75em; height:2.75em; padding:0; border:0; border-radius:50%; background:var(--headink); color:#fff; font:inherit; box-shadow:0 3px 12px rgba(0,0,0,.3); } #roomUp svg { width:1.3em; height:1.3em; display:block; margin:auto; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   /* ===== 태블릿 화면: 태블릿 전용 비밀번호로 들어왔을 때만(html.tablet). 폰과 PC 화면에는 닿지 않는다. 기준은 부구역장 태블릿 Lenovo TB-J706F.
@@ -1352,9 +1352,8 @@ function render() {
 // ===== 말씀과 감사: 카톡방 글을 달마다 받아 날짜별로 보여 준다 (서버 webRoom) =====
 // 글은 올린 그대로 보인다. 이름, 띄어쓰기, 빈 줄, 오타 어느 것도 고치지 않는다 (사용자 규칙). 폰에 저장하지 않고 앱을 닫으면 사라진다
 // m: 고른 달(비면 서버가 고른 달 def: 이번 달, 아직 글이 없으면 글이 있는 가장 최근 달), who: 고른 성도, by: 받은 달의 글
-var room = { by: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false };
-var ROOM_COLORS = ['#477bb7', '#b0603a', '#7959a8', '#36805e', '#8a6c18', '#b64f77', '#287e78', '#806a42', '#525fbb', '#637834', '#ad4d4d', '#2f7894', '#8a5a9e', '#9a5e26', '#4a763a', '#a34763', '#3f6f8f', '#766b28', '#5e5e9a', '#9a4f3f'];
-function roomForget() { room = { by: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false }; ['roomTop', 'roomList', 'quietOut'].forEach(function (id) { put(id, ''); }); }
+var room = { by: {}, colors: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false };
+function roomForget() { room = { by: {}, colors: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false }; ['roomTop', 'roomList', 'quietOut'].forEach(function (id) { put(id, ''); }); }
 function roomMonth() { return room.m || room.def; }
 function roomPrefetch() { if (!room.def && load(PIN_KEY)) roomLoad(''); }
 function roomShow() { roomDraw(); roomLoad(room.m); }
@@ -1366,7 +1365,7 @@ function roomLoad(m) {
       if (r !== room) return;   // 그사이 로그아웃했으면 버린다
       r.busy[m] = false;
       var mine = m === r.m, wait = mine && !r.by[roomMonth()];
-      if (res && res.ok) { r.months = res.months; r.by[res.month] = res.list; if (!m) r.def = res.month; }
+      if (res && res.ok) { r.months = res.months; r.by[res.month] = res.list; Object.assign(r.colors, res.colors); if (!m) r.def = res.month; }
       else if (wait) r.fail = true;
       if (state.tab !== 'room') return;
       if (wait) swap(roomDraw); else roomDraw();
@@ -1381,7 +1380,7 @@ function roomDraw() {
     : '<div class="card muted">글을 불러오는 중…</div>';
   if (!m) { put('roomTop', ''); put('roomList', wait); return roomUp(); }
   (list || []).forEach(function (x) { if (!cnt[x.by]) { cnt[x.by] = 0; order.push(x.by); } cnt[x.by]++; });
-  var who = room.who, col = function (n) { return ROOM_COLORS[Math.max(0, order.indexOf(n)) % ROOM_COLORS.length]; };
+  var who = room.who, col = function (n) { return room.colors[n] || '#d3d3d8'; };   // 사람마다 고유한 색은 시트 「말씀방색」에서 온다. 명단에 없는 이름은 회색
   // 시트에는 먼저 온 글이 위에 쌓이고, 화면에서는 나중에 온 글이 맨 위다 (사용자 지시)
   var show = (list || []).filter(function (x) { return !who || x.by === who; }).reverse(), days = [];
   show.forEach(function (x) { var d = days[days.length - 1]; if (!d || d.d !== x.d) days.push(d = { d: x.d, list: [] }); d.list.push(x); });
