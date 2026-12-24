@@ -849,18 +849,18 @@ function toggleForm(id, open) {
 var NOTICE_KEY = 'g61_notice';
 (function () { var q = /[?&]notice=(on|off)/.exec(location.search); if (q) store(NOTICE_KEY, q[1] === 'on' ? '1' : null); })();
 function noticeOn() { return load(NOTICE_KEY) === '1'; }
-var bibleCache = {}, accFading = false;
+var bibleCache = {}, accFading = false, accShut = false;   // accShut: 펼친 장을 접는 중
 document.addEventListener('click', function (e) {
   var hd = e.target.closest && e.target.closest('.acch'); if (!hd || accFading) return;
   var acc = hd.parentNode, body = acc.querySelector('.accb'), ref = hd.getAttribute('data-ref'), box = $('tab-word');
   // 펼쳐 둔 장을 다시 누르면: 장을 바꿀 때와 같은 빠르기로 사라졌다가, 접힌 목록이 나타난다 (사용자 요청)
   if (acc.classList.contains('open')) {
-    accFading = true; accStop = false; box.classList.add('fading');
+    accFading = accShut = true; accStop = false; box.classList.add('fading');
     setTimeout(function () {
       acc.classList.remove('open'); body.classList.add('hide');
       // 읽던 자리에 그대로 두면 「오늘의 양식」이 고정된 메뉴에 가려진다. 안 보일 때 맨 위로 옮긴다
       window.scrollTo(0, 0);
-      accStop = false; accFading = false; box.classList.remove('fading');
+      accStop = false; accFading = accShut = false; box.classList.remove('fading');
     }, 540);
     return;
   }
@@ -1312,6 +1312,12 @@ function bulVer(d) { return load(BUL_PREFIX + 'v_' + d); }
 function bulClear() {
   try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(BUL_PREFIX) === 0) localStorage.removeItem(k); }); } catch (e) {}
 }
+/** 소식지 창의 내용을 넣거나 비운다. 있던 창의 srcdoc을 바꾸면 「뒤로」 기록이 하나씩 더 쌓이므로 창을 새로 만들어 바꿔 끼운다 */
+function bulFrame(html) {
+  var o = $('bulletinFrame'), f = o.cloneNode(false); f.removeAttribute('srcdoc');
+  if (html) f.srcdoc = html;
+  o.parentNode.replaceChild(f, o);
+}
 function showBulletin(html) {
   // 앱 안(srcdoc)에서는 목차 링크(#...)가 앱 주소로 이동해 빈 화면이 되므로, 같은 페이지 안에서 스크롤하게 바꾼다
   // 차례를 누르면 장을 펼칠 때처럼 내용이 사라졌다가(0.5초) 그 제목이 차례 바로 아래에 온 모습으로 나타난다(0.8초). 스크롤되는 모습은 보이지 않는다 (사용자 요청)
@@ -1328,7 +1334,7 @@ function showBulletin(html) {
   bl.classList.remove('gone');
   document.body.style.overflow = 'hidden';
   // 내용은 반드시 창을 보이게 한 뒤에 넣는다. 숨긴 채 넣으면 PC 크롬·엣지에서 가끔 하얗게 빈 화면이 된다 (v64)
-  $('bulletinFrame').srcdoc = html + fix;
+  bulFrame(html + fix);
 }
 function openBulletin(date) {
   var cached = bulGet(date);
@@ -1352,7 +1358,7 @@ function closeBulletin() {
   bulOpen = null;
   $('bulletin').classList.add('gone'); document.body.style.overflow = '';
   clearTimeout(bulTimer);
-  bulTimer = setTimeout(function () { $('bulletin').classList.add('hide'); $('bulletinFrame').srcdoc = ''; }, 420);
+  bulTimer = setTimeout(function () { $('bulletin').classList.add('hide'); bulFrame(''); }, 420);
 }
 
 // ===== 소식지 검색 (드라이브에 넣은 한글 파일 → 시트 「소식지검색」 → 폰에서 찾기) =====
@@ -1700,6 +1706,58 @@ var deferredInstall = null;
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; $('installBtn').classList.remove('hide'); });
 window.addEventListener('appinstalled', function () { $('installBtn').classList.add('hide'); toast('설치했습니다. 홈 화면의 「섬김일지」 아이콘을 누르세요.'); });
 function install() { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } }
+// ===== 「뒤로」: 앱을 닫지 않고 앱 안의 바로 전 화면으로 (사용자 요청) =====
+// 화면(tab)이나 날짜(day, 오늘이면 빈칸)를 옮기거나 창(본문·팝업·소식지·적는 칸)을 펼칠 때마다 브라우저 기록을 하나씩 쌓는다.
+//   { tab, day, ov: 펼친 창의 수, d: 홈에서 몇 번째인가 }
+// 「뒤로」가 오면(popstate) 맨 위의 창부터 닫고, 창이 없으면 직전 화면, 그 직전 화면으로 간다.
+// 홈(오늘 날짜의 「오늘 말씀」)은 언제나 맨 밑이다. 버튼으로 홈에 와도 쌓인 기록을 비워, 홈에서 「뒤로」를 누르면 앱이 닫힌다 (사용자가 정함)
+// 버튼으로 닫거나 옮긴 것은 backSync가 화면을 보고 기록을 맞춘다. 화면을 바꾸는 함수들은 기록을 몰라도 된다
+var HOME = { tab: 'word', day: '', ov: 0, d: 0 }, backSelf = 0, backTo = null, backTimer = 0;
+function backDay() { return !state.want || state.want === kstToday() ? '' : state.want; }
+function layers() {
+  var on = function (id) { var c = $(id) && $(id).classList; return !!c && !c.contains('hide') && !c.contains('gone'); }, a = [], sec = $('tab-' + state.tab);
+  var acc = sec.querySelector('.acc.open'), mu = sec.querySelectorAll('.mu[open]');
+  if (acc && !accShut) a.push(function () { if (!accFading) acc.querySelector('.acch').click(); });
+  FORMS.forEach(function (id) { if (on(id) && sec.contains($(id))) a.push(function () { toggleForm(id, false); window.scrollTo(0, 0); }); });
+  if (mu.length) a.push(function () { mu.forEach(function (m) { m.open = false; }); });
+  if (/^(money|dues)$/.test(state.tab) && demoOf(state.data)) a.push(demoClose);
+  if ($('vmenu')) a.push(pickClose);
+  if (on('report')) a.push(closeReport);
+  if (on('bulletin')) a.push(closeBulletin);
+  if (on('duesPop')) a.push(duesClose);
+  return a;   // 뒤에 있는 것일수록 위에 떠 있다
+}
+function backGo(n, fail) { backSelf = 1; history.go(-n); setTimeout(function () { if (backSelf) { backSelf = 0; if (fail) fail(); backSync(); } }, 800); }
+function backSync() {
+  if (backSelf || swapQ || accFading || $('app').classList.contains('hide')) return;   // 바뀌는 중이면 끝난 뒤 다시 불린다
+  backTo = null;
+  var h = history.state || HOME, t = state.tab, day = backDay(), n = layers().length, i;
+  if (h.tab !== t || h.day !== day) {
+    // 홈에 왔으면 맨 밑 기록으로 간다. 크롬은 50개까지만 남기므로, 없어졌으면 지금 자리를 홈으로 삼는다
+    if (t === 'word' && !day && h.d) return backGo(h.d, function () { history.replaceState(HOME, ''); });
+    if (h.ov > 1) return backGo(h.ov - 1);
+    history[h.ov ? 'replaceState' : 'pushState']({ tab: t, day: day, ov: 0, d: h.ov ? h.d : h.d + 1 }, ''); h = history.state;
+  }
+  if (n < h.ov) return backGo(h.ov - n);
+  for (i = h.ov + 1; i <= n; i++) history.pushState({ tab: t, day: day, ov: i, d: h.d + i - h.ov }, '');
+}
+window.addEventListener('popstate', function (e) {
+  if (backSelf) { backSelf = 0; return backSync(); }
+  if ($('app').classList.contains('hide')) return;
+  var h = e.state || HOME, a = layers();
+  if (h.tab + h.day === (backTo === null ? state.tab + backDay() : backTo)) { while (a.length > h.ov) a.pop()(); return; }
+  backTo = h.tab + h.day;
+  if (GROUP_OF[h.tab] !== GROUP_OF[state.tab]) $('app').classList.add('swn');
+  swap(function () {
+    a.forEach(function (f) { if (f !== demoClose) f(); });
+    if (h.tab !== state.tab) setTab(h.tab);
+    if (h.day !== backDay()) fetchDay(h.day || null);
+  });
+});
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+history.replaceState(HOME, '');
+new MutationObserver(function () { clearTimeout(backTimer); backTimer = setTimeout(backSync, 30); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'open'] });
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 (function start() {
