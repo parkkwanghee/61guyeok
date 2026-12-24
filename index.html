@@ -24,6 +24,10 @@
   .datebar { display:flex; align-items:center; gap:6px; background:#fff; border-radius:99px; padding:4px; }
   .datebar .d { flex:1; text-align:center; font-size:18px; font-weight:600; white-space:nowrap; }
   .datebar button { background:var(--fill); color:var(--main); border:0; border-radius:99px; font-size:17px; font-weight:600; padding:8px 14px; min-height:44px; white-space:nowrap; }
+  /* 폰에서도 말씀 세 화면의 넘기는 버튼을 크게. 가운데 날짜와 겹치지 않도록 좁은 폰일수록 옆 여백을 줄인다 (사용자 요청) */
+  @media (max-width:599px) { .datebar:not(#monthBar) button { font-size:19px; min-height:54px; padding:8px 16px; } }
+  @media (max-width:389px) { .datebar:not(#monthBar) button { font-size:18px; padding:8px 11px; } .datebar:not(#monthBar) .d { font-size:17px; } }
+  @media (max-width:349px) { .datebar:not(#monthBar) { gap:2px; } .datebar:not(#monthBar) button { font-size:17px; padding:8px 7px; } .datebar:not(#monthBar) .d { font-size:16px; letter-spacing:-.03em; } }
   .todaybtn { display:block; width:100%; margin-top:8px; background:var(--soft); color:var(--main); border:0; border-radius:99px; font-size:18px; font-weight:600; padding:9px; min-height:46px; }
   /* 제목줄과 그 묶음의 화면들(subs)은 위에, 5묶음(말씀·모임·섬김·묵상·회계)은 화면 맨 아래에 늘 붙어 있다. nav에 filter·transform을 주면 아래 메뉴가 화면 맨 아래에 붙지 않는다 */
   nav { position: sticky; top:0; z-index:5; background: var(--head); padding-top:var(--sat); padding-bottom:8px; } #pinbox { padding-top:var(--sat); }
@@ -83,9 +87,8 @@
   .aud { display:flex; align-items:center; gap:10px; margin:12px 0 10px; } .aud .btn { margin:0; } .aud .btn, .aud audio { flex:1; min-width:0; }
   #loopBtn { flex:none; width:56px; height:56px; padding:0; border:0; border-radius:50%; background:var(--fill); color:#77777d; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; } #loopBtn.on { background:var(--main); color:#fff; }
   #loopBtn svg { width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-  /* 암송 제목 「12월 21일(월) ~ 12월 27일(일) - 52주 암송」(사용자 요청): 폰에서는 한 줄에 안 들어가 날짜와 주차를 두 줄로 나누고 줄표를 뺀다 */
-  h2.wk i { font-style:normal; }
-  @media (max-width:479px) { h2.wk i { display:none; } h2.wk span { display:block; line-height:1.4; } @supports selector(.card:has(> h2)) { .card:has(> h2.wk) { margin-top:78px; } .card > h2.wk { top:-66px; } } }
+  /* 암송 제목 「12월 21일(월) ~ 12월 27일(일) - 52주 암송」(사용자 요청): 폰에서는 한 줄에 안 들어가 날짜와 주차를 두 줄로 나눈다 */
+  @media (max-width:479px) { h2.wk span { display:block; line-height:1.4; } @supports selector(.card:has(> h2)) { .card:has(> h2.wk) { margin-top:78px; } .card > h2.wk { top:-66px; } } }
   .verse { font-size: 21px; line-height: 1.8; white-space: pre-wrap; }
   .msg { padding: 12px 0; border-bottom: 1px solid var(--line); }
   .msg:last-child { border-bottom: 0; }
@@ -158,7 +161,7 @@
     .tablet nav .groups { padding-left:calc(12 * var(--u)); padding-right:calc(12 * var(--u)); } .tablet nav .groups button { font-size:calc(18 * var(--u)); } .tablet nav .groups svg { width:calc(32 * var(--u)); height:calc(32 * var(--u)); }
     .tablet main { max-width:none; padding:calc(12 * var(--u)) calc(18 * var(--u)); }
     .tablet .datebar .d { font-size:calc(22 * var(--u)); } .tablet .datebar button { font-size:calc(20 * var(--u)); min-height:calc(52 * var(--u)); padding:calc(8 * var(--u)) calc(22 * var(--u)); } .tablet .todaybtn { font-size:calc(21 * var(--u)); min-height:calc(54 * var(--u)); }
-    .tablet #weekBar button { font-size:calc(25 * var(--u)); min-height:calc(66 * var(--u)); padding:calc(8 * var(--u)) calc(34 * var(--u)); } .tablet #weekBar .d { font-size:calc(25 * var(--u)); } /* 지난주·다음주 크게 (사용자 요청) */
+    .tablet .datebar:not(#monthBar) button { font-size:calc(25 * var(--u)); min-height:calc(66 * var(--u)); padding:calc(8 * var(--u)) calc(34 * var(--u)); } .tablet .datebar:not(#monthBar) .d { font-size:calc(25 * var(--u)); } /* 말씀 세 화면의 전날·다음, 지난주·다음주 크게 (사용자 요청) */
     .tablet .aud { gap:calc(14 * var(--u)); margin-top:calc(18 * var(--u)); } .tablet #loopBtn { width:calc(68 * var(--u)); height:calc(68 * var(--u)); } .tablet #loopBtn svg { width:calc(34 * var(--u)); height:calc(34 * var(--u)); }
     .tablet #tab-amsong .verse { text-wrap:balance; } /* 끝 줄에 한 마디만 남지 않게 줄 길이를 맞춘다 */
     .tablet .card { padding:calc(18 * var(--u)) calc(26 * var(--u)); border-radius:calc(26 * var(--u)); scroll-margin-top:calc(190 * var(--u)); } .tablet .card:has(> .row, > .acc, > .msg, > .bday, > .mu, > table) { padding-top:calc(6 * var(--u)); padding-bottom:calc(6 * var(--u)); }
@@ -1127,7 +1130,7 @@ function renderWord(d) {
   // 암송
   var a = state.amsong = d.amsong;
   if (a) {
-    h = '<div class="card"><h2 class="wk"><span>' + (koDate(a.start) + ' ~ ' + koDate(a.end)).replace(/일 \(/g, '일(') + '</span> <i>-</i> <span>' + esc(a.week) + '주 암송</span></h2>'
+    h = '<div class="card"><h2 class="wk"><span>' + (koDate(a.start) + ' ~ ' + koDate(a.end)).replace(/일 \(/g, '일(') + '</span> <span>- ' + esc(a.week) + '주 암송</span></h2>'
       + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
       + (a.text ? '<div class="verse">' + esc(a.text) + '</div>' : '<p class="muted">아직 말씀이 입력되지 않았습니다.</p>')
       + (a.hasAudio ? '<div class="aud"><button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide"></audio>'
