@@ -79,6 +79,12 @@
   .lbl { color: var(--sub); }
   .btn { display:block; width:100%; font-size:19px; font-weight:600; padding:14px; border-radius:99px; border:0; background: var(--main); color:#fff; margin-top:12px; }
   .btn.light { background:#fff; color: var(--main); } .card .btn.light { background:var(--fill); }
+  /* 암송 듣기 버튼(듣는 동안에는 재생기) 바로 옆에 반복 재생 그림 하나. 누를 때마다 켜짐(초록)과 꺼짐(회색) (사용자 요청) */
+  .aud { display:flex; align-items:center; gap:10px; margin:12px 0 10px; } .aud .btn { margin:0; } .aud .btn, .aud audio { flex:1; min-width:0; }
+  #loopBtn { flex:none; width:56px; height:56px; padding:0; border:0; border-radius:50%; background:var(--fill); color:#77777d; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; } #loopBtn.on { background:var(--main); color:#fff; }
+  #loopBtn svg { width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  /* 암송 제목 「12월 21일(월) ~ 12월 27일(일) 52주 암송」(사용자 요청): 폰에서는 한 줄에 안 들어가 날짜와 주차를 두 줄로 */
+  @media (max-width:479px) { h2.wk span { display:block; line-height:1.4; } @supports selector(.card:has(> h2)) { .card:has(> h2.wk) { margin-top:78px; } .card > h2.wk { top:-66px; } } }
   .verse { font-size: 21px; line-height: 1.8; white-space: pre-wrap; }
   .msg { padding: 12px 0; border-bottom: 1px solid var(--line); }
   .msg:last-child { border-bottom: 0; }
@@ -151,6 +157,9 @@
     .tablet nav .groups { padding-left:calc(12 * var(--u)); padding-right:calc(12 * var(--u)); } .tablet nav .groups button { font-size:calc(18 * var(--u)); } .tablet nav .groups svg { width:calc(32 * var(--u)); height:calc(32 * var(--u)); }
     .tablet main { max-width:none; padding:calc(12 * var(--u)) calc(18 * var(--u)); }
     .tablet .datebar .d { font-size:calc(22 * var(--u)); } .tablet .datebar button { font-size:calc(20 * var(--u)); min-height:calc(52 * var(--u)); padding:calc(8 * var(--u)) calc(22 * var(--u)); } .tablet .todaybtn { font-size:calc(21 * var(--u)); min-height:calc(54 * var(--u)); }
+    .tablet #weekBar button { font-size:calc(25 * var(--u)); min-height:calc(66 * var(--u)); padding:calc(8 * var(--u)) calc(34 * var(--u)); } .tablet #weekBar .d { font-size:calc(25 * var(--u)); } /* 지난주·다음주 크게 (사용자 요청) */
+    .tablet .aud { gap:calc(14 * var(--u)); margin-top:calc(18 * var(--u)); } .tablet #loopBtn { width:calc(68 * var(--u)); height:calc(68 * var(--u)); } .tablet #loopBtn svg { width:calc(34 * var(--u)); height:calc(34 * var(--u)); }
+    .tablet #tab-amsong .verse { text-wrap:balance; } /* 끝 줄에 한 마디만 남지 않게 줄 길이를 맞춘다 */
     .tablet .card { padding:calc(18 * var(--u)) calc(26 * var(--u)); border-radius:calc(26 * var(--u)); scroll-margin-top:calc(190 * var(--u)); } .tablet .card:has(> .row, > .acc, > .msg, > .bday, > .mu, > table) { padding-top:calc(6 * var(--u)); padding-bottom:calc(6 * var(--u)); }
     .tablet .card h2 { font-size:calc(25 * var(--u)); } .tablet .card:has(> h2) { margin-top:calc(58 * var(--u)); } .tablet .card > h2 { top:calc(-47 * var(--u)); left:calc(8 * var(--u)); } .tablet .cpi { width:calc(56 * var(--u)); height:calc(56 * var(--u)); } .tablet .card > .cpi { top:calc(-57 * var(--u)); } .tablet .cpi svg { width:calc(31 * var(--u)); height:calc(31 * var(--u)); }
     .tablet .muted, .tablet .msg .t { font-size:calc(19 * var(--u)); } .tablet .muted[style*="font-size"] { font-size:calc(18 * var(--u)) !important; } .tablet .tag { font-size:calc(18 * var(--u)); padding:calc(2 * var(--u)) calc(12 * var(--u)); }
@@ -176,6 +185,7 @@
     .tablet header { flex:1; max-width:none; height:calc(60 * var(--u)); margin:0; padding:0 calc(8 * var(--u)); } .tablet header h1 { flex:none; font-size:calc(34 * var(--u)); } .tablet header .hd { margin-left:calc(12 * var(--u)); }
     .tablet nav .subs { flex:none; margin:0; max-width:none; } .tablet nav .subs button[data-grp=word] { padding-left:calc(24 * var(--u)); padding-right:calc(24 * var(--u)); }
     .tablet .bars { margin-bottom:calc(10 * var(--u)); }
+    .tablet #tab-amsong .verse { font-size:calc(32 * var(--u)); }
     .tablet main > section { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:calc(26 * var(--u)); align-items:start; }
     .tablet main > section > .card { margin-top:calc(56 * var(--u)); } .tablet main > section > .card:only-child, .tablet main > section > .card[id$=Form], .tablet main > section > .addbtn { grid-column:1 / -1; width:100%; }
     .tablet main > section > .card:only-child:not(:has(> h2)) { margin-top:0; }
@@ -1116,11 +1126,11 @@ function renderWord(d) {
   // 암송
   var a = state.amsong = d.amsong;
   if (a) {
-    h = '<div class="card"><h2>' + esc(a.week) + '주 암송</h2><p class="muted">' + koDate(a.start) + ' ~ ' + koDate(a.end) + '</p>'
+    h = '<div class="card"><h2 class="wk"><span>' + (koDate(a.start) + ' ~ ' + koDate(a.end)).replace(/일 \(/g, '일(') + '</span> <span>' + esc(a.week) + '주 암송</span></h2>'
       + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
       + (a.text ? '<div class="verse">' + esc(a.text) + '</div>' : '<p class="muted">아직 말씀이 입력되지 않았습니다.</p>')
-      + (a.hasAudio ? '<button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide" style="width:100%;margin-top:12px"></audio>'
-        + '<button class="btn light" id="loopBtn" onclick="toggleLoop()" style="margin-top:10px"></button>' : '')
+      + (a.hasAudio ? '<div class="aud"><button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide"></audio>'
+        + '<button id="loopBtn" onclick="toggleLoop()" aria-label="반복 재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9.5A3.5 3.5 0 0 1 6.5 6H21M7 22l-4-4 4-4M21 13v1.5a3.5 3.5 0 0 1-3.5 3.5H3"/></svg></button></div>' : '')
       + '</div>';
   } else h = '<div class="card muted">이 주의 암송이 없습니다.</div>';
   if (put('tab-amsong', h) && $('loopBtn')) showLoop();
@@ -1656,10 +1666,10 @@ function audCheck() {
 function loopOn() { try { return localStorage.getItem(LOOP_KEY) === '1'; } catch (e) { return false; } }
 function showLoop() {
   var on = loopOn(), b = $('loopBtn');
-  if (b) { b.textContent = on ? '🔁 반복 재생 켜짐 (누르면 끔)' : '🔁 반복 재생 꺼짐 (누르면 켬)'; b.style.fontWeight = on ? '700' : ''; b.style.background = on ? 'var(--bar)' : ''; }
+  if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   if ($('player')) $('player').loop = on;
 }
-function toggleLoop() { try { localStorage.setItem(LOOP_KEY, loopOn() ? '0' : '1'); } catch (e) {} showLoop(); }
+function toggleLoop() { try { localStorage.setItem(LOOP_KEY, loopOn() ? '0' : '1'); } catch (e) {} showLoop(); toast(loopOn() ? '반복 재생을 켰어요' : '반복 재생을 껐어요'); }
 function audKeys() { try { return Object.keys(localStorage).filter(function (k) { return k.indexOf(AUD_PREFIX) === 0; }).sort(); } catch (e) { return []; } }
 function audSave(k, v) {
   var ks = audKeys().filter(function (x) { return x !== k; });
