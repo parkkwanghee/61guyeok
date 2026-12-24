@@ -83,8 +83,9 @@
   .aud { display:flex; align-items:center; gap:10px; margin:12px 0 10px; } .aud .btn { margin:0; } .aud .btn, .aud audio { flex:1; min-width:0; }
   #loopBtn { flex:none; width:56px; height:56px; padding:0; border:0; border-radius:50%; background:var(--fill); color:#77777d; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; } #loopBtn.on { background:var(--main); color:#fff; }
   #loopBtn svg { width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-  /* 암송 제목 「12월 21일(월) ~ 12월 27일(일) 52주 암송」(사용자 요청): 폰에서는 한 줄에 안 들어가 날짜와 주차를 두 줄로 */
-  @media (max-width:479px) { h2.wk span { display:block; line-height:1.4; } @supports selector(.card:has(> h2)) { .card:has(> h2.wk) { margin-top:78px; } .card > h2.wk { top:-66px; } } }
+  /* 암송 제목 「12월 21일(월) ~ 12월 27일(일) - 52주 암송」(사용자 요청): 폰에서는 한 줄에 안 들어가 날짜와 주차를 두 줄로 나누고 줄표를 뺀다 */
+  h2.wk i { font-style:normal; }
+  @media (max-width:479px) { h2.wk i { display:none; } h2.wk span { display:block; line-height:1.4; } @supports selector(.card:has(> h2)) { .card:has(> h2.wk) { margin-top:78px; } .card > h2.wk { top:-66px; } } }
   .verse { font-size: 21px; line-height: 1.8; white-space: pre-wrap; }
   .msg { padding: 12px 0; border-bottom: 1px solid var(--line); }
   .msg:last-child { border-bottom: 0; }
@@ -1126,7 +1127,7 @@ function renderWord(d) {
   // 암송
   var a = state.amsong = d.amsong;
   if (a) {
-    h = '<div class="card"><h2 class="wk"><span>' + (koDate(a.start) + ' ~ ' + koDate(a.end)).replace(/일 \(/g, '일(') + '</span> <span>' + esc(a.week) + '주 암송</span></h2>'
+    h = '<div class="card"><h2 class="wk"><span>' + (koDate(a.start) + ' ~ ' + koDate(a.end)).replace(/일 \(/g, '일(') + '</span> <i>-</i> <span>' + esc(a.week) + '주 암송</span></h2>'
       + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
       + (a.text ? '<div class="verse">' + esc(a.text) + '</div>' : '<p class="muted">아직 말씀이 입력되지 않았습니다.</p>')
       + (a.hasAudio ? '<div class="aud"><button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide"></audio>'
