@@ -447,11 +447,12 @@ function who() { try { return JSON.parse(load(WHO_KEY)); } catch (e) { return nu
 function viewSet() { var w = who(); document.documentElement.classList.toggle('tablet', !!w && w.view === 'tablet'); }
 viewSet();
 /** 폰과 태블릿에서는 아래 시스템 바(뒤로·홈)와 위 상태 줄을 숨긴다 (사용자 요청). 화면 끝에서 쓸어 올리면 잠깐 보인다.
- *  설치 정보(manifest)의 display:fullscreen이 여는 때부터 숨긴다. 아래는 설치 정보가 아직 안 바뀐 앱(standalone)에서만 쓰인다:
- *  크롬은 사람이 눌렀을 때만 숨기게 해 주므로 처음 누를 때 숨긴다. PC와 브라우저 탭에서는 하지 않는다. 태블릿은 데스크톱 사이트라 UA에 Android가 없다 */
+ *  여는 때부터 숨는 것은 설치 정보(manifest)의 display:fullscreen이 한다. 그것만으로는 쓸어 올려 꺼낸 바가 다시 숨지 않고 제목과 메뉴를 가리므로,
+ *  처음 누를 때 requestFullscreen도 부른다(크롬은 사람이 눌렀을 때만 받아 준다). 설치 정보가 아직 안 바뀐 앱(standalone)도 이것으로 숨는다.
+ *  PC와 브라우저 탭에서는 하지 않는다. 태블릿은 데스크톱 사이트라 UA에 Android가 없다 */
 document.addEventListener('click', function () {
   var d = document.documentElement;
-  if (!(d.classList.contains('tablet') || /Android/.test(navigator.userAgent)) || document.fullscreenElement || !d.requestFullscreen || !matchMedia('(display-mode: standalone)').matches) return;
+  if (!(d.classList.contains('tablet') || /Android/.test(navigator.userAgent)) || document.fullscreenElement || !d.requestFullscreen || !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) return;
   try { d.requestFullscreen({ navigationUI: 'hide' }).catch(function () {}); } catch (e) {}
 }, true);
 function myName() { var w = who(); if (w) return w.name; try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
