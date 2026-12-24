@@ -88,7 +88,7 @@
   .bday.today .tag, .bday.today .copy { background:#fff; }
   .tag.ok { background:#e6f3ea; color:var(--green); } .tag.no { background:#fbeaea; color:var(--red); }
   .copy { font-size:17px; font-weight:600; min-height:46px; padding:8px 18px; border-radius:99px; border:0; background:var(--fill); color:var(--main); margin-top:8px; }
-  /* 오늘 읽을 분량 아코디언 */
+  /* 오늘의 양식 아코디언 */
   /* 장을 누르면 지금 화면이 사라졌다가 새 장이 나타난다 (메뉴는 그대로) */
   /* 버튼을 눌러 화면이 바뀔 때: 0.4초 사라지고 0.4초 나타난다 (사용자가 정한 빠르기) */
   main, footer, nav .subs::after, #bulletin { transition:opacity .4s ease; }
@@ -775,8 +775,8 @@ function toggleForm(id, open) {
   // 펼친 뒤에도 위쪽 「✕ 닫기」가 메뉴 뒤로 숨지 않게 버튼 위치로 내린다
   if (open) (b || f).scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-// 오늘 읽을 분량: 줄을 누르면 본문을 받아 펼친다 (한 번 받은 본문은 앱을 닫기 전까지 다시 받지 않음)
-// 카톡 공지 문구는 이 폰에서 켠 사람(공지 올리는 사람)에게만 보인다.
+// 오늘의 양식: 줄을 누르면 본문을 받아 펼친다 (한 번 받은 본문은 앱을 닫기 전까지 다시 받지 않음)
+// 카톡 공지 문구를 복사하는 그림(제목 줄 오른쪽)은 이 폰에서 켠 사람(공지 올리는 사람)에게만 보인다.
 // 켜기: 앱 주소 뒤에 ?notice=on 을 붙여 한 번 열기 / 끄기: ?notice=off
 var NOTICE_KEY = 'g61_notice';
 (function () { var q = /[?&]notice=(on|off)/.exec(location.search); if (q) store(NOTICE_KEY, q[1] === 'on' ? '1' : null); })();
@@ -790,7 +790,7 @@ document.addEventListener('click', function (e) {
     accFading = true; accStop = false; box.classList.add('fading');
     setTimeout(function () {
       acc.classList.remove('open'); body.classList.add('hide');
-      // 읽던 자리에 그대로 두면 「오늘 읽을 분량」이 고정된 메뉴에 가려진다. 안 보일 때 맨 위로 옮긴다
+      // 읽던 자리에 그대로 두면 「오늘의 양식」이 고정된 메뉴에 가려진다. 안 보일 때 맨 위로 옮긴다
       window.scrollTo(0, 0);
       accStop = false; accFading = false; box.classList.remove('fading');
     }, 540);
@@ -1011,6 +1011,10 @@ function setTab(t) {
   if (t === 'muse') museShow();
 }
 
+// 카드 제목 줄 오른쪽 끝의 복사 그림
+function copyIcon(what, name) {
+  return '<button class="cpi" onclick="copyText(' + what + ')" aria-label="' + name + '" title="' + name + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg></button>';
+}
 function copyText(t) {
   function fallback() {
     var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.top = '-1000px';
@@ -1035,16 +1039,15 @@ function renderWord(d) {
   // 오늘 말씀 (맥체인)
   var r = d.reading, h = '';
   if (r) {
-    // 오늘 읽을 분량: 공지 문구 둘째 줄(맥체인 4곳 + 잠언, 쉼표로 묶음)을 한 목록으로 보여 준다
+    // 오늘의 양식: 공지 문구 둘째 줄(맥체인 4곳 + 잠언, 쉼표로 묶음)을 한 목록으로 보여 준다
     var parts = String(r.notice || '').split('\n')[1];
     parts = parts ? parts.split(/\s*,\s*/) : [r.family[0], r.family[1], r.secret[0], r.secret[1]];
     // 각 줄을 누르면 그 아래로 성경 본문이 펼쳐진다 (아코디언). 다시 누르면 접힌다
-    h += '<div class="card"><h2>오늘 읽을 분량 · ' + esc(r.day) + '일째</h2>'
+    h += '<div class="card"><h2>오늘의 양식(' + esc(r.day) + '일)</h2>'
+      + (r.notice && noticeOn() ? copyIcon('state.notice', '카톡 공지 문구 복사') : '')
       + parts.filter(function (x) { return x; }).map(function (x) {
         return '<div class="acc"><div class="row acch" data-ref="' + esc(x) + '"><span class="big">' + esc(x) + '</span><span class="chev"></span></div><div class="accb hide"></div></div>';
       }).join('') + '</div>';
-    if (r.notice && noticeOn()) h += '<div class="card"><h2>카톡 공지 문구</h2><div class="verse" style="font-size:18px">' + esc(r.notice) + '</div>'
-      + '<button class="btn light" onclick="copyText(state.notice)">공지 문구 복사</button></div>';
   } else h = '<div class="card muted">이 날짜의 읽기표가 없습니다.</div>';
   state.notice = r ? r.notice : '';
   put('tab-word', '<!--' + d.date + '-->' + h);
@@ -1178,7 +1181,7 @@ function render() {
   if (m.noYear) h = noYearCard(m, '회계 보고', d.date);
   else {
   state.moneyText = moneyText(m, fake);
-  h = '<div class="card"><h2>' + m.month + '월 회계 보고' + fake + '</h2>' + (!moneyCan() ? '' : '<button class="cpi" onclick="copyText(state.moneyText)" aria-label="카카오톡 보고 글 복사" title="카카오톡 보고 글 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg></button>')
+  h = '<div class="card"><h2>' + m.month + '월 회계 보고' + fake + '</h2>' + (!moneyCan() ? '' : copyIcon('state.moneyText', '카카오톡 보고 글 복사'))
     + '<div class="row"><span class="lbl">전월 이월</span><span>' + esc(m.carry) + '</span></div>'
     + '<div class="row"><span class="lbl">수입 합계</span><b>' + esc(m.incomeTotal) + '</b></div>'
     + '<div class="row"><span class="lbl">지출 합계</span><b>' + esc(m.expenseTotal) + '</b></div>'
