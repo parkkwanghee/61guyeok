@@ -151,7 +151,7 @@
     .tablet .card { padding:calc(18 * var(--u)) calc(26 * var(--u)); border-radius:calc(26 * var(--u)); scroll-margin-top:calc(190 * var(--u)); } .tablet .card:has(> .row, > .acc, > .msg, > .bday, > .mu, > table) { padding-top:calc(6 * var(--u)); padding-bottom:calc(6 * var(--u)); }
     .tablet .card h2 { font-size:calc(25 * var(--u)); } .tablet .card:has(> h2) { margin-top:calc(58 * var(--u)); } .tablet .card > h2 { top:calc(-47 * var(--u)); left:calc(8 * var(--u)); } .tablet .cpi { width:calc(56 * var(--u)); height:calc(56 * var(--u)); } .tablet .card > .cpi { top:calc(-57 * var(--u)); } .tablet .cpi svg { width:calc(31 * var(--u)); height:calc(31 * var(--u)); }
     .tablet .muted, .tablet .msg .t { font-size:calc(19 * var(--u)); } .tablet .muted[style*="font-size"] { font-size:calc(18 * var(--u)) !important; } .tablet .tag { font-size:calc(18 * var(--u)); padding:calc(2 * var(--u)) calc(12 * var(--u)); }
-    .tablet .big { font-size:calc(27 * var(--u)); } .tablet .acch .big { font-size:calc(26 * var(--u)); } .tablet .acch .big, .tablet .btn, .tablet .copy, .tablet nav .groups button, .tablet .datebar .d { font-weight:700; } .tablet .row { min-height:calc(64 * var(--u)); padding:calc(12 * var(--u)) 0; }
+    .tablet .big { font-size:calc(27 * var(--u)); } .tablet .acch .big { font-size:calc(21 * var(--u)); color:var(--main); } .tablet .acch .big, .tablet .btn, .tablet .copy, .tablet nav .groups button, .tablet .datebar .d { font-weight:700; } .tablet .row { min-height:calc(64 * var(--u)); padding:calc(12 * var(--u)) 0; }
     .tablet .btn { font-size:calc(22 * var(--u)); padding:calc(16 * var(--u)); } .tablet .copy { font-size:calc(20 * var(--u)); min-height:calc(52 * var(--u)); padding:calc(9 * var(--u)) calc(22 * var(--u)); } .tablet footer button { font-size:calc(20 * var(--u)) !important; min-height:calc(52 * var(--u)); }
     .tablet .verse { font-size:calc(27 * var(--u)); } .tablet .verse[style*="font-size"] { font-size:calc(21 * var(--u)) !important; }
     .tablet .accb { font-size:calc(24 * var(--u)); line-height:1.85; } .tablet .accb .vn { font-size:calc(18 * var(--u)); margin-right:calc(8 * var(--u)); } .tablet .accb .vs { margin:calc(4 * var(--u)) 0; }
@@ -1043,7 +1043,7 @@ function renderWord(d) {
     var parts = String(r.notice || '').split('\n')[1];
     parts = parts ? parts.split(/\s*,\s*/) : [r.family[0], r.family[1], r.secret[0], r.secret[1]];
     // 각 줄을 누르면 그 아래로 성경 본문이 펼쳐진다 (아코디언). 다시 누르면 접힌다
-    h += '<div class="card"><h2>오늘의 양식(' + esc(r.day) + '일)</h2>'
+    h += '<div class="card"><h2>🌾 오늘의 양식(' + esc(r.day) + '일)</h2>'
       + (r.notice && noticeOn() ? copyIcon('state.notice', '카톡 공지 문구 복사') : '')
       + parts.filter(function (x) { return x; }).map(function (x) {
         return '<div class="acc"><div class="row acch" data-ref="' + esc(x) + '"><span class="big">' + esc(x) + '</span><span class="chev"></span></div><div class="accb hide"></div></div>';
