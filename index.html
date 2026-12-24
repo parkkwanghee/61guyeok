@@ -1850,6 +1850,7 @@ function backSync() {
 }
 window.addEventListener('popstate', function (e) {
   if (backSelf) { backSelf = 0; return backSync(); }
+  backAt = Date.now();
   if ($('app').classList.contains('hide')) return;
   var h = e.state || HOME, a = layers();
   if (h.tab + h.day === (backTo === null ? state.tab + backDay() : backTo)) { while (a.length > h.ov) a.pop()(); return; }
@@ -1861,6 +1862,24 @@ window.addEventListener('popstate', function (e) {
     if (h.day !== backDay()) fetchDay(h.day || null);
   });
 });
+// 쓸어 올린 시스템 바는 「뒤로」를 누르고 있어도 3초면 사라진다(안드로이드가 정해 늘릴 수 없다). 그 자리로 아래 메뉴가 내려와 잘못 눌린다 (사용자 말씀)
+// 바가 나오면 화면이 줄고 사라지면 늘어나는 것으로 안다. 바가 사라진 뒤 1초 안에(「뒤로」를 이어 누르는 동안은 계속) 그 자리를 누르면 메뉴가 아니라 「뒤로」로 받는다
+// 바가 화면을 줄이지 않고 덮는 기기(태블릿)는 언제 사라졌는지 알 수 없어, 「뒤로」 뒤 1.2초 동안 그 자리 누름을 받지 않기만 한다
+var backAt = 0, barAt = 0, barUp = false, barH = window.innerHeight, barW = window.innerWidth;
+function inApp() { return !matchMedia('(display-mode: browser)').matches; }
+window.addEventListener('resize', function () {
+  var d = window.innerHeight - barH, bar = window.innerWidth === barW && Math.abs(d) >= 20 && Math.abs(d) <= 160;   // 더 크게 바뀌면 자판
+  if (bar) { barUp = d < 0; barAt = Date.now(); }
+  barH = window.innerHeight; barW = window.innerWidth;
+});
+document.addEventListener('click', function (e) {
+  var now = Date.now(), x = e.clientX / window.innerWidth;
+  if (!e.isTrusted || !backAt || !inApp() || e.clientY < window.innerHeight - 64) return;
+  if (barAt ? barUp || !(now - barAt < 1000 && now - backAt < 4500 || backAt > barAt && now - backAt < 1000) : now - backAt > 1200) return;
+  e.preventDefault(); e.stopPropagation();
+  // 「뒤로」 단추는 기기에 따라 왼쪽이나 오른쪽에 있다. 홈에서는 더 가지 않는다 (앱이 닫히지 않는다)
+  if (barAt && Math.min(Math.abs(x - .29), Math.abs(x - .71)) < .09 && (history.state || HOME).d) history.back();
+}, true);
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 history.replaceState(HOME, '');
 new MutationObserver(function () { clearTimeout(backTimer); backTimer = setTimeout(backSync, 30); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'open'] });
