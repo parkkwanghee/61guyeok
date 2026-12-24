@@ -156,18 +156,20 @@
   footer { text-align:center; padding: 10px 0 30px; }
   footer button { background:none; border:0; color: var(--main); font-size: 17px; min-height:44px; }
   /* 말씀과 감사: 달과 성도를 골라 날짜별로 본다 (사용자가 준 그림의 모양, 색은 앱의 초록). 크기는 모두 em이라 태블릿에서도 글씨를 따라 커진다 */
+  /* 글씨 크기는 다른 탭과 같게 (사용자 요청): 제목은 「이번 주 암송」 제목(.card h2), 설명은 .muted, 작은 글씨는 label.f와 .tag, 본문은 body를 따른다. 태블릿 값은 아래 .tablet #tab-room */
+  #tab-room { --rh:21px; --rm:17px; --rs:16px; --rx:15px; --rf:18px; }
   .rhero { background:radial-gradient(circle at 92% 0, rgba(246,196,69,.34), transparent 46%), linear-gradient(125deg, #2c4212, #48691f 62%, #587d2b); color:#fff; border-radius:22px; padding:1em 1.05em 1.05em; margin-bottom:14px; }
-  .rhero small { display:block; font-size:.84em; font-weight:600; color:#e6efd6; } .rhero b.rt1 { display:block; margin:.35em 0 .2em; font-size:1.42em; line-height:1.3; letter-spacing:-.03em; } .rhero p { margin:0; font-size:.88em; line-height:1.5; color:#eef4e3; }
-  .rst { display:grid; grid-template-columns:repeat(3,1fr); gap:.45em; margin-top:.85em; } .rst div { text-align:center; padding:.45em .2em; border:1px solid rgba(255,255,255,.24); border-radius:14px; background:rgba(255,255,255,.09); } .rst b { display:block; font-size:1.06em; } .rst span { display:block; font-size:.78em; color:#e6efd6; }
-  .rsel label { display:block; margin:.3em 0 .55em; font-size:.86em; font-weight:600; color:var(--sub); } .rsel select { display:block; width:100%; margin-top:.25em; padding:.6em .7em; font:inherit; font-size:1.13em; font-weight:400; color:var(--ink); background:#fff; border:1px solid #c9c9cf; border-radius:14px; }
-  .rlinks { display:flex; justify-content:space-between; gap:10px; } .rlinks button { min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:.88em; color:var(--main); text-decoration:underline; text-underline-offset:4px; }
+  .rhero small { display:block; font-size:var(--rs); font-weight:600; color:#e6efd6; } .rhero b.rt1 { display:block; margin:.35em 0 .2em; font-size:var(--rh); line-height:1.4; letter-spacing:-.02em; } .rhero p { margin:0; font-size:var(--rm); line-height:1.5; color:#eef4e3; }
+  .rst { display:grid; grid-template-columns:repeat(3,1fr); gap:.45em; margin-top:.85em; } .rst div { text-align:center; padding:.45em .2em; border:1px solid rgba(255,255,255,.24); border-radius:14px; background:rgba(255,255,255,.09); } .rst b { display:block; font-size:1em; } .rst span { display:block; font-size:var(--rx); color:#e6efd6; }
+  .rsel label { display:block; margin:.3em 0 .55em; font-size:var(--rs); font-weight:600; color:var(--sub); } .rsel select { display:block; width:100%; margin-top:.25em; padding:.6em .7em; font:inherit; font-size:var(--rf); font-weight:400; color:var(--ink); background:#fff; border:1px solid #c9c9cf; border-radius:14px; }
+  .rlinks { display:flex; justify-content:space-between; gap:10px; } .rlinks button { min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:var(--rm); color:var(--main); text-decoration:underline; text-underline-offset:4px; }
   .fold > summary { display:flex; align-items:center; gap:8px; min-height:44px; list-style:none; cursor:pointer; font-weight:700; -webkit-tap-highlight-color:transparent; } .fold > summary::-webkit-details-marker { display:none; } .fold > summary > span:first-child { flex:1; min-width:0; } #roomCnt > summary > span { font-size:.9em; letter-spacing:-.045em; }
   .fold > summary::after { content:'펼치기'; flex:none; padding:.3em .95em; border-radius:99px; background:var(--main); color:#fff; font-size:.82em; } .fold[open] > summary::after { content:'접기'; background:var(--fill); color:var(--main); }
-  .rppl { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 4px; } .rppl button { min-height:44px; padding:.3em .85em; border:1px solid var(--pa); border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-size:.88em; } .rppl button b { color:var(--pa); margin-left:3px; } .rppl button.on { background:var(--pa); color:#fff; } .rppl button.on b { color:#fff; }
-  .rday { margin:22px 0 0; } #roomList > .rday:first-child { margin-top:6px; } .rdh { display:flex; align-items:center; gap:.55em; margin-bottom:.6em; } .rdh i { flex:none; min-width:3.1em; padding:.75em .3em; border-radius:12px; background:var(--headink); color:#fff; font-size:.76em; line-height:1.2; font-style:normal; font-weight:800; text-align:center; } .rdh b { flex:1; min-width:0; font-size:1em; line-height:1.35; } .rdh span { flex:none; font-size:.8em; color:var(--sub); }
+  .rppl { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 4px; } .rppl button { min-height:44px; padding:.3em .85em; border:1px solid var(--pa); border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-size:var(--rm); } .rppl button b { color:var(--pa); margin-left:3px; } .rppl button.on { background:var(--pa); color:#fff; } .rppl button.on b { color:#fff; }
+  .rday { margin:22px 0 0; } #roomList > .rday:first-child { margin-top:6px; } .rdh { display:flex; align-items:center; gap:.55em; margin-bottom:.6em; } .rdh i { flex:none; min-width:3.1em; padding:.75em .3em; border-radius:12px; background:var(--headink); color:#fff; font-size:var(--rx); line-height:1.2; font-style:normal; font-weight:800; text-align:center; } .rdh b { flex:1; min-width:0; font-size:1em; line-height:1.35; } .rdh span { flex:none; font-size:var(--rx); color:var(--sub); }
   .rms { margin-left:.6em; padding-left:.95em; border-left:1px solid #cfd3c8; } .rm { position:relative; margin-bottom:12px; padding:.65em .85em .8em; border:1px solid var(--pa); border-left-width:4px; border-radius:16px; background:#fff; }
   .rm::before { content:''; position:absolute; left:calc(-.95em - 10px); top:1.05em; width:12px; height:12px; border:3px solid var(--bg); border-radius:50%; background:var(--pa); box-shadow:0 0 0 1px var(--pa); box-sizing:border-box; }
-  .rmh { display:flex; align-items:center; flex-wrap:wrap; gap:4px .6em; margin-bottom:.35em; } .rmh b { padding:.1em .75em; border-radius:99px; background:var(--pa); color:#fff; font-size:.84em; } .rmh span { font-size:.84em; color:var(--sub); }
+  .rmh { display:flex; align-items:center; flex-wrap:wrap; gap:4px .6em; margin-bottom:.35em; } .rmh b { padding:.1em .75em; border-radius:99px; background:var(--pa); color:#fff; font-size:var(--rs); } .rmh span { font-size:var(--rs); color:var(--sub); }
   .rmb { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; }   /* 올린 그대로: 줄바꿈·빈 줄·띄어쓰기를 지킨다 */
   #roomUp { position:fixed; z-index:6; right:max(16px, calc(50vw - 324px)); bottom:calc(var(--tabh) + 14px); width:2.75em; height:2.75em; padding:0; border:0; border-radius:50%; background:var(--headink); color:#fff; font:inherit; box-shadow:0 3px 12px rgba(0,0,0,.3); } #roomUp svg { width:1.3em; height:1.3em; display:block; margin:auto; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   /* ===== 태블릿 화면: 태블릿 전용 비밀번호로 들어왔을 때만(html.tablet). 폰과 PC 화면에는 닿지 않는다. 기준은 부구역장 태블릿 Lenovo TB-J706F.
@@ -187,6 +189,7 @@
     .tablet .card { padding:calc(18 * var(--u)) calc(26 * var(--u)); border-radius:calc(26 * var(--u)); scroll-margin-top:calc(190 * var(--u)); } .tablet .card:has(> .row, > .acc, > .msg, > .bday, > .mu, > table) { padding-top:calc(6 * var(--u)); padding-bottom:calc(6 * var(--u)); }
     .tablet .card h2 { font-size:calc(25 * var(--u)); } .tablet .card:has(> h2) { margin-top:calc(58 * var(--u)); } .tablet .card > h2 { top:calc(-47 * var(--u)); left:calc(8 * var(--u)); } .tablet .cpi { width:calc(56 * var(--u)); height:calc(56 * var(--u)); } .tablet .card > .cpi { top:calc(-57 * var(--u)); } .tablet .cpi svg { width:calc(31 * var(--u)); height:calc(31 * var(--u)); }
     .tablet .muted, .tablet .msg .t { font-size:calc(19 * var(--u)); } .tablet .muted[style*="font-size"] { font-size:calc(18 * var(--u)) !important; } .tablet .tag { font-size:calc(18 * var(--u)); padding:calc(2 * var(--u)) calc(12 * var(--u)); }
+    .tablet #tab-room { --rh:calc(25 * var(--u)); --rm:calc(19 * var(--u)); --rs:calc(19 * var(--u)); --rx:calc(18 * var(--u)); --rf:calc(22 * var(--u)); }
     .tablet .big { font-size:calc(27 * var(--u)); } .tablet .acch .big { font-size:calc(21 * var(--u)); } .tablet .acch .big, .tablet .btn, .tablet .copy, .tablet nav .groups button, .tablet .datebar .d { font-weight:700; } .tablet .row { min-height:calc(64 * var(--u)); padding:calc(12 * var(--u)) 0; }
     .tablet .btn { font-size:calc(22 * var(--u)); padding:calc(16 * var(--u)); } .tablet .copy { font-size:calc(20 * var(--u)); min-height:calc(52 * var(--u)); padding:calc(9 * var(--u)) calc(22 * var(--u)); } .tablet footer button { font-size:calc(20 * var(--u)) !important; min-height:calc(52 * var(--u)); }
     .tablet .verse { font-size:calc(27 * var(--u)); } .tablet .verse[style*="font-size"] { font-size:calc(21 * var(--u)) !important; }
@@ -344,7 +347,7 @@ splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각
     <div id="loading" class="card muted">불러오는 중…</div>
     <section id="tab-word"></section>
     <section id="tab-amsong" class="hide"></section>
-    <section id="tab-room" class="hide"><div id="roomTop"></div><div id="roomList"></div><div id="quietOut"></div><button id="roomUp" class="hide" onclick="roomJump(false)" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button></section>
+    <section id="tab-room" class="hide"><div id="roomTop"></div><div id="roomList"></div><div id="quietOut"></div><button id="roomUp" class="hide" onclick="roomJump()" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button></section>
     <section id="tab-bday" class="hide"></section>
     <section id="tab-money" class="hide"></section>
     <section id="tab-dues" class="hide"></section>
@@ -1379,7 +1382,8 @@ function roomDraw() {
   if (!m) { put('roomTop', ''); put('roomList', wait); return roomUp(); }
   (list || []).forEach(function (x) { if (!cnt[x.by]) { cnt[x.by] = 0; order.push(x.by); } cnt[x.by]++; });
   var who = room.who, col = function (n) { return ROOM_COLORS[Math.max(0, order.indexOf(n)) % ROOM_COLORS.length]; };
-  var show = (list || []).filter(function (x) { return !who || x.by === who; }), days = [];
+  // 시트에는 먼저 온 글이 위에 쌓이고, 화면에서는 나중에 온 글이 맨 위다 (사용자 지시)
+  var show = (list || []).filter(function (x) { return !who || x.by === who; }).reverse(), days = [];
   show.forEach(function (x) { var d = days[days.length - 1]; if (!d || d.d !== x.d) days.push(d = { d: x.d, list: [] }); d.list.push(x); });
   var names = room.names = order.slice().sort(function (a, b) { return cnt[b] - cnt[a] || a.localeCompare(b, 'ko'); });
   var label = m.slice(0, 4) + '년 ' + (+m.slice(5)) + '월', n = function (x, u) { return list ? x + u : '·'; };
@@ -1389,7 +1393,7 @@ function roomDraw() {
     + '<div class="card rsel"><label>월 선택<select id="roomM" onchange="roomPick(this.value, room.who)">' + months.map(function (x) { return '<option value="' + x.m + '"' + (x.m === m ? ' selected' : '') + '>' + x.m.slice(0, 4) + '년 ' + (+x.m.slice(5)) + '월 · ' + x.n + '개</option>'; }).join('') + '</select></label>'
     + '<label>성도<select id="roomW" onchange="roomPick(roomMonth(), this.value)"><option value="">참여 성도 (' + order.length + '명)</option>'
     + (who && !cnt[who] ? [who] : []).concat(names.slice().sort(function (a, b) { return a.localeCompare(b, 'ko'); })).map(function (x) { return '<option value="' + esc(x) + '"' + (x === who ? ' selected' : '') + '>' + esc(x) + ' · ' + (cnt[x] || 0) + '개</option>'; }).join('') + '</select></label>'
-    + '<div class="rlinks"><button onclick="roomPick(roomMonth(), \'\')">선택 해제</button>' + (days.length > 1 ? '<button onclick="roomJump(true)">가장 최근 날짜로 ↓</button>' : '') + '</div></div>'
+    + '<div class="rlinks"><button onclick="roomPick(roomMonth(), \'\')">선택 해제</button></div></div>'
     + (names.length ? '<details class="card fold" id="roomCnt"><summary><span>작성자별 메시지 수 · ' + label + '</span></summary><div class="rppl">' + names.map(function (x, i) { return '<button class="' + (x === who ? 'on' : '') + '" style="--pa:' + col(x) + '" onclick="roomWho(' + i + ')">' + esc(x) + ' <b>' + cnt[x] + '</b></button>'; }).join('') + '</div></details>' : '');
   var open = $('roomCnt') && $('roomCnt').open;
   if (put('roomTop', h) && open && $('roomCnt')) $('roomCnt').open = true;
@@ -1401,13 +1405,8 @@ function roomDraw() {
   }).join(''));
   roomUp();
 }
-/** 맨 위로, 또는 가장 최근 날짜로. 다른 화면처럼 움직이는 모습은 보이지 않고 사라졌다 나타난다 */
-function roomJump(last) {
-  swap(function () {
-    var d = last && $('roomList').lastElementChild;
-    window.scrollTo(0, d ? d.getBoundingClientRect().top + window.scrollY - document.querySelector('nav').offsetHeight - 10 : 0);
-  });
-}
+/** 맨 위로. 다른 화면처럼 움직이는 모습은 보이지 않고 사라졌다 나타난다 */
+function roomJump() { swap(function () { window.scrollTo(0, 0); }); }
 function roomUp() { $('roomUp').classList.toggle('hide', window.scrollY < 300); }
 window.addEventListener('scroll', function () { if (state.tab === 'room') roomUp(); }, { passive: true });
 
