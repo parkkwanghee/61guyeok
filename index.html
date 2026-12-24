@@ -196,11 +196,12 @@
     .tablet #tab-word.vsw .accb { opacity:0; transition:opacity .5s ease-in; }
     .tablet #duesPop .pop { max-width:calc(860 * var(--u)); } .tablet #duesPop .pop table:not(.sum) tbody { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(6,auto); grid-auto-flow:column; column-gap:calc(48 * var(--u)); } .tablet #duesPop .pop table:not(.sum) tr { display:flex; justify-content:space-between; border-bottom:1px solid var(--line); } .tablet #duesPop .pop table:not(.sum) td { border:0; }
   }
-  /* 여는 화면(사용자 요청): 안드로이드가 띄우는 남색 「61구역」 화면과 색·그림 크기·자리를 맞춰, 그림은 그대로 있고 말씀만 나타나는 것처럼 잇는다. 시간은 body 첫머리 SPLASH_SEC */
+  /* 여는 화면(사용자 요청): 안드로이드가 띄우는 남색 「61구역」 화면과 색·그림 크기·자리를 맞춰, 그림은 그대로 있고 글만 나타나는 것처럼 잇는다. 글과 시간은 body 첫머리 SPLASH_* */
   #splash { position:fixed; inset:0; z-index:90; background:#24365c; color:#fff; text-align:center; touch-action:none; user-select:none; -webkit-user-select:none; transition:opacity .6s ease; } #splash.out { opacity:0; }
   #splash img { position:absolute; left:50%; top:calc(50% - 28px); height:55px; transform:translate(-50%,-50%); }
   #splash .sv { position:absolute; left:0; right:0; top:calc(50% + 24px); max-width:30em; margin:0 auto; padding:0 24px; font-size:min(5.5vw, 2.7vh, 36px); line-height:1.6; text-wrap:pretty; animation:splin .8s ease .2s both; }
   #splash .sv b { display:block; margin-top:.6em; color:#f6c445; font-weight:600; }
+  #splash .sv.mon { text-wrap:balance; } #splash .sv.mon b { margin:0 0 .7em; font-size:1.12em; line-height:1.5; } #splash .sv i { display:inline-block; font-style:normal; }   /* i는 쉼표까지 한 도막: 줄이 도막 사이에서 바뀐다 */
   #splash .st { position:absolute; left:0; right:0; bottom:calc(14px + env(safe-area-inset-bottom,0px)); font-size:14px; color:rgba(255,255,255,.6); animation:splin .8s ease .2s both; }
   @keyframes splin { from { opacity:0; } }
   @media (min-width:900px) { #splash img { top:calc(50% - 37px); height:73px; } #splash .sv { top:calc(50% + 24px); } #splash .st { font-size:18px; } }
@@ -211,17 +212,38 @@
 <body>
 <div id="splash">
   <img alt="61구역" src="data:image/png;base64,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">
-  <div class="sv">너희 중에 있는 하나님의 양 무리를 치되 부득이함으로 하지 말고 오직 하나님의 뜻을 좇아 자원함으로 하며 더러운 이를 위하여 하지 말고 오직 즐거운 뜻으로 하며 맡기운 자들에게 주장하는 자세를 하지 말고 오직 양 무리의 본이 되라.<b>- 베드로전서 5:2-3</b></div>
+  <div class="sv"></div>
   <div class="st">화면을 누르면 바로 넘어갑니다</div>
 </div>
 <script>
-// 여는 화면의 말씀이 다 나타난 뒤 머무는 시간(초). 이 숫자만 바꾸면 된다. 그동안 뒤에서는 자료를 받고 있다
-var SPLASH_SEC = 10;
+// 여는 화면의 글(문구는 사용자가 준 글자 그대로). 'month'는 그 달의 문구, 'verse'는 베드로전서 말씀. 초는 글이 다 나타난 뒤 머무는 시간이고, 그동안 뒤에서는 자료를 받고 있다
+var SPLASH_SHOW = 'month', SPLASH_SEC = { month: 6, verse: 10 };
+var SPLASH_VERSE = ['너희 중에 있는 하나님의 양 무리를 치되 부득이함으로 하지 말고 오직 하나님의 뜻을 좇아 자원함으로 하며 더러운 이를 위하여 하지 말고 오직 즐거운 뜻으로 하며 맡기운 자들에게 주장하는 자세를 하지 말고 오직 양 무리의 본이 되라.', '- 베드로전서 5:2-3'];
+var SPLASH_MONTH = [
+  ['사랑으로 섬기고, 믿음으로 세우며, 소망으로 함께하는 구역', '"겸손하게 섬기고, 진심으로 사랑하며, 한마음으로 동행하겠습니다."'],
+  ['낮은 자리에서 섬기고, 따뜻한 마음으로 품는 구역', '"먼저 다가가고, 먼저 손 내밀며, 먼저 사랑하겠습니다."'],
+  ['말씀으로 하나 되고, 기도로 세워지며, 사랑으로 열매 맺는 구역', '"말씀을 가까이하고, 기도를 쉬지 않으며, 사랑을 실천하겠습니다."'],
+  ['한 사람을 귀하게 여기고, 한 영혼을 끝까지 사랑하는 구역', '"작은 아픔도 함께하고, 작은 기쁨도 나누며, 한 영혼도 소홀히 하지 않겠습니다."'],
+  ['섬김에는 기쁨을, 돌봄에는 진심을, 사랑에는 변함없음을', '"기쁨으로 봉사하고, 정성으로 돌보며, 한결같은 사랑을 베풀겠습니다."'],
+  ['먼저 찾아가고, 함께 기도하며, 끝까지 동행하는 구역', '"기다리지 않고 찾아가며, 혼자 두지 않고 함께 걸어가겠습니다."'],
+  ['예수님의 사랑을 닮고, 예수님의 섬김을 따르는 구역', '"말씀으로 배우고, 사랑으로 실천하며, 삶으로 본을 보이겠습니다."'],
+  ['서로를 세워 주고, 서로를 격려하며, 함께 성장하는 구역', '"비판보다 격려를, 무관심보다 관심을, 나눔보다 사랑을 실천하겠습니다."'],
+  ['기도로 시작하고, 사랑으로 섬기며, 은혜로 열매 맺는 구역', '"기도로 준비하고, 믿음으로 섬기며, 하나님께 영광 돌리겠습니다."'],
+  ['마음을 나누고, 아픔을 품으며, 사랑을 이어가는 구역', '"기쁜 일에는 함께 웃고, 어려운 일에는 함께 울며, 서로의 힘이 되겠습니다."'],
+  ['직분보다 사명을, 형식보다 사랑을, 말보다 실천을 앞세우는 구역', '"자리를 지키는 임원이 아니라, 사명을 감당하는 임원이 되겠습니다."'],
+  ['하나님께 영광을, 이웃에게 사랑을, 구역에는 은혜를', '"나를 드려 섬기고, 마음을 다해 사랑하며, 주님의 은혜를 나누겠습니다."']
+];
+function splashFill(m) {   // m: 0(1월)~11(12월)
+  var v = document.querySelector('#splash .sv'), t = SPLASH_MONTH[m], cut = function (x) { return x.split(', ').map(function (y, i, a) { return '<i>' + y + (i < a.length - 1 ? ',' : '') + '</i>'; }).join(' '); };
+  if (SPLASH_SHOW === 'verse') { v.innerHTML = SPLASH_VERSE[0] + '<b>' + SPLASH_VERSE[1] + '</b>'; return; }
+  v.classList.add('mon'); v.innerHTML = '<b>' + cut(t[0]) + '</b>' + cut(t[1]);
+}
+splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각의 달
 (function () {
   var s = document.getElementById('splash'), t;
   function out() { clearTimeout(t); removeEventListener('keydown', out); s.classList.add('out'); setTimeout(function () { s.remove(); }, 620); }
   s.addEventListener('click', out); addEventListener('keydown', out);
-  requestAnimationFrame(function () { t = setTimeout(out, 1000 + SPLASH_SEC * 1000); });   // 1초는 말씀이 나타나는 시간
+  requestAnimationFrame(function () { t = setTimeout(out, 1000 + SPLASH_SEC[SPLASH_SHOW] * 1000); });   // 1초는 글이 나타나는 시간
 })();
 </script>
 
