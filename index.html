@@ -24,10 +24,14 @@
   .datebar { display:flex; align-items:center; gap:6px; background:#fff; border-radius:99px; padding:4px; }
   .datebar .d { flex:1; text-align:center; font-size:18px; font-weight:600; white-space:nowrap; }
   .datebar button { background:var(--fill); color:var(--main); border:0; border-radius:99px; font-size:17px; font-weight:600; padding:8px 14px; min-height:44px; white-space:nowrap; }
-  /* 폰에서도 말씀 세 화면의 넘기는 버튼을 크게. 가운데 날짜와 겹치지 않도록 좁은 폰일수록 옆 여백을 줄인다 (사용자 요청) */
-  @media (max-width:599px) { .datebar:not(#monthBar) button { font-size:19px; min-height:54px; padding:8px 16px; } }
-  @media (max-width:389px) { .datebar:not(#monthBar) button { font-size:18px; padding:8px 11px; } .datebar:not(#monthBar) .d { font-size:17px; } }
-  @media (max-width:349px) { .datebar:not(#monthBar) { gap:2px; } .datebar:not(#monthBar) button { font-size:17px; padding:8px 7px; } .datebar:not(#monthBar) .d { font-size:16px; letter-spacing:-.03em; } }
+  /* 날짜·주·달을 넘기는 버튼은 모든 화면에서 같은 크기(--dw). 폰에서는 가운데 날짜와 겹치지 않도록 좁은 폰일수록 줄인다 (사용자 요청) */
+  .datebar { --dw:86px; } .datebar button { flex:none; width:var(--dw); padding-left:0; padding-right:0; }
+  @media (max-width:599px) { .datebar { --dw:96px; } .datebar button { font-size:19px; min-height:54px; } }
+  @media (max-width:429px) { .datebar .d { font-size:17px; } }
+  @media (max-width:409px) { .datebar { --dw:87px; } }
+  @media (max-width:389px) { .datebar { --dw:77px; } .datebar button { font-size:17px; } }
+  @media (max-width:369px) { .datebar { --dw:74px; } .datebar .d { font-size:16px; } }
+  @media (max-width:349px) { .datebar { --dw:66px; gap:2px; } .datebar button { font-size:16px; } .datebar .d { font-size:16px; letter-spacing:-.03em; } }
   .todaybtn { display:block; width:100%; margin-top:8px; background:var(--soft); color:var(--main); border:0; border-radius:99px; font-size:18px; font-weight:600; padding:9px; min-height:46px; }
   /* 제목줄과 그 묶음의 화면들(subs)은 위에, 5묶음(말씀·모임·섬김·묵상·회계)은 화면 맨 아래에 늘 붙어 있다. nav에 filter·transform을 주면 아래 메뉴가 화면 맨 아래에 붙지 않는다 */
   nav { position: sticky; top:0; z-index:5; background: var(--head); padding-top:var(--sat); padding-bottom:8px; } #pinbox { padding-top:var(--sat); }
@@ -161,7 +165,7 @@
     .tablet nav .groups { padding-left:calc(12 * var(--u)); padding-right:calc(12 * var(--u)); } .tablet nav .groups button { font-size:calc(18 * var(--u)); } .tablet nav .groups svg { width:calc(32 * var(--u)); height:calc(32 * var(--u)); }
     .tablet main { max-width:none; padding:calc(12 * var(--u)) calc(18 * var(--u)); }
     .tablet .datebar .d { font-size:calc(22 * var(--u)); } .tablet .datebar button { font-size:calc(20 * var(--u)); min-height:calc(52 * var(--u)); padding:calc(8 * var(--u)) calc(22 * var(--u)); } .tablet .todaybtn { font-size:calc(21 * var(--u)); min-height:calc(54 * var(--u)); }
-    .tablet .datebar:not(#monthBar) button { min-width:calc(153 * var(--u)); font-size:calc(25 * var(--u)); min-height:calc(66 * var(--u)); padding:calc(8 * var(--u)) calc(34 * var(--u)); } .tablet .datebar:not(#monthBar) .d { font-size:calc(25 * var(--u)); } /* 말씀 세 화면의 전날·다음, 지난주·다음주 크게 (사용자 요청) */
+    .tablet .datebar button { width:calc(153 * var(--u)); font-size:calc(25 * var(--u)); min-height:calc(66 * var(--u)); padding:calc(8 * var(--u)) calc(34 * var(--u)); } .tablet .datebar .d { font-size:calc(25 * var(--u)); } /* 넘기는 버튼 크게 (사용자 요청) */
     .tablet .aud { gap:calc(14 * var(--u)); margin-top:calc(18 * var(--u)); } .tablet #loopBtn { width:calc(68 * var(--u)); height:calc(68 * var(--u)); } .tablet #loopBtn svg { width:calc(34 * var(--u)); height:calc(34 * var(--u)); }
     .tablet #tab-amsong .verse { text-wrap:balance; } /* 끝 줄에 한 마디만 남지 않게 줄 길이를 맞춘다 */
     .tablet .card { padding:calc(18 * var(--u)) calc(26 * var(--u)); border-radius:calc(26 * var(--u)); scroll-margin-top:calc(190 * var(--u)); } .tablet .card:has(> .row, > .acc, > .msg, > .bday, > .mu, > table) { padding-top:calc(6 * var(--u)); padding-bottom:calc(6 * var(--u)); }
@@ -460,15 +464,8 @@ function who() { try { return JSON.parse(load(WHO_KEY)); } catch (e) { return nu
 /** 태블릿 전용 비밀번호로 들어왔으면 태블릿 화면(html.tablet)으로 바꾼다. 로그아웃하면 보통 화면으로 돌아온다 */
 function viewSet() { var w = who(); document.documentElement.classList.toggle('tablet', !!w && w.view === 'tablet'); }
 viewSet();
-/** 폰과 태블릿에서는 아래 시스템 바(뒤로·홈)와 위 상태 줄을 숨긴다 (사용자 요청). 화면 끝에서 쓸어 올리면 잠깐 보인다.
- *  여는 때부터 숨는 것은 설치 정보(manifest)의 display:fullscreen이 한다. 그것만으로는 쓸어 올려 꺼낸 바가 다시 숨지 않고 제목과 메뉴를 가리므로,
- *  처음 누를 때 requestFullscreen도 부른다(크롬은 사람이 눌렀을 때만 받아 준다). 설치 정보가 아직 안 바뀐 앱(standalone)도 이것으로 숨는다.
- *  PC와 브라우저 탭에서는 하지 않는다. 태블릿은 데스크톱 사이트라 UA에 Android가 없다 */
-document.addEventListener('click', function () {
-  var d = document.documentElement;
-  if (!(d.classList.contains('tablet') || /Android/.test(navigator.userAgent)) || document.fullscreenElement || !d.requestFullscreen || !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) return;
-  try { d.requestFullscreen({ navigationUI: 'hide' }).catch(function () {}); } catch (e) {}
-}, true);
+// 폰과 태블릿의 위아래 시스템 바는 설치 정보(manifest)의 display:fullscreen이 숨긴다 (사용자 요청). 화면 끝에서 쓸어 올리면 3초쯤 보인다.
+// requestFullscreen은 부르지 않는다: 크롬 안내 글이 아래 메뉴를 가리고, 첫 「뒤로」가 전체 화면을 끄는 데 쓰인다 (사용자 말씀으로 v90에서 뺌)
 function myName() { var w = who(); if (w) return w.name; try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
 function nameOpts(sel) {
   var ps = (state.data && state.data.care && state.data.care.people) || [];
