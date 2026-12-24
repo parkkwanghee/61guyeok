@@ -4,7 +4,7 @@
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#24365c",
   "theme_color": "#f2f2f7",
   "icons": [
