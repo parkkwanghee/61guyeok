@@ -1352,15 +1352,21 @@ function render() {
 // ===== 말씀과 감사: 카톡방 글을 달마다 받아 날짜별로 보여 준다 (서버 webRoom) =====
 // 글은 올린 그대로 보인다. 이름, 띄어쓰기, 빈 줄, 오타 어느 것도 고치지 않는다 (사용자 규칙). 폰에 저장하지 않고 앱을 닫으면 사라진다
 // m: 고른 달(비면 서버가 고른 달 def: 이번 달, 아직 글이 없으면 글이 있는 가장 최근 달), who: 고른 성도, by: 받은 달의 글
-var room = { by: {}, colors: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false };
-function roomForget() { room = { by: {}, colors: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false }; ['roomTop', 'roomList', 'quietOut'].forEach(function (id) { put(id, ''); }); }
+var room = roomNew(false);
+function roomNew(demo) { return { demo: demo, by: {}, colors: {}, months: [], m: '', who: '', def: '', busy: {}, fail: false }; }
+// 2026년 글로 미리 보기: 지난해 다른 구역 글을 올해 명단 이름과 임의로 짝지은 자료. 부구역장 로그인에만 보이고(서버도 확인한다) 시트와 참여 명단에는 섞이지 않는다. 앱을 닫으면 끝난다
+function roomDemoCan() { var w = who(); return !!w && w.role === '부구역장'; }
+function roomDemo(on) { room = roomNew(on); swap(function () { roomDraw(); window.scrollTo(0, 0); }); roomLoad(''); }
+function roomDemoClose() { roomDemo(false); }
+function roomDemoBar() { return room.demo ? '<div class="card"><p class="warn" style="margin:0">가상 자료입니다. 이름은 실제로 쓴 분이 아닙니다.</p><p class="muted">2026년 말씀방 글을 2027년 명단 이름과 임의로 짝지었습니다. 시트와 참여 명단에는 들어가지 않습니다.</p><button class="btn light" onclick="roomDemoClose()">미리 보기 끝내기</button></div>' : ''; }
+function roomForget() { room = roomNew(false); ['roomTop', 'roomList', 'quietOut'].forEach(function (id) { put(id, ''); }); }
 function roomMonth() { return room.m || room.def; }
 function roomPrefetch() { if (!room.def && load(PIN_KEY)) roomLoad(''); }
 function roomShow() { roomDraw(); roomLoad(room.m); }
 function roomLoad(m) {
   var r = room; if (r.busy[m]) return;
   r.busy[m] = true; r.fail = false;
-  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webRoom', pin: state.pin, key: load(KEY_KEY), date: m }) })
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webRoom', pin: state.pin, key: load(KEY_KEY), date: (r.demo ? 'demo:' : '') + m }) })
     .then(function (x) { return x.json(); }).catch(function () { return null; }).then(function (res) {
       if (r !== room) return;   // 그사이 로그아웃했으면 버린다
       r.busy[m] = false;
@@ -1378,7 +1384,8 @@ function roomDraw() {
   var m = roomMonth(), list = room.by[m], cnt = {}, order = [], h, wait = room.fail
     ? '<div class="card"><p class="muted">글을 불러오지 못했어요.</p><button class="btn light" onclick="roomLoad(room.m);roomDraw()">다시 불러오기</button></div>'
     : '<div class="card muted">글을 불러오는 중…</div>';
-  if (!m) { put('roomTop', ''); put('roomList', wait); return roomUp(); }
+  $('quietOut').classList.toggle('hide', room.demo);
+  if (!m) { put('roomTop', roomDemoBar()); put('roomList', wait); return roomUp(); }
   (list || []).forEach(function (x) { if (!cnt[x.by]) { cnt[x.by] = 0; order.push(x.by); } cnt[x.by]++; });
   var who = room.who, col = function (n) { return room.colors[n] || '#d3d3d8'; };   // 사람마다 고유한 색은 시트 「말씀방색」에서 온다. 명단에 없는 이름은 회색
   // 시트에는 먼저 온 글이 위에 쌓이고, 화면에서는 나중에 온 글이 맨 위다 (사용자 지시)
@@ -1387,12 +1394,12 @@ function roomDraw() {
   var names = room.names = order.slice().sort(function (a, b) { return cnt[b] - cnt[a] || a.localeCompare(b, 'ko'); });
   var label = m.slice(0, 4) + '년 ' + (+m.slice(5)) + '월', n = function (x, u) { return list ? x + u : '·'; };
   var months = room.months.some(function (x) { return x.m === m; }) ? room.months : [{ m: m, n: 0 }].concat(room.months);
-  h = '<div class="rhero"><small>61구역 · 말씀방 기록</small><b class="rt1">' + (who ? esc(who) + ' · ' + label : '말씀방, ' + label + '의 기록') + '</b><p>말씀과 감사가 이어진 하루하루를 <span style="white-space:nowrap">월별·성도별로</span> 모아 봅니다.</p>'
+  h = roomDemoBar() + '<div class="rhero"><small>61구역 · 말씀방 기록' + (room.demo ? ' (가상)' : '') + '</small><b class="rt1">' + (who ? esc(who) + ' · ' + label : '말씀방, ' + label + '의 기록') + '</b><p>말씀과 감사가 이어진 하루하루를 <span style="white-space:nowrap">월별·성도별로</span> 모아 봅니다.</p>'
     + '<div class="rst"><div><b>' + n(days.length, '일') + '</b><span>기록된 날짜</span></div><div><b>' + n(show.length, '개') + '</b><span>메시지</span></div><div><b>' + n(who ? (cnt[who] ? 1 : 0) : order.length, '명') + '</b><span>작성자</span></div></div></div>'
     + '<div class="card rsel"><label>월 선택<select id="roomM" onchange="roomPick(this.value, room.who)">' + months.map(function (x) { return '<option value="' + x.m + '"' + (x.m === m ? ' selected' : '') + '>' + x.m.slice(0, 4) + '년 ' + (+x.m.slice(5)) + '월 · ' + x.n + '개</option>'; }).join('') + '</select></label>'
     + '<label>성도<select id="roomW" onchange="roomPick(roomMonth(), this.value)"><option value="">참여 성도 (' + order.length + '명)</option>'
     + (who && !cnt[who] ? [who] : []).concat(names.slice().sort(function (a, b) { return a.localeCompare(b, 'ko'); })).map(function (x) { return '<option value="' + esc(x) + '"' + (x === who ? ' selected' : '') + '>' + esc(x) + ' · ' + (cnt[x] || 0) + '개</option>'; }).join('') + '</select></label>'
-    + '<div class="rlinks"><button onclick="roomPick(roomMonth(), \'\')">선택 해제</button></div></div>'
+    + '<div class="rlinks"><button onclick="roomPick(roomMonth(), \'\')">선택 해제</button>' + (!room.demo && roomDemoCan() ? '<button onclick="roomDemo(true)">2026년 글로 미리 보기</button>' : '') + '</div></div>'
     + (names.length ? '<details class="card fold" id="roomCnt"><summary><span>작성자별 메시지 수 · ' + label + '</span></summary><div class="rppl">' + names.map(function (x, i) { return '<button class="' + (x === who ? 'on' : '') + '" style="--pa:' + col(x) + '" onclick="roomWho(' + i + ')">' + esc(x) + ' <b>' + cnt[x] + '</b></button>'; }).join('') + '</div></details>' : '');
   var open = $('roomCnt') && $('roomCnt').open;
   if (put('roomTop', h) && open && $('roomCnt')) $('roomCnt').open = true;
@@ -1827,6 +1834,7 @@ function layers() {
   FORMS.forEach(function (id) { if (on(id) && sec.contains($(id))) a.push(function () { toggleForm(id, false); window.scrollTo(0, 0); }); });
   if (mu.length) a.push(function () { mu.forEach(function (m) { m.open = false; }); });
   if (/^(money|dues)$/.test(state.tab) && demoOf(state.data)) a.push(demoClose);
+  if (state.tab === 'room' && room.demo) a.push(roomDemoClose);
   if ($('vmenu')) a.push(pickClose);
   if (on('report')) a.push(closeReport);
   if (on('bulletin')) a.push(closeBulletin);
@@ -1856,7 +1864,7 @@ window.addEventListener('popstate', function (e) {
   backTo = h.tab + h.day;
   if (GROUP_OF[h.tab] !== GROUP_OF[state.tab]) $('app').classList.add('swn');
   swap(function () {
-    a.forEach(function (f) { if (f !== demoClose) f(); });
+    a.forEach(function (f) { if (f !== demoClose && f !== roomDemoClose) f(); });
     if (h.tab !== state.tab) setTab(h.tab);
     if (h.day !== backDay()) fetchDay(h.day || null);
   });
