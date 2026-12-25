@@ -520,6 +520,7 @@ function fetchDay(ymd) {
     viewSet();
     $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
     fullSave(res); store(SYNC_KEY, String(Date.now()));
+    if (!bulPrefetch.done) { bulPrefetch.done = 1; bulPrefetch(res); }
     weeksMerge((res.weeks || []).concat(res.amsong ? [res.amsong] : []));
     quickMerge((res.days || []).concat(res.reading || res.amsong ? [{ date: res.date, reading: res.reading, amsong: res.amsong }] : []));
     store(BDAY_KEY, null); if (res.bdays) store(BDAY_KEY, JSON.stringify(res.bdays));   // 자리가 모자라 못 넣으면 옛 명단도 남기지 않는다
@@ -848,7 +849,7 @@ function logoutShow(on) {
   // 「앱 정보」를 위에, 「로그아웃」은 잘못 누르지 않게 한 칸 띄워 아래에 (사용자가 고름)
   var i = $('infoBtn'), b = $('logoutBtn'), r = document.querySelector('header .no').getBoundingClientRect();
   i.classList.toggle('hide', !on); b.classList.toggle('hide', !on);
-  if (on) { i.style.left = b.style.left = r.left + 'px'; i.style.top = (r.bottom + 10) + 'px'; b.style.top = (r.bottom + 10 + i.offsetHeight + 36) + 'px'; }
+  if (on) { i.style.minWidth = b.offsetWidth + 'px'; i.style.left = b.style.left = r.left + 'px'; i.style.top = (r.bottom + 10) + 'px'; b.style.top = (r.bottom + 10 + i.offsetHeight + 36) + 'px'; }
 }
 (function () {
   var h = 0, x = 0, y = 0;
@@ -1522,7 +1523,23 @@ function bulGet(d) { try { return localStorage.getItem(BUL_PREFIX + d); } catch 
 function bulSet(d, h) { try { localStorage.setItem(BUL_PREFIX + d, h); } catch (e) {} }
 /** 폰에 있는 소식지가 어느 판인지. 드라이브에서 고치면 서버가 준 v와 달라진다 */
 function bulVer(d) { return load(BUL_PREFIX + 'v_' + d); }
+// v109: 최근 소식지 두 개를 뒤에서 미리 받아 둔다(회비 말고 모두 폰에, 사용자 결정). 판이 같으면 받지 않음. 로그아웃하면 bulClear로 지움
+function bulPrefetch(d) {
+  var bs = ((d && d.bulletins) || []).slice(0, 2), pin = state.pin;
+  bs.forEach(function (b, i) {
+    if (!b || !b.date || (bulGet(b.date) && b.v && b.v === bulVer(b.date))) return;
+    setTimeout(function () {
+      if (state.pin !== pin) return;
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webBulletin', pin: pin, key: load(KEY_KEY), date: b.date }) })
+        .then(function (r) { return r.json(); }).then(function (res) {
+          if (!res || !res.ok || state.pin !== pin || (i && res.html.length > 400000)) return;
+          bulSet(b.date, res.html); store(BUL_PREFIX + 'v_' + b.date, bulGet(b.date) === res.html ? res.v : null);
+        }).catch(function () {});
+    }, 2500 + i * 2000);
+  });
+}
 function bulClear() {
+  bulPrefetch.done = 0;
   try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(BUL_PREFIX) === 0) localStorage.removeItem(k); }); } catch (e) {}
 }
 /** 소식지 창의 내용을 넣거나 비운다. 있던 창의 srcdoc을 바꾸면 「뒤로」 기록이 하나씩 더 쌓이므로 창을 새로 만들어 바꿔 끼운다 */
@@ -2041,7 +2058,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 108;
+var APPV = 109;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
