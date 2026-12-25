@@ -426,14 +426,19 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); roomForget(); bulClear(); audKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); store(AUDV_KEY, null); bdayForget(); state.seq++; state.pin = null; state.demo = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); roomForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.pin = null; state.demo = null; showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 구원생일의 이름·소속·구원일만 저장한다(사용자 승인). 로그아웃하면 지운다
 var QUICK_KEY = 'g61_quick', QUICK_TABS = ['word', 'amsong'];
 function kstToday() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
-function quickGet(ymd) {
-  try { return JSON.parse(load(QUICK_KEY)).filter(function (x) { return x.date === ymd; })[0] || null; } catch (e) { return null; }
+// v105 (사용자 요청, 12월 25일): 받은 날짜는 버리지 않고 날짜별로 모아 로그아웃할 때까지 둔다. 같은 날짜는 서버에서 새로 받은 것으로 바꾼다(소식지로 바뀐 날)
+function quickAll() { try { var o = JSON.parse(load(QUICK_KEY)); return Array.isArray(o) ? o : []; } catch (e) { return []; } }
+function quickGet(ymd) { return quickAll().filter(function (x) { return x.date === ymd; })[0] || null; }
+function quickMerge(list) {
+  var m = {}; quickAll().concat(list || []).forEach(function (x) { if (x && x.date) m[x.date] = x; });
+  var a = Object.keys(m).sort().map(function (k) { return m[k]; });
+  while (a.length) { try { localStorage.setItem(QUICK_KEY, JSON.stringify(a)); return; } catch (e) { a = a.slice(Math.ceil(a.length / 4)); } }   // 자리가 모자라면 오래된 날부터
 }
 function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'muse' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0)); }
 
@@ -472,7 +477,7 @@ function fetchDay(ymd) {
     var wait = !$('app').classList.contains('hide') && !$('loading').classList.contains('hide');
     viewSet();
     $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
-    if (res.days) store(QUICK_KEY, JSON.stringify(res.days));
+    quickMerge((res.days || []).concat(res.reading || res.amsong ? [{ date: res.date, reading: res.reading, amsong: res.amsong }] : []));
     store(BDAY_KEY, null); if (res.bdays) store(BDAY_KEY, JSON.stringify(res.bdays));   // 자리가 모자라 못 넣으면 옛 명단도 남기지 않는다
     function apply() {
       if (seq !== state.seq) return;
@@ -1209,6 +1214,7 @@ function renderWord(d) {
   } else h = '<div class="card muted">이 주의 암송이 없습니다.</div>';
   if (put('tab-amsong', h) && $('loopBtn')) showLoop();
   if (state.tab === 'amsong') audCheck();
+  setTimeout(audPrefetch, 600);   // 여는 화면(6~10초)이 떠 있는 동안 받는다. 첫 화면은 기다리지 않는다
 }
 
 /** 시트의 회계 연도가 아닌 달: 다른 해의 숫자를 보여 주지 않는다 */
@@ -1777,29 +1783,79 @@ function museAdmin(x, op, el) {
 }
 
 // 암송 음원: 한 번 받으면 폰에 저장(최근 4주), 반복 재생 켜기/끄기
-// 드라이브에서 음원을 바꾸면 v가 달라진다. 「이번 주 암송」을 열 때 확인해 새로 받는다
-var AUD_PREFIX = 'g61_aud_', AUDV_KEY = 'g61_audv', LOOP_KEY = 'g61_loop', audBusy = {};
-function audVers() { try { return JSON.parse(load(AUDV_KEY)) || {}; } catch (e) { return {}; } }
-function audSetVer(k, v) { var o = audVers(), n = {}; o[k] = v; audKeys().forEach(function (x) { if (o[x]) n[x] = o[x]; }); store(AUDV_KEY, JSON.stringify(n)); }
-function audKey() { var a = state.amsong; return AUD_PREFIX + (a && a.start ? a.start : state.date); }
-function audCheck() {
-  var key = audKey(), date = state.date, have = audVers()[key];
-  if (!load(key) || audBusy[key] || !state.pin) return;
-  audBusy[key] = true;
-  // 뒤에서 확인하는 것이라 실패해도 알리지 않는다. 다음에 열 때 다시 확인한다
-  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'webAudio', pin: state.pin, key: load(KEY_KEY), date: { date: date, have: have || '' } }) })
-    .then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (res) {
-      audBusy[key] = false;
-      if (!res || !res.ok || !load(PIN_KEY) || !load(key)) return;
-      if (res.same) return;
-      var src = 'data:' + res.mime + ';base64,' + res.b64, changed = src !== load(key);
-      if (changed) audSave(key, src);
-      audSetVer(key, load(key) === src ? res.v : null);
-      // 옛 소리를 듣고 있었으면 새 소리로 바꾼다
-      var au = $('player');
-      if (changed && audKey() === key && au && !au.classList.contains('hide')) { var on = !au.paused; au.src = src; au.loop = loopOn(); if (on) au.play(); toast('새 음원으로 바꾸었어요'); }
-    });
+// 암송 음원은 폰(IndexedDB)에 둔다 (사용자 요청, 12월 25일). 앱을 열면 이번주·다음주·지난주 음원을 뒤에서 미리 받아 두고,
+// 「암송 듣기」는 폰에 있는 것을 바로 튼다. 로그아웃할 때까지 둔다. 드라이브에서 바꾼 파일만 다시 받는다(v를 보내 같으면 안 받음)
+var AUD_PREFIX = 'g61_aud_', AUDV_KEY = 'g61_audv', LOOP_KEY = 'g61_loop', AUD_DB = 'g61_audio', audBusy = {}, audWait = {}, audMem = {};
+function audKeyOf(d) { return monday(d); }
+function audKey() { return audKeyOf(state.date); }
+function audDb(cb) {
+  try {
+    var rq = indexedDB.open(AUD_DB, 1);
+    rq.onupgradeneeded = function () { rq.result.createObjectStore('a'); };
+    rq.onsuccess = function () { cb(rq.result); };
+    rq.onerror = function () { cb(null); };
+  } catch (e) { cb(null); }
 }
+function audGet(k, cb) {
+  if (audMem[k]) return cb(audMem[k]);
+  audDb(function (db) {
+    if (!db) return cb(null);
+    try { var g = db.transaction('a').objectStore('a').get(k); g.onsuccess = function () { if (g.result) audMem[k] = g.result; cb(g.result || null); }; g.onerror = function () { cb(null); }; } catch (e) { cb(null); }
+  });
+}
+function audPut(k, rec) { audMem[k] = rec; audDb(function (db) { if (db) try { db.transaction('a', 'readwrite').objectStore('a').put(rec, k); } catch (e) {} }); }
+function audLegacy() { try { return Object.keys(localStorage).filter(function (k) { return k.indexOf(AUD_PREFIX) === 0; }); } catch (e) { return []; } }
+// 예전 판은 localStorage에 최근 4주를 두었다. IndexedDB로 옮기고 지운다
+function audMigrate() {
+  var v = {}; try { v = JSON.parse(localStorage.getItem(AUDV_KEY) || '{}') || {}; } catch (e) {}
+  audLegacy().forEach(function (k) {
+    var src = null, d = k.slice(AUD_PREFIX.length); try { src = localStorage.getItem(k); } catch (e) {}
+    if (src && /^\d{4}-\d\d-\d\d$/.test(d)) audPut(audKeyOf(d), { src: src, v: v[k] || '' });
+    try { localStorage.removeItem(k); } catch (e) {}
+  });
+  try { localStorage.removeItem(AUDV_KEY); } catch (e) {}
+}
+function audClear() {
+  audMem = {}; audPrefetch.done = 0;
+  audLegacy().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); try { localStorage.removeItem(AUDV_KEY); } catch (e) {}
+  audDb(function (db) { if (db) try { db.transaction('a', 'readwrite').objectStore('a').clear(); } catch (e) {} });
+}
+/** 한 주 음원을 서버에 묻는다. 폰에 있으면 v를 보내 바뀌었을 때만 받는다. cb(지금 것, 서버 답, 전에 있던 것) */
+function audSync(d, cb) {
+  var k = audKeyOf(d); cb = cb || function () {};
+  if (!state.pin) return cb(null, null, null);
+  if (audBusy[k]) return (audWait[k] = audWait[k] || []).push(cb);
+  audBusy[k] = true; audWait[k] = [cb];
+  audGet(k, function (have) {
+    var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 60000);
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ac ? ac.signal : undefined,
+      body: JSON.stringify({ action: 'webAudio', pin: state.pin, key: load(KEY_KEY), date: { date: d, have: have ? have.v : '' } }) })
+      .then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (res) {
+        clearTimeout(t); var rec = have;
+        if (res && res.ok && !res.same && res.b64 && load(PIN_KEY)) { rec = { src: 'data:' + res.mime + ';base64,' + res.b64, v: res.v }; audPut(k, rec); }
+        var w = audWait[k] || []; audBusy[k] = false; audWait[k] = [];
+        w.forEach(function (f) { try { f(rec, res, have); } catch (e) {} });
+      });
+  });
+}
+/** 앱을 연 뒤(첫 화면이 뜬 다음) 이번주·다음주·지난주 음원을 하나씩 뒤에서 받아 둔다 */
+function audPrefetch() {
+  if (audPrefetch.done || !state.pin) return; audPrefetch.done = 1;
+  var t = kstToday(), ds = [t, addDays(t, 7), addDays(t, -7)];
+  (function next() { var d = ds.shift(); if (d && state.pin) audSync(d, function () { setTimeout(next, 300); }); })();
+}
+// 「이번 주 암송」을 열 때 바뀌었는지 확인한다. 듣고 있던 옛 소리는 새 소리로 바꾼다
+function audCheck() {
+  var key = audKey();
+  audGet(key, function (have) {
+    if (!have) return;
+    audSync(state.date, function (rec, res, old) {
+      var au = $('player');
+      if (rec && old && rec !== old && audKey() === key && au && !au.classList.contains('hide')) { var on = !au.paused; au.src = rec.src; au.loop = loopOn(); if (on) au.play(); toast('새 음원으로 바꾸었어요'); }
+    });
+  });
+}
+if (load(PIN_KEY)) audMigrate();
 function loopOn() { try { return localStorage.getItem(LOOP_KEY) === '1'; } catch (e) { return false; } }
 function showLoop() {
   var on = loopOn(), b = $('loopBtn');
@@ -1807,27 +1863,22 @@ function showLoop() {
   if ($('player')) $('player').loop = on;
 }
 function toggleLoop() { try { localStorage.setItem(LOOP_KEY, loopOn() ? '0' : '1'); } catch (e) {} showLoop(); toast(loopOn() ? '반복 재생을 켰어요' : '반복 재생을 껐어요'); }
-function audKeys() { try { return Object.keys(localStorage).filter(function (k) { return k.indexOf(AUD_PREFIX) === 0; }).sort(); } catch (e) { return []; } }
-function audSave(k, v) {
-  var ks = audKeys().filter(function (x) { return x !== k; });
-  while (ks.length >= 4) { try { localStorage.removeItem(ks.shift()); } catch (e) {} }
-  try { localStorage.setItem(k, v); } catch (e) { try { audKeys().forEach(function (x) { localStorage.removeItem(x); }); localStorage.setItem(k, v); } catch (e2) {} }
-}
 function startAudio(src) {
   var au = $('player'); au.src = src; au.loop = loopOn();
-  au.classList.remove('hide'); $('playBtn').classList.add('hide'); au.play();
+  au.classList.remove('hide'); $('playBtn').classList.add('hide'); var pr = au.play(); if (pr && pr.catch) pr.catch(function () {});
 }
 function play() {
-  var key = audKey(), btn = $('playBtn');
-  var cached = null; try { cached = localStorage.getItem(key); } catch (e) {}
-  if (cached) return startAudio(cached);
-  btn.textContent = '음원 받는 중…'; btn.disabled = true;
-  call('webAudio', [state.pin, state.date], function (res) {
-    btn.disabled = false;
-    if (!res || !res.ok) { btn.textContent = res && res.error === 'no_file' ? '이 주 음원이 아직 없습니다' : '지금은 음원을 받을 수 없어요. 다시 눌러 주세요'; return; }
-    var src = 'data:' + res.mime + ';base64,' + res.b64;
-    audSave(key, src); audSetVer(key, load(key) === src ? res.v : null);
-    startAudio(src);
+  var key = audKey(), btn = $('playBtn'), d = state.date;
+  audGet(key, function (rec) {
+    if (rec) return startAudio(rec.src);   // 폰에 있으면 바로
+    btn.textContent = '음원 받는 중…'; btn.disabled = true;
+    audSync(d, function (got, res) {
+      if (!$('playBtn')) return;
+      btn.disabled = false;
+      if (!got) { btn.textContent = res && res.error === 'no_file' ? '이 주 음원이 아직 없습니다' : '지금은 음원을 받을 수 없어요. 다시 눌러 주세요'; return; }
+      btn.textContent = '▶ 암송 듣기';
+      if (audKey() === key) startAudio(got.src);
+    });
   });
 }
 
@@ -1913,7 +1964,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 104;
+var APPV = 105;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
