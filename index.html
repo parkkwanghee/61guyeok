@@ -405,6 +405,8 @@ function call(fn, args, ok) {
     .then(function (r) { return r.json(); })
     .then(ok)
     .catch(function () {
+      // 폰에 둔 것으로 이미 보여 주고 있으면 덮지 않는다 (끊겨도 그대로 쓸 수 있게)
+      if (fn === 'webData' && !$('app').classList.contains('hide') && (state.quick || state.full)) { state.pending = false; showLoading(); return; }
       $('loading').classList.remove('hide');
       $('loading').textContent = '연결이 잘 안 됩니다. 인터넷을 확인하고 다시 열어 주세요.';
       if (!$('app').classList.contains('hide')) return;
@@ -426,7 +428,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); museForget(); roomForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.full = false; state.pin = null; state.demo = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); store(WEEKS_KEY, null); museForget(); roomForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.full = false; state.pin = null; state.demo = null; showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 구원생일의 이름·소속·구원일만 저장한다(사용자 승인). 로그아웃하면 지운다
@@ -444,7 +446,7 @@ function quickMerge(list) {
 // 로그아웃하거나 비밀번호가 틀리면(바뀌면) 지운다. 다른 비밀번호로 들어오면 앞사람 것은 쓰지 않는다
 var FULL_KEY = 'g61_full';
 function fullSave(res) {
-  var o = {}; Object.keys(res).forEach(function (k) { if (k !== 'dues' && k !== 'days' && k !== 'key') o[k] = res[k]; });
+  var o = {}; Object.keys(res).forEach(function (k) { if (k !== 'dues' && k !== 'days' && k !== 'weeks' && k !== 'key') o[k] = res[k]; });
   o.owner = state.pin;
   try { localStorage.setItem(FULL_KEY, JSON.stringify(o)); } catch (e) { store(FULL_KEY, null); }
 }
@@ -463,12 +465,18 @@ function fullShow() {
   state.data = o; state.date = t; state.today = t; if (o.bdays) state.bdays = o.bdays;
   try { render(); state.full = true; } catch (e) {}
 }
-function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'muse' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0) || (state.full && state.tab !== 'dues')); }
+// 암송은 지지난주~다음주 4주를 주(월요일)별로 둔다. 그 주의 맥체인이 없을 때 암송 화면만 바로 그린다 (사용자 요청)
+var WEEKS_KEY = 'g61_weeks';
+function weeksAll() { try { return JSON.parse(load(WEEKS_KEY)) || {}; } catch (e) { return {}; } }
+function weekGet(ymd) { return weeksAll()[monday(ymd)] || null; }
+function weeksMerge(list) { var o = weeksAll(); (list || []).forEach(function (a) { if (a && a.start) o[a.start] = a; }); store(WEEKS_KEY, JSON.stringify(o)); }
+function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'muse' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && (state.quick === 'amsong' ? ['amsong'] : QUICK_TABS).indexOf(state.tab) >= 0) || (state.full && state.date === state.today && state.tab !== 'dues')); }
 
 function fetchDay(ymd) {
   var seq = ++state.seq, want = state.want = ymd || kstToday();
   var q = $('app').classList.contains('hide') ? null : quickGet(want);
-  state.pending = true; state.quick = !!q;
+  if (!q && !$('app').classList.contains('hide')) { var wa = weekGet(want); if (wa) q = { date: want, amsong: wa, partial: true }; }
+  state.pending = true; state.quick = !q ? false : q.partial ? 'amsong' : true;
   $('loading').textContent = '불러오는 중…';
   if (q) {
     var same = state.full && state.date === want;
@@ -489,7 +497,7 @@ function fetchDay(ymd) {
     if (seq !== state.seq) return;   // 그사이 다른 날짜를 눌렀으면 늦게 온 답은 버린다
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); state.full = false; bdayForget(); museForget(); roomForget(); bulClear(); audClear(); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); store(WEEKS_KEY, null); state.full = false; bdayForget(); museForget(); roomForget(); bulClear(); audClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
       if (e === 'locked_long') return showPin('여러 번 틀려서 몇 시간 동안 새로 로그인할 수 없습니다. 나중에 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
@@ -502,6 +510,7 @@ function fetchDay(ymd) {
     viewSet();
     $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
     fullSave(res);
+    weeksMerge((res.weeks || []).concat(res.amsong ? [res.amsong] : []));
     quickMerge((res.days || []).concat(res.reading || res.amsong ? [{ date: res.date, reading: res.reading, amsong: res.amsong }] : []));
     store(BDAY_KEY, null); if (res.bdays) store(BDAY_KEY, JSON.stringify(res.bdays));   // 자리가 모자라 못 넣으면 옛 명단도 남기지 않는다
     function apply() {
@@ -1224,7 +1233,7 @@ function renderWord(d) {
       }).join('') + '</div>';
   } else h = '<div class="card muted">이 날짜의 읽기표가 없습니다.</div>';
   state.notice = r ? r.notice : '';
-  put('tab-word', '<!--' + d.date + '-->' + h);
+  if (d.reading !== undefined) put('tab-word', '<!--' + d.date + '-->' + h);   // 암송만 있는 주(맥체인 없음)는 말씀 화면을 그대로 둔다
 
   // 암송
   var a = state.amsong = d.amsong;
