@@ -386,7 +386,7 @@ function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function toast(t) { var el = $('toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(function () { el.classList.add('hide'); }, 2200); }
+function toast(t) { var el = $('toast'); el.onclick = null; el.textContent = t; el.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(function () { el.classList.add('hide'); }, 2200); }
 
 function koDate(ymd) {
   var p = ymd.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -1909,6 +1909,36 @@ history.replaceState(HOME, '');
 new MutationObserver(function () { clearTimeout(backTimer); backTimer = setTimeout(backSync, 30); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'open'] });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+// 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
+// 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
+// 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
+var APPV = 104;
+function updBusy() {
+  return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
+    || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
+    || (/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '') && !!document.activeElement.value);
+}
+function updCheck() {
+  if (updCheck.on || !window.fetch || !window.AbortController) return; updCheck.on = 1;
+  var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 3000), v = 0;
+  fetch('sw.js?t=' + Date.now(), { cache: 'no-store', signal: ac.signal }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (x) {
+    clearTimeout(t); v = +((/g61-v(\d+)/.exec(x) || [])[1] || 0);
+    if (v <= APPV) return;
+    var k = 'g61_upd'; try { if (sessionStorage.getItem(k) === String(v)) return; } catch (e) {}
+    if (updBusy()) return updNote(v);
+    try { sessionStorage.setItem(k, String(v)); } catch (e) {}
+    var a2 = new AbortController(); setTimeout(function () { a2.abort(); }, 5000);
+    return fetch(location.pathname, { cache: 'reload', signal: a2.signal }).catch(function () {}).then(function () { location.reload(); });
+  }).catch(function () {}).then(function () { clearTimeout(t); updCheck.on = 0; });
+}
+function updNote(v) {
+  var el = $('toast'); el.innerHTML = '새 버전이 있어요 · <u>새로 고침</u>'; el.classList.remove('hide'); clearTimeout(toast.h);
+  el.onclick = function () { el.onclick = null; el.classList.add('hide'); try { sessionStorage.setItem('g61_upd', String(v)); } catch (e) {} fetch(location.pathname, { cache: 'reload' }).catch(function () {}).then(function () { location.reload(); }); };
+  toast.h = setTimeout(function () { el.classList.add('hide'); el.onclick = null; }, 8000);
+}
+setTimeout(updCheck, 1500);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') updCheck(); });
 
 (function start() {
   var saved = load(PIN_KEY);
