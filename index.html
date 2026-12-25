@@ -126,7 +126,7 @@
   .accb .vs.pick { background:var(--soft); }
   #vmenu { position:fixed; z-index:70; left:12px; right:12px; bottom:calc(var(--tabh) + 10px); max-width:648px; margin:0 auto; display:flex; align-items:center; gap:8px; background:#2c2c2e; color:#fff; border-radius:26px; padding:8px 8px 8px 20px; font-size:17px; line-height:1.35; box-shadow:0 3px 14px rgba(0,0,0,.35); }
   #vmenu .vi { flex:1; min-width:0; } #vmenu .vi b { display:block; } #vmenu .vi small { font-size:14px; color:#cfd5e0; }
-  #vmenu button { font-size:18px; font-weight:700; min-height:48px; padding:6px 20px; border:0; border-radius:99px; background:#fff; color:var(--main); white-space:nowrap; } #vmenu .vx { background:#545458; color:#fff; padding:6px 16px; } .postBtns { display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:8px; margin-top:12px; } .postBtns .btn { margin:0; padding-left:4px; padding-right:4px; white-space:nowrap; } #postGo.sent { opacity:.45; } #postInfo { margin-top:10px; font-size:16px; } #postInfo:empty { display:none; } .postNew { margin-left:6px; border:1px solid var(--line); background:#fff; color:var(--main); border-radius:99px; padding:4px 12px; font-size:15px; font-weight:700; } #vmenu .vp { background:var(--bar); padding:6px 14px; } #vmenu .vp ~ .vk { padding:6px 14px; } @media (max-width:420px) { #vmenu:has(.vp) .vi small { display:none; } }
+  #vmenu button { font-size:18px; font-weight:700; min-height:48px; padding:6px 20px; border:0; border-radius:99px; background:#fff; color:var(--main); white-space:nowrap; } #vmenu .vx { background:#545458; color:#fff; padding:6px 16px; } .mineBox { margin-top:16px; border-top:1px solid var(--line); } .mineTop { display:flex; align-items:center; gap:8px; padding:14px 0 6px; font-size:18px; font-weight:700; cursor:pointer; } .mineTop .chev, .mineh .chev { margin-left:auto; flex:none; width:9px; height:9px; margin-right:4px; border:solid #a4a4aa; border-width:0 2.5px 2.5px 0; transform:rotate(-45deg); transition:transform .2s; } .mineBox.open > .mineTop .chev, .mine.open > .mineh .chev { transform:rotate(45deg); } .mine { border-top:1px solid var(--line); } .mineh { display:flex; align-items:center; gap:10px; padding:12px 0; cursor:pointer; min-width:0; } .mineh b { flex:none; font-size:16px; color:var(--main); } .minep { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sub,#6e6e73); font-size:16px; } .mineb { padding:0 0 12px; } .minet { white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; font-size:17px; line-height:1.6; background:var(--soft); border-radius:12px; padding:12px; } .mineb .btn { margin-top:10px; } .postBtns { display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:8px; margin-top:12px; } .postBtns .btn { margin:0; padding-left:4px; padding-right:4px; white-space:nowrap; } #postGo.sent { opacity:.45; } #postInfo { margin-top:10px; font-size:16px; } #postInfo:empty { display:none; } .postNew { margin-left:6px; border:1px solid var(--line); background:#fff; color:var(--main); border-radius:99px; padding:4px 12px; font-size:15px; font-weight:700; } #vmenu .vp { background:var(--bar); padding:6px 14px; } #vmenu .vp ~ .vk { padding:6px 14px; } @media (max-width:420px) { #vmenu:has(.vp) .vi small { display:none; } }
   .accb .vn { color:var(--verse); font-weight:700; font-size:calc(15px * var(--vz,1)); margin-right:6px; }
   .accb .ch { margin:12px 0 4px; color:var(--main); font-weight:700; } .accb .ch:first-child { margin-top:2px; }
   /* 묵상: 적는 칸은 글이 길어지면 함께 늘어난다. 쌓인 묵상은 제목을 누르면 펼쳐진다 */
@@ -1164,8 +1164,43 @@ function postCard() {
     + '<label class="f"><span>[ 말씀 ] 절을 길게 눌러 고른 뒤 「글에 넣기」를 누르세요</span><textarea id="postWord" rows="5" style="' + ta + '" placeholder="고른 말씀이 여기에 들어가요" oninput="postKeep()">' + esc(d.w) + '</textarea></label>'
     + '<label class="f"><span>[ 감사 ]</span><textarea id="postThanks" rows="4" style="' + ta + '" placeholder="받은 은혜와 감사를 적어 주세요" oninput="postKeep()">' + esc(d.g) + '</textarea></label>'
     + '<div class="postBtns"><button class="btn light" id="postSave" onclick="postSave()">임시저장</button><button class="btn" id="postGo" onclick="postSend()">전송</button><button class="btn light" id="postKakao" onclick="postKakao()">카톡 공유</button></div>'
-    + '<div id="postInfo" class="muted"></div></div>';
+    + '<div id="postInfo" class="muted"></div>'
+    + '<div class="mineBox"><div class="mineTop" onclick="mineToggle()"><span>📝 내가 올린 글</span><span id="mineN" class="muted"></span><span class="chev"></span></div><div id="mineList" class="hide"></div></div></div>';
 }
+// 내가 올린 글 (사용자 요청 2026-12-25): 「말씀방기록」에 올라간 내 글을 시트에서 받은 「말씀과 감사」 자료(폰에 저장된 달들)에서 골라 새 글부터.
+// 하나씩 펼치면 원문 그대로와 「복사」. 따로 더 받지 않는다. 전송하면 그 달 자료를 다시 받아 바로 보인다
+var mineOpen = false, mineCur = -1, mineItems = [];
+function mineList() {
+  if (room.demo) return [];
+  var me = (who() || {}).name || '박광희', out = [];
+  Object.keys(room.by || {}).sort().reverse().forEach(function (m) {
+    (room.by[m] || []).filter(function (x) { return x.by === me; }).reverse().forEach(function (x) { out.push(x); });
+  });
+  return out;
+}
+function mineDraw() {
+  if (!$('mineList')) return;
+  mineItems = mineList();
+  $('mineN').textContent = mineItems.length ? mineItems.length + '개' : '';
+  document.querySelector('.mineBox').classList.toggle('open', mineOpen);
+  $('mineList').classList.toggle('hide', !mineOpen);
+  if (!mineOpen) return;
+  if (mineCur >= mineItems.length) mineCur = -1;
+  $('mineList').innerHTML = mineItems.length ? mineItems.map(function (x, i) {
+    var one = x.text.split('\n').filter(function (l) { return l.trim() && !/^\[ (말씀|감사) \]$/.test(l.trim()); })[0] || '';
+    return '<div class="mine' + (i === mineCur ? ' open' : '') + '"><div class="mineh" onclick="mineTap(' + i + ')"><b>' + esc(koDate(x.d)) + ' ' + esc(roomTime(x.t)) + '</b><span class="minep">' + esc(one) + '</span><span class="chev"></span></div>'
+      + (i === mineCur ? '<div class="mineb"><div class="minet">' + esc(x.text) + '</div><button class="btn light" onclick="mineCopy(' + i + ')">복사 · 카톡 공유</button></div>' : '') + '</div>';
+  }).join('') : '<p class="muted" style="margin:10px 0 0">아직 올린 글이 없어요. 전송한 글이 여기에 보여요.</p>';
+}
+/** 복사한 뒤 바로 카톡 공유 창을 연다(사용자 요청). 공유가 없는 PC는 복사만. 시트에는 쓰지 않는다 */
+function mineCopy(i) {
+  var t = (mineItems[i] || {}).text; if (!t) return;
+  copyText(t);
+  if (navigator.share) navigator.share({ text: t }).catch(function () {});
+}
+function mineToggle() { mineOpen = !mineOpen; mineDraw(); }
+function mineTap(i) { mineCur = mineCur === i ? -1 : i; mineDraw(); }
+
 function postAdd(t) {
   var w = $('postWord') ? $('postWord').value : postDraft().w, nw = w.replace(/\s+$/, '') + (w.trim() ? '\n\n' : '') + t;
   if ($('postWord')) $('postWord').value = nw;
@@ -1363,7 +1398,8 @@ function renderWord(d) {
   } else h = '<div class="card muted">이 날짜의 읽기표가 없습니다.</div>';
   state.notice = r ? r.notice : '';
   if (d.reading !== undefined && postCan()) h += postCard();
-  if (d.reading !== undefined) put('tab-word', '<!--' + d.date + '-->' + h);   // 암송만 있는 주(맥체인 없음)는 말씀 화면을 그대로 둔다
+  if (d.reading !== undefined) put('tab-word', '<!--' + d.date + '-->' + h);
+  if ($('postCard')) { postState(); mineDraw(); }   // 암송만 있는 주(맥체인 없음)는 말씀 화면을 그대로 둔다
 
   // 암송
   var a = state.amsong = d.amsong;
@@ -1736,7 +1772,7 @@ function roomLoad(m) {
       if (r !== room) return;   // 그사이 로그아웃했으면 버린다
       r.busy[m] = false;
       var mine = m === r.m, wait = mine && !r.by[roomMonth()];
-      if (res && res.ok) { r.months = res.months; if (!res.same) { r.by[res.month] = res.list; Object.assign(r.colors, res.colors); } if (res.h) r.h[res.month] = res.h; if (!m) r.def = res.month; roomStore(r); }
+      if (res && res.ok) { r.months = res.months; if (!res.same) { r.by[res.month] = res.list; Object.assign(r.colors, res.colors); } if (res.h) r.h[res.month] = res.h; if (!m) r.def = res.month; roomStore(r);  mineDraw(); }
       else if (wait) r.fail = true;
       if (state.tab !== 'room') return;
       if (wait) swap(roomDraw); else roomDraw();
@@ -2478,7 +2514,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 118;
+var APPV = 119;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
