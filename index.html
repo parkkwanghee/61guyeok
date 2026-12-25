@@ -426,7 +426,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); museForget(); roomForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.pin = null; state.demo = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); museForget(); roomForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.full = false; state.pin = null; state.demo = null; showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 구원생일의 이름·소속·구원일만 저장한다(사용자 승인). 로그아웃하면 지운다
@@ -440,7 +440,30 @@ function quickMerge(list) {
   var a = Object.keys(m).sort().map(function (k) { return m[k]; });
   while (a.length) { try { localStorage.setItem(QUICK_KEY, JSON.stringify(a)); return; } catch (e) { a = a.slice(Math.ceil(a.length / 4)); } }   // 자리가 모자라면 오래된 날부터
 }
-function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'muse' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0)); }
+// v106 (사용자 요청, 12월 25일): 「구역회비」만 빼고 서버에서 받은 자료를 모두 폰에 두고, 앱을 열면 그것으로 바로 그린 뒤 뒤에서 새로 받아 바꾼다.
+// 로그아웃하거나 비밀번호가 틀리면(바뀌면) 지운다. 다른 비밀번호로 들어오면 앞사람 것은 쓰지 않는다
+var FULL_KEY = 'g61_full';
+function fullSave(res) {
+  var o = {}; Object.keys(res).forEach(function (k) { if (k !== 'dues' && k !== 'days' && k !== 'key') o[k] = res[k]; });
+  o.owner = state.pin;
+  try { localStorage.setItem(FULL_KEY, JSON.stringify(o)); } catch (e) { store(FULL_KEY, null); }
+}
+function fullLoad() {
+  var o = null; try { o = JSON.parse(load(FULL_KEY)); } catch (e) {}
+  if (!o || o.owner !== state.pin) { store(FULL_KEY, null); return null; }
+  return o;
+}
+/** 앱을 열 때 폰에 둔 자료로 모든 화면을 먼저 그린다. 회비는 서버에서 받을 때까지 「불러오는 중」 */
+function fullShow() {
+  var o = fullLoad(); if (!o) return;
+  var t = kstToday(), q = quickGet(t);
+  o.today = t;
+  if (o.date !== t) { o.date = t; o.reading = q ? q.reading : null; o.amsong = q ? q.amsong : null; o.messages = []; }
+  o.dues = null;
+  state.data = o; state.date = t; state.today = t; if (o.bdays) state.bdays = o.bdays;
+  try { render(); state.full = true; } catch (e) {}
+}
+function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'muse' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && QUICK_TABS.indexOf(state.tab) >= 0) || (state.full && state.tab !== 'dues')); }
 
 function fetchDay(ymd) {
   var seq = ++state.seq, want = state.want = ymd || kstToday();
@@ -448,9 +471,10 @@ function fetchDay(ymd) {
   state.pending = true; state.quick = !!q;
   $('loading').textContent = '불러오는 중…';
   if (q) {
+    var same = state.full && state.date === want;
     state.date = want; if (!state.today || !ymd) state.today = kstToday();
-    // 날짜에 딸린 다른 화면은 앞 날짜 것이 남지 않게 비운다
-    ['money', 'dues'].forEach(function (t) { $('tab-' + t).innerHTML = ''; });
+    // 날짜에 딸린 다른 화면은 앞 날짜 것이 남지 않게 비운다 (폰에 둔 자료로 막 그린 같은 날은 그대로)
+    if (!same) ['money', 'dues'].forEach(function (t) { $('tab-' + t).innerHTML = ''; });
     renderWord(q);
   } else if (state.date && want !== state.date) {
     // 저장해 둔 것이 없는 날·주·달: 막대는 바로 바꾸고, 앞의 것은 비운 채 「불러오는 중…」만 보인다
@@ -465,7 +489,7 @@ function fetchDay(ymd) {
     if (seq !== state.seq) return;   // 그사이 다른 날짜를 눌렀으면 늦게 온 답은 버린다
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); bdayForget(); museForget(); roomForget(); bulClear(); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); state.full = false; bdayForget(); museForget(); roomForget(); bulClear(); audClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
       if (e === 'locked_long') return showPin('여러 번 틀려서 몇 시간 동안 새로 로그인할 수 없습니다. 나중에 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
@@ -477,6 +501,7 @@ function fetchDay(ymd) {
     var wait = !$('app').classList.contains('hide') && !$('loading').classList.contains('hide');
     viewSet();
     $('pinbox').classList.add('hide'); $('app').classList.remove('hide');
+    fullSave(res);
     quickMerge((res.days || []).concat(res.reading || res.amsong ? [{ date: res.date, reading: res.reading, amsong: res.amsong }] : []));
     store(BDAY_KEY, null); if (res.bdays) store(BDAY_KEY, JSON.stringify(res.bdays));   // 자리가 모자라 못 넣으면 옛 명단도 남기지 않는다
     function apply() {
@@ -525,7 +550,7 @@ function careSave(data, btn, done) {
       toast(res && res.error === 'bad_name' ? '구역원을 골라 주세요' : res && res.error === 'empty' ? '내용을 적어 주세요' : '저장하지 못했어요. 다시 눌러 주세요');
       return;
     }
-    state.data.care = res.care;
+    state.data.care = res.care; if (state.data.owner === undefined) fullSave(state.data);
     toast(res.ledger && res.ledger.indexOf('행') > 0 ? '저장했어요 (회계에도 넣었어요)' : '저장했어요');
     renderCare();
     if (done) done(res);
@@ -1339,7 +1364,8 @@ function render() {
 
   // 구역회비
   var u = demo ? demo.dues : d.dues;
-  if (u.noYear) h = noYearCard(u, '구역회비', d.date);
+  if (!u) h = '<div class="card muted">구역회비를 불러오는 중…</div>';   // 회비는 폰에 두지 않는다 (사용자 요청)
+  else if (u.noYear) h = noYearCard(u, '구역회비', d.date);
   else {
   h = '<div class="card"><h2>' + u.month + '월 구역회비' + fake + '</h2>'
     + '<div class="row"><span class="lbl">이번 달 납부</span><b>' + u.paid + ' / ' + u.count + '명</b></div>'
@@ -1838,11 +1864,11 @@ function audSync(d, cb) {
       });
   });
 }
-/** 앱을 연 뒤(첫 화면이 뜬 다음) 이번주·다음주·지난주 음원을 하나씩 뒤에서 받아 둔다 */
+/** 앱을 열면 이번주·다음주·지난주·지지난주 음원을 뒤에서 함께 받아 둔다 (한 주 약 13만 바이트) */
 function audPrefetch() {
   if (audPrefetch.done || !state.pin) return; audPrefetch.done = 1;
-  var t = kstToday(), ds = [t, addDays(t, 7), addDays(t, -7)];
-  (function next() { var d = ds.shift(); if (d && state.pin) audSync(d, function () { setTimeout(next, 300); }); })();
+  var t = kstToday(), ds = [t, addDays(t, 7), addDays(t, -7), addDays(t, -14)];   // 이번주 먼저, 다음주, 지난주, 지지난주 (사용자 요청)
+  ds.forEach(function (d, i) { setTimeout(function () { if (state.pin) audSync(d); }, i * 150); });   // 함께 받아 여는 화면 안에 끝나게
 }
 // 「이번 주 암송」을 열 때 바뀌었는지 확인한다. 듣고 있던 옛 소리는 새 소리로 바꾼다
 function audCheck() {
@@ -1964,7 +1990,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 105;
+var APPV = 106;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
@@ -1993,7 +2019,7 @@ document.addEventListener('visibilitychange', function () { if (document.visibil
 
 (function start() {
   var saved = load(PIN_KEY);
-  if (saved) { state.pin = saved; $('app').classList.remove('hide'); fetchDay(null); }
+  if (saved) { state.pin = saved; $('app').classList.remove('hide'); fullShow(); fetchDay(null); setTimeout(audPrefetch, 300); setTimeout(roomPrefetch, 400); setTimeout(musePrefetch, 500); }
   else showPin('');
 })();
 </script>
