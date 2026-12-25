@@ -646,7 +646,7 @@ function viewSet() { var w = who(); document.documentElement.classList.toggle('t
 // 새 모습을 켠 폰(짧은 쪽 600 미만)에서만 html.phone 을 붙인다. 켜지 않은 폰, 태블릿 비밀번호, PC는 예전 모습(V120-60) 그대로다.
 // 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V02-01N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V03-01N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); return !w || w.role !== '부구역장' || w.view === 'tablet' || !uiSmall() ? '' : '<button class="btn" style="margin:12px 0 4px" onclick="event.stopPropagation();uiGo()">' + (phone() ? '예전 모습으로 보기' : '새 모습으로 보기') + '</button>'; }
 function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? null : 'new'); location.reload(); }
@@ -720,6 +720,9 @@ function todayDraw() {
   if (ps.length) row(esc(ps[0]) + (ps.length > 1 ? ' 외 ' + (ps.length - 1) + '장' : ''), '오늘 읽을 말씀', '읽기', "menuGo('word')");
   if (a && a.ref) row(esc(a.ref), '이번 주 암송', a.hasAudio ? '듣기' : '보기', a.hasAudio ? 'todayPlay()' : "menuGo('amsong')");
   (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7) && p.d === +t.slice(8, 10); }).forEach(function (p) { row(esc(p.name) + ' 님', '오늘 구원생일 · ' + (t.slice(0, 4) - p.y) + '주년', '축하', "menuGo('bday')"); });
+  // 이번 달 구원생일: 날짜 순서로 세 명까지, 더 있으면 「외 N명」. 없는 달에는 칸을 만들지 않는다 (사용자 요청)
+  var bm = (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7); }).sort(function (x, y) { return x.d - y.d; });
+  if (bm.length) row(bm.slice(0, 3).map(function (p) { return '<span style="white-space:nowrap">' + esc(p.name) + ' ' + p.d + '일</span>'; }).join(', ') + (bm.length > 3 ? ' 외 ' + (bm.length - 3) + '명' : ''), +t.slice(5, 7) + '월 구원생일 · ' + bm.length + '명', '보기', "menuGo('bday')");
   if (!news) { try { news = JSON.parse(localStorage.getItem(NEWS_KEY)); } catch (e) {} }
   var sun = addDays(t, (7 - wd) % 7), meal = news && (news.items || []).filter(function (x) { return x.k === '봉사 당번' && /식사/.test(x.t || '') && x.d === sun && x.x; }).sort(function (x, y) { return x.i < y.i ? 1 : -1; })[0];
   if (!meal && d) setTimeout(todayNews, 2500);
@@ -2719,7 +2722,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 122;
+var APPV = 123;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
