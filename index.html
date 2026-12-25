@@ -1068,7 +1068,7 @@ function pickToggle(el) {
     m = document.createElement('div'); m.id = 'vmenu';
     m.innerHTML = '<div class="vi"><b></b><small>다른 절도 누르면 함께 골라져요</small></div>' + (postCan() ? '<button class="vc vp">글에 넣기</button>' : '') + '<button class="vc vk">복사</button><button class="vx" aria-label="닫기">✕</button>';
     m.querySelector('.vk').onclick = function () { var p = picked(); if (p.length) copyText(pickText(p)); pickClose(); };
-    if (m.querySelector('.vp')) m.querySelector('.vp').onclick = function () { var p = picked(); if (p.length) postAdd(pickText(p)); pickClose(); };
+    if (m.querySelector('.vp')) m.querySelector('.vp').onclick = function () { var p = picked(); if (p.length) postAdd(postLines(p)); pickClose(); };
     m.querySelector('.vx').onclick = pickClose;
     document.body.appendChild(m);
   }
@@ -1152,6 +1152,10 @@ function postCard() {
     + '<label class="f"><span>[ 감사 ]</span><textarea id="postThanks" rows="4" style="' + ta + '" placeholder="받은 은혜와 감사를 적어 주세요" oninput="postKeep()">' + esc(d.g) + '</textarea></label>'
     + '<button class="btn" id="postGo" onclick="postSend()">기록하고 카톡으로 보내기</button>'
     + '<div id="postDone"></div></div>';
+}
+/** 「글에 넣기」 모양 (사용자가 정함): 절마다 한 줄 「마태복음 16장 31절 : 말씀」. 「복사」 모양은 그대로 둔다 */
+function postLines(els) {
+  return els.map(function (el) { var m = /^(.+) (\d+):(\d+)$/.exec(el.getAttribute('data-v')); return m[1] + ' ' + m[2] + '장 ' + m[3] + '절 : ' + el.querySelector('.vt').textContent; }).join('\n');
 }
 function postAdd(t) {
   var w = $('postWord') ? $('postWord').value : postDraft().w, nw = w.replace(/\s+$/, '') + (w.trim() ? '\n\n' : '') + t;
@@ -2451,7 +2455,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 116;
+var APPV = 117;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
