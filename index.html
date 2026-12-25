@@ -126,7 +126,7 @@
   .accb .vs.pick { background:var(--soft); }
   #vmenu { position:fixed; z-index:70; left:12px; right:12px; bottom:calc(var(--tabh) + 10px); max-width:648px; margin:0 auto; display:flex; align-items:center; gap:8px; background:#2c2c2e; color:#fff; border-radius:26px; padding:8px 8px 8px 20px; font-size:17px; line-height:1.35; box-shadow:0 3px 14px rgba(0,0,0,.35); }
   #vmenu .vi { flex:1; min-width:0; } #vmenu .vi b { display:block; } #vmenu .vi small { font-size:14px; color:#cfd5e0; }
-  #vmenu button { font-size:18px; font-weight:700; min-height:48px; padding:6px 20px; border:0; border-radius:99px; background:#fff; color:var(--main); white-space:nowrap; } #vmenu .vx { background:#545458; color:#fff; padding:6px 16px; } #vmenu .vp { background:var(--bar); padding:6px 14px; } #vmenu .vp ~ .vk { padding:6px 14px; } @media (max-width:420px) { #vmenu:has(.vp) .vi small { display:none; } }
+  #vmenu button { font-size:18px; font-weight:700; min-height:48px; padding:6px 20px; border:0; border-radius:99px; background:#fff; color:var(--main); white-space:nowrap; } #vmenu .vx { background:#545458; color:#fff; padding:6px 16px; } .postBtns { display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:8px; margin-top:12px; } .postBtns .btn { margin:0; padding-left:4px; padding-right:4px; white-space:nowrap; } #postGo.sent { opacity:.45; } #postInfo { margin-top:10px; font-size:16px; } #postInfo:empty { display:none; } .postNew { margin-left:6px; border:1px solid var(--line); background:#fff; color:var(--main); border-radius:99px; padding:4px 12px; font-size:15px; font-weight:700; } #vmenu .vp { background:var(--bar); padding:6px 14px; } #vmenu .vp ~ .vk { padding:6px 14px; } @media (max-width:420px) { #vmenu:has(.vp) .vi small { display:none; } }
   .accb .vn { color:var(--verse); font-weight:700; font-size:calc(15px * var(--vz,1)); margin-right:6px; }
   .accb .ch { margin:12px 0 4px; color:var(--main); font-weight:700; } .accb .ch:first-child { margin-top:2px; }
   /* 묵상: 적는 칸은 글이 길어지면 함께 늘어난다. 쌓인 묵상은 제목을 누르면 펼쳐진다 */
@@ -1134,62 +1134,85 @@ function pickToggle(el) {
 // 카톡 알림은 폰 주인이 보낸 글을 받지 못해 부구역장 글이 「말씀방기록」에 빠진다. 그래서 「오늘 말씀」에서 글을 쓰고,
 // 「기록하고 카톡으로 보내기」를 누르면 시트에 먼저 적은 뒤 카톡 공유 창을 연다(PC는 복사). 부구역장(폰·태블릿)에게만 보인다. 서버도 부구역장만 받는다.
 // 절을 길게 눌러 고른 뒤 「글에 넣기」를 누르면 복사와 같은 모양으로 글에 더해진다. 쓰던 글은 보낼 때까지 이 폰에 남는다(장·날짜·화면을 옮겨도)
-var POST_KEY = 'g61_post_draft', postBusy = false, postSent = '';
+var POST_KEY = 'g61_post_draft', postBusy = false;
 function postCan() { var w = who(); return !!w && w.role === '부구역장'; }
-function postDraft() { var d = null; try { d = JSON.parse(load(POST_KEY)); } catch (e) {} d = d || {}; return { w: d.w || '', g: d.g || '', cid: d.cid || '' }; }
-/** 쓰던 글을 폰에 남긴다. 글이 바뀌면 보낼 번호를 새로 만든다 */
+/** 「글에 넣기」 모양 (사용자가 정함): 절마다 한 줄 「마태복음 16장 31절 : 말씀」. 「복사」 모양은 그대로 둔다 */
+function postLines(els) {
+  return els.map(function (el) { var m = /^(.+) (\d+):(\d+)$/.exec(el.getAttribute('data-v')); return m[1] + ' ' + m[2] + '장 ' + m[3] + '절 : ' + el.querySelector('.vt').textContent; }).join('\n');
+}
+function postDraft() { var d = null; try { d = JSON.parse(load(POST_KEY)); } catch (e) {} d = d || {}; return { w: d.w || '', g: d.g || '', cid: d.cid || '', sent: d.sent || '', at: d.at || '' }; }
+function postHm() { var n = new Date(); return ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2); }
+/** 쓰던 글을 폰에 남긴다(쓰는 동안 저절로). 글이 바뀌면 보낼 번호를 새로 만들고 「전송함」 표시를 지운다 */
 function postKeep() {
   var d = postDraft(), w = $('postWord') ? $('postWord').value : d.w, g = $('postThanks') ? $('postThanks').value : d.g;
-  if (d.w !== w || d.g !== g) d.cid = '';
+  if (d.w !== w || d.g !== g) { d.cid = ''; d.sent = ''; }
   d.w = w; d.g = g; store(POST_KEY, w.trim() || g.trim() ? JSON.stringify(d) : null);
+  postState();
 }
 /** 시트에 적고 카톡으로 보낼 글 (사용자가 정한 모양) */
 function postText(d) { return '[ 말씀 ]\n' + d.w.trim() + '\n\n[ 감사 ]\n' + d.g.trim(); }
+/** 칸 아래 한 줄: 임시저장·전송 시각 */
+function postState() {
+  var d = postDraft(), el = $('postInfo'); if (!el) return;
+  if ($('postGo')) $('postGo').classList.toggle('sent', !!d.sent);   // 전송한 글이면 「전송」을 흐리게
+  el.innerHTML = d.sent ? '✅ ' + esc(d.sent) + ' 전송했어요. 「카톡 공유」로 방에 올려 주세요.' + ' <button class="postNew" onclick="postNew()">새 글 쓰기</button>'
+    : d.at ? '💾 ' + esc(d.at) + ' 임시저장했어요' : '';
+}
 function postCard() {
   var d = postDraft(), ta = 'width:100%;margin-top:6px;font-size:18px;padding:10px;border:1px solid #c9c9cf;border-radius:12px;font-family:inherit;color:var(--ink)';
   return '<div class="card" id="postCard"><h2>✍️ 말씀과 감사 쓰기</h2>'
     + '<label class="f"><span>[ 말씀 ] 절을 길게 눌러 고른 뒤 「글에 넣기」를 누르세요</span><textarea id="postWord" rows="5" style="' + ta + '" placeholder="고른 말씀이 여기에 들어가요" oninput="postKeep()">' + esc(d.w) + '</textarea></label>'
     + '<label class="f"><span>[ 감사 ]</span><textarea id="postThanks" rows="4" style="' + ta + '" placeholder="받은 은혜와 감사를 적어 주세요" oninput="postKeep()">' + esc(d.g) + '</textarea></label>'
-    + '<button class="btn" id="postGo" onclick="postSend()">기록하고 카톡으로 보내기</button>'
-    + '<div id="postDone"></div></div>';
-}
-/** 「글에 넣기」 모양 (사용자가 정함): 절마다 한 줄 「마태복음 16장 31절 : 말씀」. 「복사」 모양은 그대로 둔다 */
-function postLines(els) {
-  return els.map(function (el) { var m = /^(.+) (\d+):(\d+)$/.exec(el.getAttribute('data-v')); return m[1] + ' ' + m[2] + '장 ' + m[3] + '절 : ' + el.querySelector('.vt').textContent; }).join('\n');
+    + '<div class="postBtns"><button class="btn light" id="postSave" onclick="postSave()">임시저장</button><button class="btn" id="postGo" onclick="postSend()">전송</button><button class="btn light" id="postKakao" onclick="postKakao()">카톡 공유</button></div>'
+    + '<div id="postInfo" class="muted"></div></div>';
 }
 function postAdd(t) {
   var w = $('postWord') ? $('postWord').value : postDraft().w, nw = w.replace(/\s+$/, '') + (w.trim() ? '\n\n' : '') + t;
   if ($('postWord')) $('postWord').value = nw;
-  var d = postDraft(); d.w = nw; d.cid = ''; store(POST_KEY, JSON.stringify(d));
+  var d = postDraft(); d.w = nw; d.cid = ''; d.sent = ''; store(POST_KEY, JSON.stringify(d)); postState();
   toast('글에 넣었어요. 아래 「말씀과 감사 쓰기」에 있어요.');
+}
+function postSave() {
+  postKeep(); var d = postDraft();
+  if (!d.w.trim() && !d.g.trim()) return toast('저장할 글이 없어요');
+  d.at = postHm(); store(POST_KEY, JSON.stringify(d)); postState();
+  toast('임시저장했어요 (' + d.at + ')');
 }
 function postShare(t) {
   if (navigator.share) return navigator.share({ text: t }).then(function () { return true; }, function (e) { return e && e.name === 'AbortError' ? 'cancel' : false; });
-  copyText(t); setTimeout(function () { toast('기록하고 복사했어요. 카톡 방에 붙여 넣어 주세요'); }, 50); return Promise.resolve('copied');
+  copyText(t); setTimeout(function () { toast('복사했어요. 카톡 방에 붙여 넣어 주세요'); }, 50); return Promise.resolve('copied');
 }
-function postReset() { postBusy = false; var b = $('postGo'); if (b) { b.disabled = false; b.textContent = '기록하고 카톡으로 보내기'; } }
+/** 카톡 공유: 시트에는 다시 적지 않는다. 아직 전송하지 않은 글이면 한 번 묻는다 */
+function postKakao() {
+  postKeep(); var d = postDraft();
+  if (!d.w.trim() && !d.g.trim()) return toast('공유할 글이 없어요');
+  if (!d.sent && !confirm('아직 시트에 전송하지 않은 글이에요.\n시트에는 적지 않고 카톡 공유만 할까요?')) return;
+  postShare(postText(d)).then(function (k) { if (k === false) toast('공유 창을 열지 못했어요. 한 번 더 눌러 주세요'); });
+}
+function postNew() {
+  var d = postDraft();
+  if ((d.w.trim() || d.g.trim()) && !d.sent && !confirm('쓰던 글을 지우고 새로 쓸까요?')) return;
+  store(POST_KEY, null); if ($('postWord')) $('postWord').value = $('postThanks').value = ''; postState();
+}
+function postReset() { postBusy = false; var b = $('postGo'); if (b) { b.disabled = false; b.textContent = '전송'; } }
+/** 전송: 확인한 뒤 「말씀방기록」에 한 번만 적는다. 글은 남겨 두고 「카톡 공유」로 올린다 */
 function postSend() {
   if (postBusy) return;
   postKeep(); var d = postDraft();
   if (!d.w.trim() && !d.g.trim()) return toast('말씀이나 감사를 먼저 써 주세요');
   if (!d.g.trim()) return toast('[ 감사 ]를 써 주세요');
-  var t = postText(d);
-  if (!confirm('이 글을 「말씀방기록」 시트에 기록하고 카톡으로 보낼까요?\n\n시트에 적힌 뒤 카톡 공유 창이 열리면 「61구역 말씀과 감사」 방을 골라 주세요.')) return;
+  if (d.sent) return toast('이미 전송한 글이에요. 「카톡 공유」를 눌러 주세요');
+  if (!confirm('이 글을 「말씀방기록」 시트에 전송할까요?')) return;
   if (!d.cid) d.cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);   // 답을 못 받아 다시 눌러도 한 번만 적히게 같은 번호를 쓴다
   store(POST_KEY, JSON.stringify(d));
-  postBusy = true; $('postGo').disabled = true; $('postGo').textContent = '기록하는 중…';
-  var guard = setTimeout(postReset, 30000);
-  call('webPost', [state.pin, { text: t, cid: d.cid }], function (r) {
+  postBusy = true; $('postGo').disabled = true; $('postGo').textContent = '전송 중…';
+  var guard = setTimeout(postReset, 30000), t = postText(d), cid = d.cid;
+  call('webPost', [state.pin, { text: t, cid: cid }], function (r) {
     clearTimeout(guard); postReset();
-    if (!r || !r.ok) return toast(r && r.error === 'not_allowed' ? '이 비밀번호로는 기록할 수 없어요' : r && r.error === 'bad_pin' ? '비밀번호가 맞지 않습니다' : '기록하지 못했어요. 잠시 뒤 다시 눌러 주세요');
-    store(POST_KEY, null); postSent = t; if ($('postWord')) $('postWord').value = $('postThanks').value = '';
+    if (!r || !r.ok) return toast(r && r.error === 'not_allowed' ? '이 비밀번호로는 기록할 수 없어요' : r && r.error === 'bad_pin' ? '비밀번호가 맞지 않습니다' : '전송하지 못했어요. 잠시 뒤 다시 눌러 주세요');
+    var n = postDraft(); if (n.cid === cid) { n.sent = postHm(); store(POST_KEY, JSON.stringify(n)); }
+    postState(); toast('전송했어요. 「카톡 공유」로 방에 올려 주세요');
     roomPrefetch.done = 0; roomPrefetch();   // 「말씀과 감사」 화면에 새 글이 보이게
-    postShare(t).then(function (k) {
-      if (k === true) { toast('기록했어요'); return; }
-      if (k === 'copied') return;
-      // 기다리는 사이 누른 효과가 끝나 공유 창이 안 열렸으면 단추를 한 번 더 누르게 한다
-      if ($('postDone')) $('postDone').innerHTML = '<div class="muted" style="margin-top:10px">시트에 기록했어요. 아래 단추를 누르면 카톡으로 보내요.</div><button class="btn light" onclick="postShare(postSent).then(function(k){if(k===true||k===\'copied\')$(\'postDone\').innerHTML=\'\'})">카톡으로 보내기</button>';
-    });
   });
 }
 
@@ -2455,7 +2478,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 117;
+var APPV = 118;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
