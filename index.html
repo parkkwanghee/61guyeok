@@ -1850,7 +1850,7 @@ function newsAsk(q, items, today) {
 function newsScope(q, items) {
   var m, n = -1, label = '', q2 = q;
   function cut(re, k, l) { if (n >= 0) return; m = re.exec(q2); if (m) { q2 = q2.replace(m[0], ' '); n = k(m); label = l(m); } }
-  cut(/지지난\s*주(?!일)/, function () { return 2; }, function () { return '지지난주'; });
+  cut(/지\s*지난\s*주(?!일)/, function () { return 2; }, function () { return '지지난주'; });
   cut(/(\d{1,2})\s*주\s*전/, function (x) { return +x[1]; }, function (x) { return +x[1] + '주 전'; });
   cut(/(지난|저번)\s*주(?!일)/, function () { return 1; }, function () { return '지난주'; });
   cut(/(이번|금)\s*주(?!일)/, function () { return 0; }, function () { return '이번주'; });
