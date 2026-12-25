@@ -500,7 +500,8 @@ function fetchDay(ymd) {
     state.date = want; if (!state.today || !ymd) state.today = kstToday();
     // 날짜에 딸린 다른 화면은 앞 날짜 것이 남지 않게 비운다 (폰에 둔 자료로 막 그린 같은 날은 그대로)
     if (!same) ['money', 'dues'].forEach(function (t) { $('tab-' + t).innerHTML = ''; });
-    renderWord(q);
+    // 다른 날을 보다 오늘로 돌아오면 회계 등도 폰에 둔 자료로 다시 그린다(인터넷이 끊겨도 비지 않게). 회비는 받아 오면 채운다
+    if (!same && want === kstToday() && fullLoad()) fullShow(); else renderWord(q);
   } else if (state.date && want !== state.date) {
     // 저장해 둔 것이 없는 날·주·달: 막대는 바로 바꾸고, 앞의 것은 비운 채 「불러오는 중…」만 보인다
     state.date = want; $('dateText').textContent = koDate(want) + (want === state.today ? ' · 오늘' : '');
@@ -1397,6 +1398,7 @@ function redlStart(onlyBad) {
   var todo = redl.items.filter(function (x) { return !onlyBad || x.st === 'bad'; });
   todo.forEach(function (x) { x.st = 'wait'; x.got = 0; });
   var ck = $('rdBible'); if (ck) ck.parentNode.remove();
+  $('rdBtns').innerHTML = '<button class="btn light" onclick="redlClose()">닫기</button>';   // 받는 동안 「시작」은 숨긴다. 닫으면 멈출지 묻는다
   redlDraw();
   // 기본 묶음을 먼저(소식지가 그 목록을 쓴다), 나머지는 셋씩 함께
   var q = todo.slice(), live = 0, seq = redl.seq;
@@ -2222,7 +2224,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 110;
+var APPV = 111;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
