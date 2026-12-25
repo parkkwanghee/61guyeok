@@ -126,7 +126,7 @@
   .accb .vs.pick { background:var(--soft); }
   #vmenu { position:fixed; z-index:70; left:12px; right:12px; bottom:calc(var(--tabh) + 10px); max-width:648px; margin:0 auto; display:flex; align-items:center; gap:8px; background:#2c2c2e; color:#fff; border-radius:26px; padding:8px 8px 8px 20px; font-size:17px; line-height:1.35; box-shadow:0 3px 14px rgba(0,0,0,.35); }
   #vmenu .vi { flex:1; min-width:0; } #vmenu .vi b { display:block; } #vmenu .vi small { font-size:14px; color:#cfd5e0; }
-  #vmenu button { font-size:18px; font-weight:700; min-height:48px; padding:6px 20px; border:0; border-radius:99px; background:#fff; color:var(--main); white-space:nowrap; } #vmenu .vx { background:#545458; color:#fff; padding:6px 16px; }
+  #vmenu button { font-size:18px; font-weight:700; min-height:48px; padding:6px 20px; border:0; border-radius:99px; background:#fff; color:var(--main); white-space:nowrap; } #vmenu .vx { background:#545458; color:#fff; padding:6px 16px; } #vmenu .vp { background:var(--bar); padding:6px 14px; } #vmenu .vp ~ .vk { padding:6px 14px; } @media (max-width:420px) { #vmenu:has(.vp) .vi small { display:none; } }
   .accb .vn { color:var(--verse); font-weight:700; font-size:calc(15px * var(--vz,1)); margin-right:6px; }
   .accb .ch { margin:12px 0 4px; color:var(--main); font-weight:700; } .accb .ch:first-child { margin-top:2px; }
   /* 묵상: 적는 칸은 글이 길어지면 함께 늘어난다. 쌓인 묵상은 제목을 누르면 펼쳐진다 */
@@ -250,6 +250,7 @@
     .tablet #tab-find { grid-template-rows:auto 1fr; } .tablet #newsOut { grid-column:2; grid-row:1 / 3; } .tablet #newsOut > .card:first-child { margin-top:calc(56 * var(--u)); } .tablet #tab-find > #newsInfo { margin-top:0; }
     /* 묵상: 왼쪽에 적는 칸, 오른쪽에 쌓인 묵상 */
     .tablet #uList > .card:first-child { margin-top:calc(56 * var(--u)); }
+    .tablet #tab-word > .card { grid-column:1 / -1; width:100%; } .tablet #tab-word > #postCard { margin-top:calc(64 * var(--u)); } /* 말씀과 감사 쓰기는 본문 아래에 넓게 (본문 칸을 좁히지 않게) */
     /* 오늘 말씀: 장을 펼치면 왼쪽에 읽을 분량, 오른쪽에 본문. 본문만 따로 움직인다 */
     .tablet #tab-word > .card:has(> .acc.open) { max-width:none; padding-right:0; margin-bottom:0; height:calc(100dvh - var(--tabh) - calc(156 * var(--u))); min-height:calc(260 * var(--u)); }
     .tablet main:has(#tab-word:not(.hide) .acc.open) .bars, .tablet main:has(#tab-word:not(.hide) .acc.open) + footer { display:none; } /* 읽는 동안에는 날짜 막대를 접어 본문 자리를 넓힌다 */
@@ -1065,8 +1066,9 @@ function pickToggle(el) {
   var els = picked(), m = $('vmenu'); if (!els.length) return pickClose();
   if (!m) {
     m = document.createElement('div'); m.id = 'vmenu';
-    m.innerHTML = '<div class="vi"><b></b><small>다른 절도 누르면 함께 골라져요</small></div><button class="vc">복사</button><button class="vx" aria-label="닫기">✕</button>';
-    m.querySelector('.vc').onclick = function () { var p = picked(); if (p.length) copyText(pickText(p)); pickClose(); };
+    m.innerHTML = '<div class="vi"><b></b><small>다른 절도 누르면 함께 골라져요</small></div>' + (postCan() ? '<button class="vc vp">글에 넣기</button>' : '') + '<button class="vc vk">복사</button><button class="vx" aria-label="닫기">✕</button>';
+    m.querySelector('.vk').onclick = function () { var p = picked(); if (p.length) copyText(pickText(p)); pickClose(); };
+    if (m.querySelector('.vp')) m.querySelector('.vp').onclick = function () { var p = picked(); if (p.length) postAdd(pickText(p)); pickClose(); };
     m.querySelector('.vx').onclick = pickClose;
     document.body.appendChild(m);
   }
@@ -1127,6 +1129,65 @@ function pickToggle(el) {
   if (vv) vv.addEventListener('resize', function () { document.documentElement.classList.toggle('zoomed', vv.width < document.documentElement.clientWidth - 4); });
   vzSet(+load(VZ_KEY));
 })();
+
+// ===== 말씀과 감사 글 쓰기 (사용자 요청 2026-12-25) =====
+// 카톡 알림은 폰 주인이 보낸 글을 받지 못해 부구역장 글이 「말씀방기록」에 빠진다. 그래서 「오늘 말씀」에서 글을 쓰고,
+// 「기록하고 카톡으로 보내기」를 누르면 시트에 먼저 적은 뒤 카톡 공유 창을 연다(PC는 복사). 부구역장(폰·태블릿)에게만 보인다. 서버도 부구역장만 받는다.
+// 절을 길게 눌러 고른 뒤 「글에 넣기」를 누르면 복사와 같은 모양으로 글에 더해진다. 쓰던 글은 보낼 때까지 이 폰에 남는다(장·날짜·화면을 옮겨도)
+var POST_KEY = 'g61_post_draft', postBusy = false, postSent = '';
+function postCan() { var w = who(); return !!w && w.role === '부구역장'; }
+function postDraft() { var d = null; try { d = JSON.parse(load(POST_KEY)); } catch (e) {} d = d || {}; return { w: d.w || '', g: d.g || '', cid: d.cid || '' }; }
+/** 쓰던 글을 폰에 남긴다. 글이 바뀌면 보낼 번호를 새로 만든다 */
+function postKeep() {
+  var d = postDraft(), w = $('postWord') ? $('postWord').value : d.w, g = $('postThanks') ? $('postThanks').value : d.g;
+  if (d.w !== w || d.g !== g) d.cid = '';
+  d.w = w; d.g = g; store(POST_KEY, w.trim() || g.trim() ? JSON.stringify(d) : null);
+}
+/** 시트에 적고 카톡으로 보낼 글 (사용자가 정한 모양) */
+function postText(d) { return '[ 말씀 ]\n' + d.w.trim() + '\n\n[ 감사 ]\n' + d.g.trim(); }
+function postCard() {
+  var d = postDraft(), ta = 'width:100%;margin-top:6px;font-size:18px;padding:10px;border:1px solid #c9c9cf;border-radius:12px;font-family:inherit;color:var(--ink)';
+  return '<div class="card" id="postCard"><h2>✍️ 말씀과 감사 쓰기</h2>'
+    + '<label class="f"><span>[ 말씀 ] 절을 길게 눌러 고른 뒤 「글에 넣기」를 누르세요</span><textarea id="postWord" rows="5" style="' + ta + '" placeholder="고른 말씀이 여기에 들어가요" oninput="postKeep()">' + esc(d.w) + '</textarea></label>'
+    + '<label class="f"><span>[ 감사 ]</span><textarea id="postThanks" rows="4" style="' + ta + '" placeholder="받은 은혜와 감사를 적어 주세요" oninput="postKeep()">' + esc(d.g) + '</textarea></label>'
+    + '<button class="btn" id="postGo" onclick="postSend()">기록하고 카톡으로 보내기</button>'
+    + '<div id="postDone"></div></div>';
+}
+function postAdd(t) {
+  var w = $('postWord') ? $('postWord').value : postDraft().w, nw = w.replace(/\s+$/, '') + (w.trim() ? '\n\n' : '') + t;
+  if ($('postWord')) $('postWord').value = nw;
+  var d = postDraft(); d.w = nw; d.cid = ''; store(POST_KEY, JSON.stringify(d));
+  toast('글에 넣었어요. 아래 「말씀과 감사 쓰기」에 있어요.');
+}
+function postShare(t) {
+  if (navigator.share) return navigator.share({ text: t }).then(function () { return true; }, function (e) { return e && e.name === 'AbortError' ? 'cancel' : false; });
+  copyText(t); setTimeout(function () { toast('기록하고 복사했어요. 카톡 방에 붙여 넣어 주세요'); }, 50); return Promise.resolve('copied');
+}
+function postReset() { postBusy = false; var b = $('postGo'); if (b) { b.disabled = false; b.textContent = '기록하고 카톡으로 보내기'; } }
+function postSend() {
+  if (postBusy) return;
+  postKeep(); var d = postDraft();
+  if (!d.w.trim() && !d.g.trim()) return toast('말씀이나 감사를 먼저 써 주세요');
+  if (!d.g.trim()) return toast('[ 감사 ]를 써 주세요');
+  var t = postText(d);
+  if (!confirm('이 글을 「말씀방기록」 시트에 기록하고 카톡으로 보낼까요?\n\n시트에 적힌 뒤 카톡 공유 창이 열리면 「61구역 말씀과 감사」 방을 골라 주세요.')) return;
+  if (!d.cid) d.cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);   // 답을 못 받아 다시 눌러도 한 번만 적히게 같은 번호를 쓴다
+  store(POST_KEY, JSON.stringify(d));
+  postBusy = true; $('postGo').disabled = true; $('postGo').textContent = '기록하는 중…';
+  var guard = setTimeout(postReset, 30000);
+  call('webPost', [state.pin, { text: t, cid: d.cid }], function (r) {
+    clearTimeout(guard); postReset();
+    if (!r || !r.ok) return toast(r && r.error === 'not_allowed' ? '이 비밀번호로는 기록할 수 없어요' : r && r.error === 'bad_pin' ? '비밀번호가 맞지 않습니다' : '기록하지 못했어요. 잠시 뒤 다시 눌러 주세요');
+    store(POST_KEY, null); postSent = t; if ($('postWord')) $('postWord').value = $('postThanks').value = '';
+    roomPrefetch.done = 0; roomPrefetch();   // 「말씀과 감사」 화면에 새 글이 보이게
+    postShare(t).then(function (k) {
+      if (k === true) { toast('기록했어요'); return; }
+      if (k === 'copied') return;
+      // 기다리는 사이 누른 효과가 끝나 공유 창이 안 열렸으면 단추를 한 번 더 누르게 한다
+      if ($('postDone')) $('postDone').innerHTML = '<div class="muted" style="margin-top:10px">시트에 기록했어요. 아래 단추를 누르면 카톡으로 보내요.</div><button class="btn light" onclick="postShare(postSent).then(function(k){if(k===true||k===\'copied\')$(\'postDone\').innerHTML=\'\'})">카톡으로 보내기</button>';
+    });
+  });
+}
 
 // ===== 성경 전체를 폰에 저장 (처음 한 번만 받음, 약 4MB) =====
 var BIBLE_DB = 'g61_bible', bibleMem = null;
@@ -1274,6 +1335,7 @@ function renderWord(d) {
       }).join('') + '</div>';
   } else h = '<div class="card muted">이 날짜의 읽기표가 없습니다.</div>';
   state.notice = r ? r.notice : '';
+  if (d.reading !== undefined && postCan()) h += postCard();
   if (d.reading !== undefined) put('tab-word', '<!--' + d.date + '-->' + h);   // 암송만 있는 주(맥체인 없음)는 말씀 화면을 그대로 둔다
 
   // 암송
@@ -2389,7 +2451,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 115;
+var APPV = 116;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
