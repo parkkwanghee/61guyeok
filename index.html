@@ -1836,6 +1836,24 @@ function newsAsk(q, items, today) {
   }
   return res;
 }
+/** 어느 소식지 안에서 찾을지 (사용자 요청, 12월 25일): 때를 말하지 않거나 「이번주」면 가장 새 소식지 하나, 「지난주」는 그 앞, 「지지난주」는 두 개 앞, 「3주 전」은 세 개 앞.
+ *  날짜(12월 13일)·달(11월)·다음주 같은 말은 지금처럼 모든 소식지에서 그 때를 찾는다 → null */
+function newsScope(q, items) {
+  var m, n = -1, label = '', q2 = q;
+  function cut(re, k, l) { if (n >= 0) return; m = re.exec(q2); if (m) { q2 = q2.replace(m[0], ' '); n = k(m); label = l(m); } }
+  cut(/지지난\s*주(?!일)/, function () { return 2; }, function () { return '지지난주'; });
+  cut(/(\d{1,2})\s*주\s*전/, function (x) { return +x[1]; }, function (x) { return +x[1] + '주 전'; });
+  cut(/(지난|저번)\s*주(?!일)/, function () { return 1; }, function () { return '지난주'; });
+  cut(/(이번|금)\s*주(?!일)/, function () { return 0; }, function () { return '이번주'; });
+  if (n < 0) {
+    var w = newsWhen(q, '2000-01-03');   // 날짜·달·요일·다음주처럼 때를 말했으면 지금처럼 찾는다
+    if (w.a) return null;
+    n = 0; label = '';
+  }
+  var issues = []; items.forEach(function (x) { if (x.i && issues.indexOf(x.i) < 0) issues.push(x.i); });
+  issues.sort().reverse();
+  return { issue: issues[n] || '', n: n, label: label, q: q2.replace(/\s+/g, ' ').trim(), last: issues.length };
+}
 // NEWS-SEARCH-END
 
 var NEWS_KEY = BUL_PREFIX + 'search';   // 소식지 저장본과 함께 로그아웃 때 지워진다
@@ -1876,12 +1894,14 @@ function newsRow(x) {
   return '<div class="msg"><div><span class="who">' + esc(x.t || x.k) + '</span>' + (x.d ? '<span class="t">' + esc(koDate(x.d)) + (x.e ? ' ~ ' + esc(koDate(x.e)) : '') + '</span>' : '') + '</div>'
     + (x.x ? '<div class="body">' + esc(x.x) + '</div>' : '') + '<div class="muted" style="font-size:15px">' + esc(koDate(x.i)) + ' 소식지 · ' + esc(x.k) + '</div></div>';
 }
-function newsRun(keep) {
+function newsRun(keep, all) {
   var q = $('newsQ').value.trim(), out = $('newsOut');
   if (!q) return;
   if (!keep) $('newsQ').blur();
   if (!news) { out.innerHTML = '<div class="card muted">소식지를 불러오는 중입니다. 받으면 바로 찾아 드릴게요.</div>'; return; }
-  var r = newsAsk(q, news.items, state.today), h = '';
+  var sc = all ? null : newsScope(q, news.items), h = '';
+  if (sc) return newsOne(q, sc, keep);
+  var r = newsAsk(q, news.items, state.today);
   var when = r.label ? r.label + (r.a === r.b ? ' ' + koDate(r.a) : ' (' + koDate(r.a) + ' ~ ' + koDate(r.b) + ')') : r.a ? koDate(r.a) : '';
   if (r.hits.length) {
     var x = r.hits[0], issue = news.files.filter(function (f) { return f.issue; })[0];
@@ -1899,6 +1919,24 @@ function newsRun(keep) {
     else if (r.other.length) h += '<div class="card"><h2>다른 날짜에서 찾은 것</h2>' + r.other.slice(0, 10).map(newsRow).join('') + '</div>';
   }
   if (r.miss.length && r.words.length) h += '<div class="muted" style="margin:0 4px 12px">「' + esc(r.miss.join(', ')) + '」은(는) 소식지에 없는 말이라 빼고 찾았습니다.</div>';
+  out.innerHTML = h;
+  if (!keep) out.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+/** 소식지 하나 안에서만 찾아 보여 준다. 위에 어느 소식지인지 적고, 없으면 「다른 주에서도 찾기」 */
+function newsOne(q, sc, keep) {
+  var out = $('newsOut'), name = sc.issue ? koDate(sc.issue) + ' 소식지' : '', tag = ' · ' + (sc.label || '이번주'), h;
+  if (!sc.issue) {
+    h = '<div class="card">' + (sc.label ? esc(sc.label) + ' 소식지가 아직 없습니다. 들어 있는 소식지는 ' + sc.last + '개예요.' : '아직 들어 있는 소식지가 없습니다.') + '</div>';
+  } else {
+    var sub = news.items.filter(function (x) { return x.i === sc.issue; }), r = newsAsk(sc.q || ' ', sub, state.today);
+    var hits = r.words.length ? r.hits : !r.miss.length ? sub.slice() : [];
+    h = '<div class="card"><div class="muted">찾은 소식지</div><div class="big">' + esc(name) + esc(tag) + '</div>'
+      + (hits.length ? '<div class="muted">' + (r.words.length ? '「' + esc(r.words.join(' ')) + '」 ' : '') + hits.length + '건</div>' : '<div>이 소식지에는 「' + esc((r.words.concat(r.miss)).join(' ') || q) + '」 내용이 없습니다.</div>')
+      + (hits.length ? '' : '<button type="button" class="btn light" style="margin-top:10px" onclick="newsRun(false,true)">다른 주에서도 찾기</button>') + '</div>';
+    if (hits.length) h += '<div class="card">' + hits.slice(0, 30).map(newsRow).join('') + (hits.length > 30 ? '<div class="muted">30건까지 보여 드립니다.</div>' : '')
+      + '<button type="button" class="btn light" style="margin-top:10px" onclick="newsRun(false,true)">다른 주에서도 찾기</button></div>';
+    if (r.miss.length && r.words.length) h += '<div class="muted" style="margin:0 4px 12px">「' + esc(r.miss.join(', ')) + '」은(는) 소식지에 없는 말이라 빼고 찾았습니다.</div>';
+  }
   out.innerHTML = h;
   if (!keep) out.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -2224,7 +2262,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 111;
+var APPV = 112;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
