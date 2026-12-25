@@ -161,6 +161,7 @@
   #newsMic { position:absolute; right:3px; top:50%; transform:translateY(-50%); width:40px; height:40px; border:0; border-radius:50%; background:var(--soft); color:var(--main); display:flex; align-items:center; justify-content:center; padding:0; }
   #newsMic svg { width:22px; height:22px; } #newsMic:not(.on) { background:transparent; } #newsMic.on { background:var(--red); color:#fff; animation:micPulse 1.1s ease-in-out infinite; }
   @keyframes micPulse { 0%,100% { box-shadow:0 0 0 0 rgba(168,42,36,.45); } 50% { box-shadow:0 0 0 9px rgba(168,42,36,0); } }
+  .wxTop { display:flex; align-items:center; gap:12px; margin:6px 0 4px; } .wxIco { font-size:44px; line-height:1; } .wxNums { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:18px; margin:6px 0; } .wxNums b { font-size:22px; color:var(--main); } #wxLine { color:var(--ink); }
   #newsInfo { color:var(--ink); } #newsInfo b { color:var(--main); }
   #redlBtn { position:fixed; z-index:45; background:#fff; color:var(--main); border:1px solid var(--line); border-radius:16px; padding:12px 26px; font-size:19px; font-weight:600; min-height:52px; box-shadow:0 6px 24px rgba(0,0,0,.18); }
   #redlPop { position:fixed; inset:0; z-index:81; display:flex; padding:calc(16px + var(--sat)) 16px 16px; overflow:auto; background:rgba(0,0,0,.4); transition:opacity .8s ease; } #redlPop.gone { opacity:0; pointer-events:none; }
@@ -1806,8 +1807,10 @@ function newsIn(x, a, b) { return !!x.d && x.d <= b && (x.e || x.d) >= a; }
 /** 찾는 말: 묻는 말(몇 조야, 누구야 …)과 조사를 떼고 실제로 있는 말로 맞춘다 */
 function newsWords(q, items) {
   q = q.replace(/우리\s*구역/g, '61구역').replace(/몇\s*(조|구역|교구|시|장|명|일)[가-힣]*/g, ' ').replace(/[?!.,~"'“”‘’()·]/g, ' ');
-  var out = [], miss = [];
-  q.split(/\s+/).forEach(function (t) {
+  var out = [], miss = [], tk = q.split(/\s+/).filter(Boolean);
+  // 말로 하면 「식사 당번」처럼 띄어진다: 붙인 말이 소식지에 있으면 붙여서 찾는다 (12월 25일)
+  for (var i = 0; i < tk.length - 1; i++) { var jn = (tk[i] + tk[i + 1]).toLowerCase(); if (/^[가-힣]{2,10}$/.test(jn) && items.some(function (x) { return x.h.indexOf(jn) >= 0; })) { tk.splice(i, 2, jn); i--; } }
+  tk.forEach(function (t) {
     if (!t || /^(누구|누가|누군|어디|언제|뭐|뭔|무엇|무슨|어느|어떤|알려|보여|찾아|검색|있|없|하나|하니|해줘|줘|좀|이야|야|인가|인지|은|는|이|가|을|를|의|에|날|때)/.test(t) && t.length <= 6) return;
     if (/^(장소|시간|일정|날짜|내용)(은|는|이|가|을|를|요)?$/.test(t)) return;   // 묻는 말일 뿐, 꼭 들어 있어야 할 말은 아니다
     t = t.toLowerCase();
@@ -1874,7 +1877,7 @@ function newsShow() {
       + '<span class="newsRow"><span class="newsIn"><input id="newsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 지난주 식사당번">'
       + (newsSR() ? '<button type="button" id="newsMic" aria-label="말로 찾기" onclick="newsListen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>' : '') + '</span><button class="newsGo" type="submit">찾기</button></span></label>'
       + '</form>'
-      + '<div class="chips" style="margin-top:12px">' + ['이번주 식사당번', '다음주 안내', '이번주 주차봉사', '구역모임 장소', '성도 동정'].map(function (t) {
+      + '<div class="chips" style="margin-top:12px">' + ['이번주 식사당번', '다음주 안내', '이번주 주차봉사', '구역모임 장소', '성도 동정', '오늘 포항 날씨는?'].map(function (t) {
         return '<button type="button" class="chip" style="min-height:44px" onclick="$(\'newsQ\').value=this.textContent;newsRun()">' + t + '</button>'; }).join('') + '</div></div>'
       + '<div id="newsOut"></div><div id="newsInfo" class="card">소식지를 불러오는 중…</div>';
   }
@@ -1913,7 +1916,7 @@ function newsListen() {
   if (newsRec) { try { newsRec.stop(); } catch (e) {} return; }
   var r = newsRec = new SR(), got = '', ph = q.placeholder;
   r.lang = 'ko-KR'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
-  b.classList.add('on'); q.placeholder = '듣고 있어요… 말씀해 주세요';
+  b.classList.add('on'); q.placeholder = '듣고 있어요…';
   r.onresult = function (e) {
     var t = '', fin = false;
     for (var i = 0; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
@@ -1931,10 +1934,64 @@ function newsListen() {
   };
   try { r.start(); } catch (e) { newsRec = null; b.classList.remove('on'); q.placeholder = ph; toast('잘 못 들었어요. 다시 눌러 말씀해 주세요'); }
 }
+// 날씨 (사용자 요청, 12월 25일): 「날씨」가 들어간 말은 소식지 대신 날씨를 보여 주고 소리로 읽는다.
+// Open-Meteo(무료, 비상업, 출처 표시)에 도시 좌표만 보낸다. 구역 자료는 보내지 않고, 날씨는 폰에 저장하지 않는다
+var WX_CITY = { '포항': [36.019, 129.343], '서울': [37.566, 126.978], '부산': [35.180, 129.075], '대구': [35.871, 128.601], '인천': [37.456, 126.705], '광주': [35.160, 126.851], '대전': [36.351, 127.385], '울산': [35.539, 129.311], '세종': [36.480, 127.289], '경주': [35.856, 129.225], '영천': [35.973, 128.938], '경산': [35.825, 128.741], '구미': [36.120, 128.344], '안동': [36.568, 128.729], '영덕': [36.415, 129.365], '울진': [36.993, 129.400], '청송': [36.436, 129.057], '김천': [36.140, 128.113], '상주': [36.411, 128.159], '영주': [36.806, 128.624], '제주': [33.499, 126.531], '서귀포': [33.254, 126.560], '수원': [37.263, 127.029], '성남': [37.420, 127.127], '용인': [37.241, 127.178], '고양': [37.658, 126.832], '창원': [35.228, 128.681], '김해': [35.229, 128.889], '진주': [35.180, 128.108], '거제': [34.880, 128.621], '통영': [34.854, 128.433], '전주': [35.824, 127.148], '군산': [35.968, 126.737], '여수': [34.760, 127.662], '순천': [34.951, 127.487], '목포': [34.812, 126.392], '청주': [36.642, 127.489], '천안': [36.815, 127.114], '춘천': [37.881, 127.730], '원주': [37.342, 127.920], '강릉': [37.752, 128.876], '속초': [38.207, 128.592] };
+function wxSky(c) {
+  return c === 0 ? ['맑음', '☀️'] : c === 1 ? ['대체로 맑음', '🌤️'] : c === 2 ? ['구름 조금', '⛅'] : c === 3 ? ['흐림', '☁️'] : c === 45 || c === 48 ? ['안개', '🌫️']
+    : c >= 51 && c <= 57 ? ['이슬비', '🌦️'] : c >= 61 && c <= 67 ? ['비', '🌧️'] : c >= 71 && c <= 77 ? ['눈', '🌨️'] : c >= 80 && c <= 82 ? ['소나기', '🌦️'] : c >= 85 && c <= 86 ? ['눈', '🌨️'] : c >= 95 ? ['뇌우', '⛈️'] : ['알 수 없음', '🌡️'];
+}
+function wxDeg(t) { t = Math.round(t); return t < 0 ? '영하 ' + (-t) + '도' : t + '도'; }
+function wxJosa(w, a, b) { var c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? a : b; }
+function wxSay(t) {
+  var ss = window.speechSynthesis; if (!ss || !window.SpeechSynthesisUtterance) return Promise.resolve(false);
+  function pick() { return ss.getVoices().filter(function (v) { return /^ko/i.test(v.lang); })[0]; }
+  return new Promise(function (ok) {
+    var v = pick(); if (v || ss.getVoices().length) return ok(v);
+    var done = false; ss.onvoiceschanged = function () { if (!done) { done = true; ok(pick()); } }; setTimeout(function () { if (!done) { done = true; ok(pick()); } }, 1200);
+  }).then(function (v) {
+    if (!v) return false;
+    ss.cancel(); var u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = 0.95; ss.speak(u); return true;
+  });
+}
+function wxRun(q) {
+  var out = $('newsOut'), qq = q.replace(/\s+/g, ''), city = '포항', day = /모레/.test(qq) ? 2 : /내일/.test(qq) ? 1 : 0, dn = ['오늘', '내일', '모레'][day];
+  Object.keys(WX_CITY).forEach(function (k) { if (qq.indexOf(k) >= 0 && (city === '포항' || k.length > city.length)) city = k; });
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  var seq = wxRun.seq = (wxRun.seq || 0) + 1, ll = WX_CITY[city];
+  out.innerHTML = '<div class="card muted">' + dn + ' ' + city + ' 날씨를 알아보는 중…</div>';
+  var ac = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ac) ac.abort(); }, 12000);
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=' + ll[0] + '&longitude=' + ll[1] + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=3', ac ? { signal: ac.signal } : {})
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (j) {
+      clearTimeout(to); if (seq !== wxRun.seq) return;
+      var d = j.daily, sky = wxSky(d.weather_code[day]), hi = d.temperature_2m_max[day], lo = d.temperature_2m_min[day], rain = d.precipitation_probability_max[day];
+      var snow = /눈/.test(sky[0]), wet = snow ? '눈이나 비' : '비';
+      var say = { '맑음': '맑고', '대체로 맑음': '대체로 맑고', '구름 조금': '구름이 조금 끼고', '흐림': '흐리고', '안개': '안개가 끼고', '이슬비': '이슬비가 내리고', '비': '비가 오고', '눈': '눈이 오고', '소나기': '소나기가 오고', '뇌우': '천둥 번개가 치고' }[sky[0]] || '날씨는 알 수 없고';
+      var line = dn + ' ' + city + wxJosa(city, '은', '는') + ' ' + say + ', 낮 최고 ' + wxDeg(hi) + ', 최저 ' + wxDeg(lo) + (rain == null ? '' : ', ' + wet + ' 올 확률은 ' + rain + '퍼센트') + '입니다.';
+      out.innerHTML = '<div class="card wxCard"><div class="muted">' + esc(koDate(d.time[day])) + ' · ' + esc(city) + '</div>'
+        + '<div class="wxTop"><span class="wxIco">' + sky[1] + '</span><span><b class="big">' + esc(dn + ' ' + city + ' 날씨') + '</b><br>' + esc(sky[0]) + '</span></div>'
+        + '<div class="wxNums"><span>최고 <b>' + Math.round(hi) + '°</b></span><span>최저 <b>' + Math.round(lo) + '°</b></span>' + (rain == null ? '' : '<span>' + wet + ' <b>' + rain + '%</b></span>') + '</div>'
+        + '<div id="wxLine">' + esc(line) + '</div>'
+        + '<button type="button" class="chip" id="wxAgain" style="min-height:44px;margin-top:10px">🔊 다시 듣기</button>'
+        + '<div class="muted" style="font-size:13px;margin-top:8px">날씨: Open-Meteo</div></div>';
+      $('wxAgain').onclick = function () { wxSay(line).then(function (k) { if (!k) toast('이 기기에는 한국어로 읽어 줄 목소리가 없어요'); }); };
+      wxSay(line).then(function (k) { if (!k && $('wxAgain')) $('wxAgain').style.display = 'none'; });
+    })
+    .catch(function () { clearTimeout(to); if (seq !== wxRun.seq) return; out.innerHTML = '<div class="card">' + (navigator.onLine === false ? '인터넷이 연결되어야 날씨를 볼 수 있어요.' : '날씨를 가져오지 못했어요. 잠시 뒤 다시 해 주세요.') + '</div>'; });
+}
+// 찾은 결과의 맨 위(「찾은 소식지」 카드)가 위에 붙은 제목줄·메뉴 바로 아래에 오게 한다. 결과가 길 때 가운데 맞추면 첫 줄이 가려졌다 (12월 25일)
+function newsSee() {
+  var out = $('newsOut'), top = 0; if (!out || !out.firstElementChild) return;
+  [].forEach.call(document.querySelectorAll('header, nav'), function (e) { var r = e.getBoundingClientRect(), c = getComputedStyle(e); if ((c.position === 'sticky' || c.position === 'fixed') && r.bottom > top && r.top < 200) top = r.bottom; });
+  var y = out.getBoundingClientRect().top + scrollY - top - 10;
+  if (Math.abs(y - scrollY) > 4) scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
 function newsRun(keep, all) {
   var q = $('newsQ').value.trim(), out = $('newsOut');
   if (!q) return;
   if (!keep) $('newsQ').blur();
+  if (/날\s*씨/.test(q)) return wxRun(q);
   if (!news) { out.innerHTML = '<div class="card muted">소식지를 불러오는 중입니다. 받으면 바로 찾아 드릴게요.</div>'; return; }
   var sc = all ? null : newsScope(q, news.items), h = '';
   if (sc) return newsOne(q, sc, keep);
@@ -1957,7 +2014,7 @@ function newsRun(keep, all) {
   }
   if (r.miss.length && r.words.length) h += '<div class="muted" style="margin:0 4px 12px">「' + esc(r.miss.join(', ')) + '」은(는) 소식지에 없는 말이라 빼고 찾았습니다.</div>';
   out.innerHTML = h;
-  if (!keep) out.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!keep) newsSee();
 }
 /** 소식지 하나 안에서만 찾아 보여 준다. 위에 어느 소식지인지 적고, 없으면 「다른 주에서도 찾기」 */
 function newsOne(q, sc, keep) {
@@ -1975,7 +2032,7 @@ function newsOne(q, sc, keep) {
     if (r.miss.length && r.words.length) h += '<div class="muted" style="margin:0 4px 12px">「' + esc(r.miss.join(', ')) + '」은(는) 소식지에 없는 말이라 빼고 찾았습니다.</div>';
   }
   out.innerHTML = h;
-  if (!keep) out.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!keep) newsSee();
 }
 
 // ===== 묵상: 제목과 내용을 직접 적어 시트 「묵상」 탭에 쌓는다 (Muse.gs) =====
@@ -2299,7 +2356,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 113;
+var APPV = 114;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
