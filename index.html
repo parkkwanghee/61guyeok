@@ -93,8 +93,7 @@
   .aud { display:flex; align-items:center; gap:10px; margin:12px 0 10px; } .aud .btn { margin:0; } .aud .btn, .aud audio { flex:1; min-width:0; }
   #loopBtn { flex:none; width:56px; height:56px; padding:0; border:0; border-radius:50%; background:var(--fill); color:#77777d; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; } #loopBtn.on { background:var(--main); color:#fff; }
   #loopBtn svg { width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-  /* 암송 제목 「12월 21일(월) ~ 12월 27일(일) - 52주 암송」(사용자 요청): 폰에서는 한 줄에 안 들어가 날짜와 주차를 두 줄로 나눈다 */
-  @media (max-width:479px) { h2.wk span { display:block; line-height:1.4; } @supports selector(.card:has(> h2)) { .card:has(> h2.wk) { margin-top:78px; } .card > h2.wk { top:-66px; } } }
+  /* 암송 제목은 「[52주차]」 한 줄 (사용자 요청, 12월 25일). 날짜는 위 이동 막대 「이번주(12/21~27)」에 나온다 */
   .verse { font-size: 21px; line-height: 1.8; white-space: pre-wrap; }
   .msg { padding: 12px 0; border-bottom: 1px solid var(--line); }
   .msg:last-child { border-bottom: 0; }
@@ -820,6 +819,13 @@ function ym(d) { return d ? d.slice(0, 7) : ''; }
 function monday(ymd) { var p = ymd.split('-'); return addDays(ymd, -((new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay() + 6) % 7)); }
 function sameWeek(a, b) { return !!a && !!b && monday(a) === monday(b); }
 function md(ymd) { return +ymd.slice(5, 7) + '/' + +ymd.slice(8, 10); }
+// 「12/21~27」, 달이 바뀌면 「12/28~1/3」 (사용자 요청)
+function mdRange(a, b) { return md(a) + '~' + (a.slice(5, 7) === b.slice(5, 7) ? +b.slice(8, 10) : md(b)); }
+// 보고 있는 주의 이름: 이번주·지난주·다음주, 더 멀면 「2주 전」·「3주 후」
+function weekName(w) {
+  var n = Math.round((Date.parse(w) - Date.parse(monday(state.today))) / 6048e5);
+  return n === 0 ? '이번주' : n === -1 ? '지난주' : n === 1 ? '다음주' : n < 0 ? (-n) + '주 전' : n + '주 후';
+}
 function updateBars() {
   var t = state.tab, g = GROUP_OF[t] || 'word';
   document.querySelectorAll('nav .groups button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === g); });
@@ -837,7 +843,7 @@ function updateBars() {
   $('bars').classList.toggle('hide', !day && !wk && !mon);
   if (state.date) {
     var w = monday(state.date);
-    $('weekText').textContent = sameWeek(state.date, state.today) ? '이번주' : md(w) + ' ~ ' + md(addDays(w, 6));
+    $('weekText').textContent = weekName(w) + '(' + mdRange(w, addDays(w, 6)) + ')';
     var m = +state.date.slice(5, 7), y = state.date.slice(0, 4);
     $('monthText').textContent = (y !== (state.today || '').slice(0, 4) ? y + '년 ' : '') + m + '월' + (ym(state.date) === ym(state.today) ? ' · 이번 달' : '');
     // 제목줄 오른쪽은 어느 화면에서든 오늘 날짜. 보고 있는 날·주·달은 이동 막대에 나온다
@@ -1190,7 +1196,7 @@ function renderWord(d) {
   // 암송
   var a = state.amsong = d.amsong;
   if (a) {
-    h = '<div class="card"><h2 class="wk"><span>' + (koDate(a.start) + ' ~ ' + koDate(a.end)).replace(/일 \(/g, '일(') + '</span> <span>- ' + esc(a.week) + '주 암송</span></h2>'
+    h = '<div class="card"><h2 class="wk">[' + esc(a.week) + '주차]</h2>'
       + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
       + (a.text ? '<div class="verse">' + esc(a.text) + '</div>' : '<p class="muted">아직 말씀이 입력되지 않았습니다.</p>')
       + (a.hasAudio ? '<div class="aud"><button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide"></audio>'
