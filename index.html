@@ -154,6 +154,14 @@
   #toast { position: fixed; left: 50%; bottom: calc(var(--tabh) + 12px); transform: translateX(-50%); z-index: 90; width: max-content; max-width: 90vw; text-align: center; background: #2c2c2e; color: #fff; padding: 12px 20px; border-radius: 26px; font-size: 17px; }
   /* 로그아웃: 평소에는 숨어 있다가 왼쪽 위 제목을 길게 누르면 그 아래에 뜬다 */
   header .no, header h1 { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  /* 소식지 검색: 안내 글은 크고 진하게, 마이크 단추는 입력칸 안 오른쪽 (사용자 요청, 12월 25일) */
+  #findAsk > span:first-child { font-size:18px; color:var(--ink); font-weight:600; }
+  #findAsk > .newsRow { display:flex; gap:8px; align-items:center; margin:0; font-size:inherit; color:inherit; } .newsIn { position:relative; flex:1; min-width:0; display:block; } .newsIn input { padding-right:46px !important; } @media (max-width:345px) { .newsIn input::placeholder { font-size:15px; } }
+  .newsGo { flex:none; min-height:48px; padding:0 13px; border:0; border-radius:14px; background:var(--soft); color:var(--main); font-size:17px; font-weight:700; font-family:inherit; } .newsIn input::placeholder { color:#6e6e76; opacity:1; }
+  #newsMic { position:absolute; right:3px; top:50%; transform:translateY(-50%); width:40px; height:40px; border:0; border-radius:50%; background:var(--soft); color:var(--main); display:flex; align-items:center; justify-content:center; padding:0; }
+  #newsMic svg { width:22px; height:22px; } #newsMic:not(.on) { background:transparent; } #newsMic.on { background:var(--red); color:#fff; animation:micPulse 1.1s ease-in-out infinite; }
+  @keyframes micPulse { 0%,100% { box-shadow:0 0 0 0 rgba(168,42,36,.45); } 50% { box-shadow:0 0 0 9px rgba(168,42,36,0); } }
+  #newsInfo { color:var(--ink); } #newsInfo b { color:var(--main); }
   #redlBtn { position:fixed; z-index:45; background:#fff; color:var(--main); border:1px solid var(--line); border-radius:16px; padding:12px 26px; font-size:19px; font-weight:600; min-height:52px; box-shadow:0 6px 24px rgba(0,0,0,.18); }
   #redlPop { position:fixed; inset:0; z-index:81; display:flex; padding:calc(16px + var(--sat)) 16px 16px; overflow:auto; background:rgba(0,0,0,.4); transition:opacity .8s ease; } #redlPop.gone { opacity:0; pointer-events:none; }
   #redlPop .pop { width:100%; max-width:420px; margin:auto; background:#fff; border-radius:22px; padding:18px 20px 16px; } #redlPop h2 { margin:0 0 6px; font-size:22px; } #redlPop p { margin:4px 0 10px; font-size:16px; }
@@ -214,6 +222,7 @@
     .tablet .chip { font-size:calc(20 * var(--u)); padding:calc(9 * var(--u)) calc(16 * var(--u)); } .tablet .chip input { width:calc(22 * var(--u)); height:calc(22 * var(--u)); } .tablet .byline .copy { min-height:calc(46 * var(--u)); font-size:calc(19 * var(--u)); }
     .tablet .addbtn, .tablet .acch { scroll-margin-top:calc(150 * var(--u)); }
     .tablet #vmenu { max-width:calc(860 * var(--u)); font-size:calc(21 * var(--u)); } .tablet #vmenu .vi small { font-size:calc(18 * var(--u)); } .tablet #vmenu button { font-size:calc(21 * var(--u)); min-height:calc(54 * var(--u)); padding:calc(6 * var(--u)) calc(28 * var(--u)); }
+    .tablet #findAsk > span:first-child { font-size:calc(21 * var(--u)); } .tablet #newsMic { width:calc(54 * var(--u)); height:calc(54 * var(--u)); } .tablet #newsMic svg { width:calc(28 * var(--u)); height:calc(28 * var(--u)); } .tablet .newsIn input { padding-right:calc(62 * var(--u)) !important; } .tablet .newsGo { min-height:calc(56 * var(--u)); font-size:calc(20 * var(--u)); padding:0 calc(20 * var(--u)); }
     .tablet #redlBtn { font-size:calc(22 * var(--u)); min-height:calc(58 * var(--u)); padding:calc(12 * var(--u)) calc(30 * var(--u)); border-radius:calc(18 * var(--u)); } .tablet #redlPop .pop { max-width:calc(560 * var(--u)); } .tablet #redlPop h2 { font-size:calc(26 * var(--u)); } .tablet .rdT, .tablet #redlPop p, .tablet #redlPop label.ck { font-size:calc(20 * var(--u)); }
     .tablet #infoBtn { font-size:calc(22 * var(--u)); min-height:calc(58 * var(--u)); padding:calc(12 * var(--u)) calc(30 * var(--u)); border-radius:calc(18 * var(--u)); }
     .tablet #logoutBtn { font-size:calc(22 * var(--u)); min-height:calc(58 * var(--u)); padding:calc(12 * var(--u)) calc(30 * var(--u)); border-radius:calc(18 * var(--u)); }
@@ -1861,11 +1870,13 @@ var news = null, newsBusy = false;
 function newsShow() {
   if (!$('newsQ')) {
     $('tab-find').innerHTML = '<div class="card"><h2>🔎 소식지 검색</h2>'
-      + '<form onsubmit="newsRun();return false"><label class="f"><span>궁금한 것을 적어 주세요</span><input id="newsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 이번주 식사당번이 몇조야?"></label>'
-      + '<button class="btn" type="submit">찾기</button></form>'
+      + '<form onsubmit="newsRun();return false"><label class="f" id="findAsk"><span>' + (newsSR() ? '소식지에서 찾을 말을 적거나 말해 주세요' : '소식지에서 찾을 말을 적어 주세요') + '</span>'
+      + '<span class="newsRow"><span class="newsIn"><input id="newsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 지난주 식사당번">'
+      + (newsSR() ? '<button type="button" id="newsMic" aria-label="말로 찾기" onclick="newsListen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>' : '') + '</span><button class="newsGo" type="submit">찾기</button></span></label>'
+      + '</form>'
       + '<div class="chips" style="margin-top:12px">' + ['이번주 식사당번', '다음주 안내', '이번주 주차봉사', '구역모임 장소', '성도 동정'].map(function (t) {
         return '<button type="button" class="chip" style="min-height:44px" onclick="$(\'newsQ\').value=this.textContent;newsRun()">' + t + '</button>'; }).join('') + '</div></div>'
-      + '<div id="newsOut"></div><div id="newsInfo" class="card muted">소식지를 불러오는 중…</div>';
+      + '<div id="newsOut"></div><div id="newsInfo" class="card">소식지를 불러오는 중…</div>';
   }
   if (!news) { try { news = JSON.parse(localStorage.getItem(NEWS_KEY)); } catch (e) {} }
   newsInfo(); newsLoad(0);
@@ -1887,12 +1898,38 @@ function newsLoad(n) {
 function newsInfo(more) {
   if (!news) return;
   var good = news.files.filter(function (f) { return f.issue; }), bad = news.files.filter(function (f) { return !f.issue; });
-  $('newsInfo').innerHTML = (good.length ? '들어 있는 소식지 ' + good.length + '개 · 가장 새 것은 <b>' + esc(koDate(good[0].issue)) + '</b>' : '아직 들어 있는 소식지가 없습니다. 드라이브 「한글 원본(HWP)」 폴더에 한글 파일을 넣어 주세요.')
+  $('newsInfo').innerHTML = (good.length ? '최근 소식지는 <b>' + esc(koDate(good[0].issue)) + '</b>이에요 · 모두 ' + good.length + '개가 들어 있어요' : '아직 들어 있는 소식지가 없습니다. 드라이브 「한글 원본(HWP)」 폴더에 한글 파일을 넣어 주세요.')
     + (more ? '<br>새 소식지를 읽는 중…' : '') + bad.map(function (f) { return '<br><span class="warn">' + esc(f.name) + '</span>: ' + esc(f.note); }).join('');
 }
 function newsRow(x) {
   return '<div class="msg"><div><span class="who">' + esc(x.t || x.k) + '</span>' + (x.d ? '<span class="t">' + esc(koDate(x.d)) + (x.e ? ' ~ ' + esc(koDate(x.e)) : '') + '</span>' : '') + '</div>'
     + (x.x ? '<div class="body">' + esc(x.x) + '</div>' : '') + '<div class="muted" style="font-size:15px">' + esc(koDate(x.i)) + ' 소식지 · ' + esc(x.k) + '</div></div>';
+}
+// 말로 찾기 (사용자 요청, 12월 25일): 마이크를 누르면 한국어로 듣고, 들은 말을 칸에 넣어 바로 찾는다. 듣기가 안 되는 브라우저에서는 단추를 숨긴다
+function newsSR() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+var newsRec = null;
+function newsListen() {
+  var SR = newsSR(), b = $('newsMic'), q = $('newsQ'); if (!SR || !b) return;
+  if (newsRec) { try { newsRec.stop(); } catch (e) {} return; }
+  var r = newsRec = new SR(), got = '', ph = q.placeholder;
+  r.lang = 'ko-KR'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
+  b.classList.add('on'); q.placeholder = '듣고 있어요… 말씀해 주세요';
+  r.onresult = function (e) {
+    var t = '', fin = false;
+    for (var i = 0; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
+    got = t.replace(/[.?!。]+$/, '').trim(); q.value = got;
+    if (fin) { try { r.stop(); } catch (x) {} }
+  };
+  r.onerror = function (e) {
+    var k = e && e.error;
+    if (k !== 'aborted') toast(k === 'not-allowed' || k === 'service-not-allowed' ? '마이크 사용을 허락해 주세요' : k === 'network' ? '인터넷이 연결되어야 말로 찾을 수 있어요' : '잘 못 들었어요. 다시 눌러 말씀해 주세요');
+    got = '';
+  };
+  r.onend = function () {
+    newsRec = null; b.classList.remove('on'); q.placeholder = ph;
+    if (got) newsRun();
+  };
+  try { r.start(); } catch (e) { newsRec = null; b.classList.remove('on'); q.placeholder = ph; toast('잘 못 들었어요. 다시 눌러 말씀해 주세요'); }
 }
 function newsRun(keep, all) {
   var q = $('newsQ').value.trim(), out = $('newsOut');
@@ -2262,7 +2299,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 112;
+var APPV = 113;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
