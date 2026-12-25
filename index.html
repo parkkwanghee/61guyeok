@@ -326,6 +326,9 @@
   .phone .bars { margin-bottom:12px; } .phone .datebar { padding:0; border-radius:0; background:none; --dw:min(74px, 18.6vw); gap:4px; } .phone .datebar button { min-height:48px; border:2px solid var(--main); border-radius:7px; background:none; font-family:inherit; font-size:min(17px, 4.2vw); font-weight:700; letter-spacing:-.07em; } .phone .datebar .d { min-width:0; font-size:min(17px, 4.2vw); line-height:1.3; font-weight:700; letter-spacing:-.06em; white-space:normal; }
   .phone .btn, .phone .copy, .phone .todaybtn, .phone .newsGo, .phone .postBtns button { border-radius:7px; font-family:inherit; font-weight:700; } .phone .btn { padding:12px; } .phone .btn.light, .phone .card .btn.light, .phone .copy, .phone .todaybtn { background:none; border:2px solid var(--main); color:var(--main); } .phone .bday .copy { background:var(--main) !important; color:#fff; }
   .phone button, .phone input, .phone select, .phone textarea { font-family:inherit; }
+  .phone .datebar .d { align-self:stretch; align-content:center; }   /* 날짜를 누르는 자리를 양옆 단추만큼 높게 */
+  .phone .card[style*="border:2px"] { padding:13px 15px; border-radius:10px; }   /* 테두리가 있는 답 카드 (소식지 검색) */
+  .phone #tab-news .row > span { min-width:0; font-size:min(18px, 4.5vw); letter-spacing:-.07em; white-space:nowrap; }
   .phone label.f input, .phone label.f select, .phone label.f textarea, .phone #postCard textarea { border-color:#8fa39b !important; border-radius:7px !important; background:#fff; } .phone .chip { border-radius:7px; border-color:#8fa39b; } .phone .ued { border-radius:7px; }
   .phone .row, .phone .msg, .phone .bday, .phone td, .phone .mu { border-color:var(--line) !important; } .phone .card > .row:last-child, .phone .card > .msg:last-child, .phone main tr:last-child td { border-bottom:1px solid var(--line); }
   .phone .tag { background:none; border:1px solid currentColor; border-radius:5px; padding:0 7px; color:var(--sub); } .phone .tag.ok { color:var(--green); } .phone .tag.no { color:var(--red); }
@@ -643,7 +646,7 @@ function viewSet() { var w = who(); document.documentElement.classList.toggle('t
 // 새 모습을 켠 폰(짧은 쪽 600 미만)에서만 html.phone 을 붙인다. 켜지 않은 폰, 태블릿 비밀번호, PC는 예전 모습(V120-60) 그대로다.
 // 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V01-01N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V02-01N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); return !w || w.role !== '부구역장' || w.view === 'tablet' || !uiSmall() ? '' : '<button class="btn" style="margin:12px 0 4px" onclick="event.stopPropagation();uiGo()">' + (phone() ? '예전 모습으로 보기' : '새 모습으로 보기') + '</button>'; }
 function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? null : 'new'); location.reload(); }
@@ -2716,7 +2719,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 121;
+var APPV = 122;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
