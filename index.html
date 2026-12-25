@@ -1877,7 +1877,7 @@ function newsShow() {
       + '<span class="newsRow"><span class="newsIn"><input id="newsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 지난주 식사당번">'
       + (newsSR() ? '<button type="button" id="newsMic" aria-label="말로 찾기" onclick="newsListen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>' : '') + '</span><button class="newsGo" type="submit">찾기</button></span></label>'
       + '</form>'
-      + '<div class="chips" style="margin-top:12px">' + ['이번주 식사당번', '다음주 안내', '이번주 주차봉사', '구역모임 장소', '성도 동정', '오늘 포항 날씨는?'].map(function (t) {
+      + '<div class="chips" style="margin-top:12px">' + ['이번주 식사당번', '다음주 대강당 안내', '이번주 주차봉사', '이번달 구역모임 장소', '성도 동정', '오늘 포항 날씨는?'].map(function (t) {
         return '<button type="button" class="chip" style="min-height:44px" onclick="$(\'newsQ\').value=this.textContent;newsRun()">' + t + '</button>'; }).join('') + '</div></div>'
       + '<div id="newsOut"></div><div id="newsInfo" class="card">소식지를 불러오는 중…</div>';
   }
@@ -1996,10 +1996,7 @@ function newsRun(keep, all) {
   var sc = all ? null : newsScope(q, news.items), h = '';
   if (sc) return newsOne(q, sc, keep);
   var nx = !all && /다음\s*주(?!일)/.test(q) ? { n: -1, label: '다음주', q: q.replace(/다음\s*주(?!일)/, ' ') } : null, nxa = nx && newsWho(q, nx);
-  if (nx && /누구|누가|누군|몇\s*(조|구역|명|교구)|담당/.test(q) && newsWords(nx.q, news.items.filter(newsDuty)).words.length) {
-    var wk = newsWeek(-1), pre = nxa ? nxa.html : '<div class="card">다음주(' + esc(koDate(wk[0]).replace(/ \(.\)/, '')) + ' ~ ' + esc(koDate(wk[1]).replace(/ \(.\)/, '')) + ') 당번은 아직 소식지에 없어요. 새 소식지가 들어오면 보여 드릴게요.</div>';
-    newsRun.pre = pre;
-  } else newsRun.pre = '';
+  newsRun.pre = nxa ? nxa.html : '';
   var r = newsAsk(q, news.items, state.today);
   var when = r.label ? r.label + (r.a === r.b ? ' ' + koDate(r.a) : ' (' + koDate(r.a) + ' ~ ' + koDate(r.b) + ')') : r.a ? koDate(r.a) : '';
   if (r.hits.length) {
@@ -2030,17 +2027,19 @@ function newsWeek(n) {
 }
 function newsDuty(x) { return x.k === '봉사 당번' || (x.k === '월간 계획표' && /당번|봉사|도우미|청소|안\s*내|주차|헌금/.test(x.t || '')); }
 function newsWho(q, sc) {
-  if (!/누구|누가|누군|몇\s*(조|구역|명|교구)|담당/.test(q)) return null;
   var duty = news.items.filter(newsDuty); duty.forEach(function (x) { if (!x.h) x.h = newsHay(x); });
-  var k = newsWords(sc.q || '', duty); if (!k.words.length) return null;
+  var k = newsWords(sc.q || '', duty), who = /누구|누가|누군|몇\s*(조|구역|명|교구)|담당/.test(q);
+  if (!k.words.length || (!who && k.miss.length)) return null;   // 「누구야?」가 아니어도 낱말이 모두 당번 이름이면(「대강당 안내」, 「식사당번」) 답 카드
+  if (!duty.some(function (x) { return k.words.every(function (t) { return (x.t || '').replace(/\s+/g, '').toLowerCase().indexOf(t) >= 0 || x.h.indexOf(t) >= 0; }); })) return null;
   var wk = newsWeek(sc.n || 0), best = {};
   duty.forEach(function (x) {
     if (!newsIn(x, wk[0], wk[1]) || !k.words.every(function (t) { return x.h.indexOf(t) >= 0; })) return;
     var key = (x.t || '').replace(/\s+/g, '') + '|' + x.d; if (!best[key] || best[key].i < x.i) best[key] = x;
   });
   var got = Object.keys(best).map(function (z) { return best[z]; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (NEWS_RANK[a.k] || 0) - (NEWS_RANK[b.k] || 0); });
-  if (!got.length) return null;
-  var lab = sc.label || '이번주', h = '<div class="card" style="border:2px solid var(--gold,#b8893a)"><div class="muted">' + esc(lab) + ' (' + esc(koDate(wk[0]).replace(/ \(.\)/, '')) + ' ~ ' + esc(koDate(wk[1]).replace(/ \(.\)/, '')) + ') 당번</div>';
+  var lab = sc.label || '이번주', span = esc(koDate(wk[0]).replace(/ \(.\)/, '')) + ' ~ ' + esc(koDate(wk[1]).replace(/ \(.\)/, ''));
+  if (!got.length) return { html: '<div class="card">' + esc(lab) + '(' + span + ') ' + esc(k.words.join(' ')) + ' 당번은 아직 소식지에 없어요. 새 소식지가 들어오면 보여 드릴게요.</div>' };
+  var h = '<div class="card" style="border:2px solid var(--gold,#b8893a)"><div class="muted">' + esc(lab) + ' (' + span + ') 당번</div>';
   got.slice(0, 6).forEach(function (x, i) {
     h += (i ? '<hr style="border:0;border-top:1px solid var(--line);margin:10px 0">' : '') + '<div style="font-weight:700;font-size:1.05em">' + esc((x.t || x.k).replace(/^안 내/, '안내')) + ' <span class="muted" style="font-weight:400">' + esc(koDate(x.d)) + '</span></div>'
       + '<div class="big">' + esc(x.x || '') + '</div><div class="muted" style="font-size:15px">' + esc(koDate(x.i)) + ' 소식지 · ' + esc(x.k) + '</div>';
