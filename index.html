@@ -646,16 +646,22 @@ function who() { try { return JSON.parse(load(WHO_KEY)); } catch (e) { return nu
 function viewSet() { var w = who(); document.documentElement.classList.toggle('tablet', !!w && w.view === 'tablet'); phoneSet(!!w && w.view === 'tablet'); }
 // ===== 폰 새 모습 「풍경 일지」 (사용자가 고른 4안, 2026-12-25) =====
 // 새 모습을 켠 폰(짧은 쪽 600 미만)에서만 html.phone 을 붙인다. 켜지 않은 폰, 태블릿 비밀번호, PC는 예전 모습(V120-60) 그대로다.
-// 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다
+// 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다. 총무 로그인 폰은 늘 새 모습(v126)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V03-01N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V04-01N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); return !w || w.role !== '부구역장' || w.view === 'tablet' || !uiSmall() ? '' : '<button class="btn" style="margin:12px 0 4px" onclick="event.stopPropagation();uiGo()">' + (phone() ? '예전 모습으로 보기' : '새 모습으로 보기') + '</button>'; }
 function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? null : 'new'); location.reload(); }
 function phone() { return document.documentElement.classList.contains('phone'); }
 function phoneSet(tablet) {
-  document.documentElement.classList.toggle('phone', !tablet && load(UI_KEY) === 'new' && uiSmall());
+  // 총무 비밀번호로 들어온 폰은 늘 새 모습 (앱 v126, 사용자 요청 12월 27일). 켜고 끄는 단추는 없고, 로그아웃하면 그 폰의 원래 모습으로 돌아간다
+  var w = who(), mine = load(UI_KEY) === 'new' || (!!w && w.role === '총무'), was = phone();
+  document.documentElement.classList.toggle('phone', !tablet && mine && uiSmall());
   if (!phone() && state.tab === 'today') setTab('word');
+  else if (phone() && !was && state.tab === 'word') {   // 막 들어와 새 모습이 켜졌으면(총무 로그인) 첫 화면도 「오늘」
+    if (typeof HOME === 'object' && HOME) HOME.tab = 'today';
+    if (state.data) setTab('today'); else { state.tab = 'today'; setTimeout(function () { if (state.data && phone() && state.tab === 'today') setTab('today'); }, 0); }
+  }
 }
 function homeTab() { return phone() ? 'today' : 'word'; }
 (function () {
@@ -871,14 +877,14 @@ function renderCare() {
   // 자료는 시트 「월별 당번」(B2:D13, 청소구역은 B15). 이번 달 줄은 칠해 둔다. 비어 있으면 「정해지면 보여요」
   var d = c.duty, m = +today.slice(5, 7), dy = c.dutyYear || { year: c.dutyNoYear || today.slice(0, 4), place: '', months: [] };
   var yr = dy.year || today.slice(0, 4), thisYear = today.slice(0, 4) === String(yr), mo = function (i) { return dy.months[i] || {}; };
-  var dash = '<span class="muted">정해지면 보여요</span>', nowCls = function (i) { return thisYear && i === m - 1 ? ' class="now"' : ''; };
+  var dash = '<span class="muted">정해지면 보여요</span>', dash2 = '<span class="muted">—</span>', nowCls = function (i) { return thisYear && i === m - 1 ? ' class="now"' : ''; };
   h = '<div class="card dy"><h2>' + esc(yr) + '년 우리구역 청소구역</h2>'
     + (dy.place ? '<p class="dyplace">' + esc(dy.place) + '</p><p class="muted">1년 내내 같은 곳이에요.</p>' : '<p class="muted">정해지면 보여요.</p>') + '</div>';
   h += '<div class="card dy"><h2>' + esc(yr) + '년 청소담당</h2><table><tr><th>월</th><th>청소담당</th></tr>';
   for (var i = 0; i < 12; i++) h += '<tr' + nowCls(i) + '><td>' + (i + 1) + '월</td><td>' + (mo(i).clean ? esc(mo(i).clean) : dash) + '</td></tr>';
   h += '</table></div><div class="card dy"><h2>모임 차례표</h2><table><tr><th>월</th><th>구역모임</th><th>조모임</th></tr>';
-  for (i = 0; i < 12; i++) h += '<tr' + nowCls(i) + '><td>' + (i + 1) + '월</td><td>' + (mo(i).meeting ? esc(mo(i).meeting) : dash) + '</td><td>' + (mo(i).group ? esc(mo(i).group) : dash) + '</td></tr>';
-  h += '</table>';
+  for (i = 0; i < 12; i++) h += '<tr' + nowCls(i) + '><td>' + (i + 1) + '월</td><td>' + (mo(i).meeting ? esc(mo(i).meeting) : dash2) + '</td><td>' + (mo(i).group ? esc(mo(i).group) : dash2) + '</td></tr>';
+  h += '</table><p class="muted" style="margin:8px 0 0">— 칸은 정해지면 보여요.</p>';
   if (d && (d.clean || d.meeting || d.group)) {
     var msg = '[61구역 ' + m + '월 당번 안내]\n'
       + (d.clean ? '청소: ' + d.clean + (dy.place ? ' (' + dy.place + ')' : '') + '\n' : '') + (d.meeting ? '구역모임: ' + d.meeting + '\n' : '') + (d.group ? '조모임: ' + d.group + '\n' : '')
@@ -2731,7 +2737,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 125;
+var APPV = 126;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
