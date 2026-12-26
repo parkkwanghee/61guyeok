@@ -141,6 +141,8 @@
   html, body { overscroll-behavior-y: contain; }
   .byline { margin-top:10px; } .byline .copy { min-height:40px; margin:0 0 0 6px; padding:4px 12px; font-size:16px; }
   table { width:100%; border-collapse: collapse; font-size: 17px; }
+  .dy th { text-align:left; font-size:15px; font-weight:600; color:var(--sub); padding:8px 6px; border-bottom:1px solid var(--line); } .dy td { padding:11px 6px; } .dy td:first-child, .dy th:first-child { width:56px; white-space:nowrap; } .dy tr.now td { background:var(--soft); font-weight:700; } .dy tr.now td:first-child { border-radius:8px 0 0 8px; } .dy tr.now td:last-child { border-radius:0 8px 8px 0; } .dyplace { font-size:19px; font-weight:700; margin:8px 0 4px; line-height:1.45; } .dycopy { margin:12px 0 4px; }
+  .tablet .dy th { font-size:calc(19 * var(--u)); padding:calc(10 * var(--u)) calc(8 * var(--u)); } .tablet .dy td { padding:calc(14 * var(--u)) calc(8 * var(--u)); } .tablet .dy td:first-child, .tablet .dy th:first-child { width:calc(80 * var(--u)); } .tablet .dyplace { font-size:calc(25 * var(--u)); }
   td { padding: 11px 0; border-bottom: 1px solid var(--line); } main tr:last-child td { border-bottom:0; } td.n { text-align:right; white-space:nowrap; }
   #pin { max-width: 420px; margin: 90px auto 40px; } #pinbox { padding:0 16px; }
   #pin input { width:100%; font-size: 30px; letter-spacing: 8px; text-align:center; padding: 12px; border: 2px solid var(--line); border-radius: 14px; }
@@ -681,7 +683,7 @@ function phoneHead() {
   else if (t === 'visit') h = '찾아가 섬겨요';
   else if (t === 'find') h = '소식지에서 찾기';
   else if (t === 'news') h = '교회 소식지';
-  else if (t === 'duty') h = (state.today ? +state.today.slice(5, 7) + '월 ' : '') + '당번';
+  else if (t === 'duty') h = '청소구역 · 청소담당 · 모임 차례';
   else if (t === 'meet') h = '구역 모임';
   else if (t === 'muse') h = '쌓인 묵상' + (muse ? ' ' + muse.total + '편' : '');
   else if (t === 'money') { var r = d && (demoOf(d) ? demoOf(d).report : d.report); h = r && !r.noYear && r.balance ? '잔액 ' + esc(r.balance) + (/원$/.test(r.balance) ? '' : '원') : '회계 보고'; }
@@ -865,21 +867,24 @@ function renderCare() {
   });
   $('tab-event').innerHTML = h + '</div>';
 
-  // 당번·청소구역 (이달 당번 카드만) · 모임 (기록 입력과 지난 모임)은 따로 된 화면 (사용자 요청)
-  var d = c.duty, m = +today.slice(5, 7);
-  h = '<div class="card"><h2>' + m + '월 당번</h2>';
+  // 당번·청소 (앱 v125, 사용자 요청 12월 27일): 카드 셋. 우리 구역 청소구역(1년 내내 같은 곳) · 그 해 청소담당 1~12월 · 모임 차례표 1~12월(구역모임·조모임)
+  // 자료는 시트 「월별 당번」(B2:D13, 청소구역은 B15). 이번 달 줄은 칠해 둔다. 비어 있으면 「정해지면 보여요」
+  var d = c.duty, m = +today.slice(5, 7), dy = c.dutyYear || { year: c.dutyNoYear || today.slice(0, 4), place: '', months: [] };
+  var yr = dy.year || today.slice(0, 4), thisYear = today.slice(0, 4) === String(yr), mo = function (i) { return dy.months[i] || {}; };
+  var dash = '<span class="muted">정해지면 보여요</span>', nowCls = function (i) { return thisYear && i === m - 1 ? ' class="now"' : ''; };
+  h = '<div class="card dy"><h2>' + esc(yr) + '년 우리구역 청소구역</h2>'
+    + (dy.place ? '<p class="dyplace">' + esc(dy.place) + '</p><p class="muted">1년 내내 같은 곳이에요.</p>' : '<p class="muted">정해지면 보여요.</p>') + '</div>';
+  h += '<div class="card dy"><h2>' + esc(yr) + '년 청소담당</h2><table><tr><th>월</th><th>청소담당</th></tr>';
+  for (var i = 0; i < 12; i++) h += '<tr' + nowCls(i) + '><td>' + (i + 1) + '월</td><td>' + (mo(i).clean ? esc(mo(i).clean) : dash) + '</td></tr>';
+  h += '</table></div><div class="card dy"><h2>모임 차례표</h2><table><tr><th>월</th><th>구역모임</th><th>조모임</th></tr>';
+  for (i = 0; i < 12; i++) h += '<tr' + nowCls(i) + '><td>' + (i + 1) + '월</td><td>' + (mo(i).meeting ? esc(mo(i).meeting) : dash) + '</td><td>' + (mo(i).group ? esc(mo(i).group) : dash) + '</td></tr>';
+  h += '</table>';
   if (d && (d.clean || d.meeting || d.group)) {
     var msg = '[61구역 ' + m + '월 당번 안내]\n'
-      + (d.clean ? '청소: ' + d.clean + '\n' : '') + (d.meeting ? '구역모임: ' + d.meeting + '\n' : '') + (d.group ? '조모임: ' + d.group + '\n' : '')
+      + (d.clean ? '청소: ' + d.clean + (dy.place ? ' (' + dy.place + ')' : '') + '\n' : '') + (d.meeting ? '구역모임: ' + d.meeting + '\n' : '') + (d.group ? '조모임: ' + d.group + '\n' : '')
       + (d.memo ? d.memo + '\n' : '') + '섬겨 주셔서 감사합니다.';
-    h += (d.clean ? '<div class="row"><span class="lbl">청소</span><span>' + esc(d.clean) + '</span></div>' : '')
-      + (d.meeting ? '<div class="row"><span class="lbl">구역모임</span><span>' + esc(d.meeting) + '</span></div>' : '')
-      + (d.group ? '<div class="row"><span class="lbl">조모임</span><span>' + esc(d.group) + '</span></div>' : '')
-      + (d.memo ? '<p class="muted">' + esc(d.memo) + '</p>' : '')
-      + '<div class="verse" style="font-size:17px;margin-top:10px;background:var(--bg);border-radius:10px;padding:10px">' + esc(msg) + '</div>'
-      + '<button class="btn light" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">당번 안내 문구 복사</button>';
-  } else if (c.dutyNoYear) h += '<p class="muted">시트 「월별 당번」은 ' + esc(c.dutyNoYear) + '년 것이라 ' + today.slice(0, 4) + '년 ' + m + '월 당번은 없습니다.</p>';
-  else h += '<p class="muted">시트 「월별 당번」에 ' + m + '월 당번을 넣으면 여기에 나오고, 보낼 안내 문구도 만들어져요.</p>';
+    h += '<button class="copy dycopy" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">' + m + '월 당번 안내 문구 복사</button>';
+  }
   $('tab-duty').innerHTML = h + '</div>';
   h = addBtn('meetForm', '＋ 구역 모임 기록하기') + '<div class="card hide" id="meetForm"><h2>구역 모임 기록</h2>'
     + '<p class="muted">모임 날 출석을 체크하고 간증을 요약해 두면, 그 달 경조사 소식과 함께 전도인께 드릴 보고서가 만들어져요. 같은 날짜로 다시 저장하면 고쳐져요.</p>'
@@ -2726,7 +2731,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 124;
+var APPV = 125;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
