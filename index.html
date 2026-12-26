@@ -724,9 +724,10 @@ function todayDraw() {
   var bm = (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7); }).sort(function (x, y) { return x.d - y.d; });
   if (bm.length) row(bm.slice(0, 3).map(function (p) { return '<span style="white-space:nowrap">' + esc(p.name) + ' ' + p.d + '일</span>'; }).join(', ') + (bm.length > 3 ? ' 외 ' + (bm.length - 3) + '명' : ''), +t.slice(5, 7) + '월 구원생일 · ' + bm.length + '명', '보기', "menuGo('bday')");
   if (!news) { try { news = JSON.parse(localStorage.getItem(NEWS_KEY)); } catch (e) {} }
-  var sun = addDays(t, (7 - wd) % 7), meal = news && (news.items || []).filter(function (x) { return x.k === '봉사 당번' && /식사/.test(x.t || '') && x.d === sun && x.x; }).sort(function (x, y) { return x.i < y.i ? 1 : -1; })[0];
+  // 이번 주 = 주일~토요일 (교회 기준, v124): 월~토에는 이번 주를 시작한 주일의 식사 당번을 보여 준다
+  var sun = addDays(t, -wd), meal = news && (news.items || []).filter(function (x) { return x.k === '봉사 당번' && /식사/.test(x.t || '') && x.d === sun && x.x; }).sort(function (x, y) { return x.i < y.i ? 1 : -1; })[0];
   if (!meal && d) setTimeout(todayNews, 2500);
-  if (meal) row(esc(meal.x), (wd ? '이번 주일 ' : '오늘 ') + '식사 당번');
+  if (meal) row(esc(meal.x), wd ? '이번 주(' + +sun.slice(5, 7) + '/' + +sun.slice(8, 10) + ' 주일) 식사 당번' : '오늘 식사 당번');
   if (c && c.duty && c.duty.clean) row(esc(c.duty.clean), +t.slice(5, 7) + '월 청소 당번');
   var ev = ((c && c.events) || []).filter(function (e) { return e.status !== '완료'; }).length; if (ev) row('챙길 일 ' + ev + '건', '경조사', '보기', "menuGo('event')");
   var nw = ((!room.demo && room.by[t.slice(0, 7)]) || []).filter(function (x) { return x.d === t; }).length; if (nw) row('새 글 ' + nw + '개', '오늘 올라온 말씀과 감사', '보기', "menuGo('room')");
@@ -736,7 +737,7 @@ function todayDraw() {
   }
   put('tab-today', h || '<p class="muted">불러오는 중…</p>');
 }
-/** 이번 주일 식사 당번이 폰에 둔 소식지 자료에 없으면 앱을 열 때 한 번만 받아 온다 (「검색」 화면이 쓰는 것과 같은 자료) */
+/** 이번 주(주일~토요일) 식사 당번이 폰에 둔 소식지 자료에 없으면 앱을 열 때 한 번만 받아 온다 (「검색」 화면이 쓰는 것과 같은 자료) */
 function todayNews() {
   if (!phone() || todayNews.done || newsBusy || !state.pin) return; todayNews.done = 1; newsBusy = true; var pin = state.pin;
   call('webNews', [pin], function (res) {
@@ -2197,7 +2198,9 @@ function newsScope(q, items) {
   }
   var issues = []; items.forEach(function (x) { if (x.i && issues.indexOf(x.i) < 0) issues.push(x.i); });
   issues.sort().reverse();
-  return { issue: issues[n] || '', n: n, label: label, q: q2.replace(/\s+/g, ' ').trim(), last: issues.length };
+  // 이번주 소식지 = 이번 주(주일~토요일) 안에 나온 소식지 (v124). 토요일에 다음 주일 소식지가 미리 들어와도 이번주는 그대로
+  var wk = newsWeek(n), pick = issues.filter(function (i) { return i >= wk[0] && i <= wk[1]; })[0] || '';
+  return { issue: pick, n: n, label: label, q: q2.replace(/\s+/g, ' ').trim(), last: issues.length };
 }
 // NEWS-SEARCH-END
 
@@ -2328,7 +2331,7 @@ function newsRun(keep, all) {
   if (!news) { out.innerHTML = '<div class="card muted">소식지를 불러오는 중입니다. 받으면 바로 찾아 드릴게요.</div>'; return; }
   var sc = all ? null : newsScope(q, news.items), h = '';
   if (sc) return newsOne(q, sc, keep);
-  var nx = !all && /다음\s*주(?!일)/.test(q) ? { n: -1, label: '다음주', q: q.replace(/다음\s*주(?!일)/, ' ') } : null, nxa = nx && newsWho(q, nx);
+  var nx = !all && /다음\s*주(?!일)/.test(q) && !/다다음\s*주/.test(q) ? { n: -1, label: '다음주', q: q.replace(/다음\s*주(?!일)/, ' ') } : null, nxa = nx && newsWho(q, nx);
   newsRun.pre = nxa ? nxa.html : '';
   var r = newsAsk(q, news.items, state.today);
   var when = r.label ? r.label + (r.a === r.b ? ' ' + koDate(r.a) : ' (' + koDate(r.a) + ' ~ ' + koDate(r.b) + ')') : r.a ? koDate(r.a) : '';
@@ -2352,10 +2355,11 @@ function newsRun(keep, all) {
   out.innerHTML = h;
   if (!keep) newsSee();
 }
-// 「누구야?」「몇 조야?」 질문은 당번 줄에서 그 주(월~일)의 당번을 찾아 답 카드 하나로 먼저 보여 준다 (사용자 선택 A, 12월 25일)
+// 「누구야?」「몇 조야?」 질문은 당번 줄에서 그 주(주일~토요일)의 당번을 찾아 답 카드 하나로 먼저 보여 준다 (사용자 선택 A, 12월 25일)
 // 이번주는 오늘이 든 주, 지난주는 그 앞 주. 소식지 한 장에 두 주일이 실려도 날짜로 고르고, 같은 당번이 여러 소식지에 있으면 새 소식지 것을 쓴다
+// 교회는 주일부터 토요일까지를 한 주로 센다 (사용자 지시 12월 27일, 앱 v124): 12/28(월)에도 「이번주」는 12/27 당번. 암송 주(월~일)는 그대로
 function newsWeek(n) {
-  var t = new Date(state.today + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7 - 7 * n);
+  var t = new Date(state.today + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - t.getUTCDay() - 7 * n);
   var a = t.toISOString().slice(0, 10); t.setUTCDate(t.getUTCDate() + 6); return [a, t.toISOString().slice(0, 10)];
 }
 function newsDuty(x) { return x.k === '봉사 당번' || (x.k === '월간 계획표' && /당번|봉사|도우미|청소|안\s*내|주차|헌금/.test(x.t || '')); }
@@ -2722,7 +2726,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 123;
+var APPV = 124;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
