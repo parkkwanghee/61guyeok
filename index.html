@@ -657,7 +657,7 @@ function viewSet() { var w = who(); document.documentElement.classList.toggle('t
 // 새 모습을 켠 폰(짧은 쪽 600 미만)에서만 html.phone 을 붙인다. 켜지 않은 폰, 태블릿 비밀번호, PC는 예전 모습(V120-60) 그대로다.
 // 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다. 총무 로그인 폰은 늘 새 모습(v126)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V09-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V10-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); return !w || w.role !== '부구역장' || w.view === 'tablet' || !uiSmall() ? '' : '<button class="btn" style="margin:12px 0 4px" onclick="event.stopPropagation();uiGo()">' + (phone() ? '예전 모습으로 보기' : '새 모습으로 보기') + '</button>'; }
 function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? null : 'new'); location.reload(); }
@@ -782,7 +782,10 @@ viewSet();
 var fitAt = 0;
 function fitCutout() {
   try {
-    if (Date.now() - fitAt < 400) return; fitAt = Date.now();
+    if (Date.now() - fitAt < 400) return;
+    // 이미 화면 전체(구멍 자리 포함)를 쓰고 있으면 건드리지 않는다. 바꿨다 되돌리면 화면이 한 번 튄다 (v132, 사용자 폰에서 소식지가 튐)
+    if (screen.height - innerHeight < 8) return;
+    fitAt = Date.now();
     if (!matchMedia('(display-mode: fullscreen)').matches) return;
     var m = document.querySelector('meta[name=viewport]'), c = m && m.content;
     if (!c || c.indexOf('viewport-fit=cover') < 0) return;
@@ -2162,7 +2165,7 @@ function showBulletin(html) {
   // 내용은 반드시 창을 보이게 한 뒤에 넣는다. 숨긴 채 넣으면 PC 크롬·엣지에서 가끔 하얗게 빈 화면이 된다 (v64)
   bulFrame(html + fix);
   // 폰에 따라 소식지를 열면 크롬이 카메라 구멍·아래 바 자리를 놓아 버려 위아래 띠가 생긴다(사용자 폰). 열 때와 다 그린 뒤에 다시 알린다 (v131)
-  [150, 700, 1600].forEach(function (t) { setTimeout(fitCutout, t); });
+  setTimeout(fitCutout, 600);
 }
 function openBulletin(date) {
   var cached = bulGet(date);
@@ -2815,7 +2818,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 131;
+var APPV = 132;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
