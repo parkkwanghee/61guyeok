@@ -292,6 +292,7 @@
     --tabh:0px; --rx:42px; --px:18px; --HB:200px; --H:var(--HB);
     --main:#1f6b57; --soft:#dff0e6; --mk:#cfe8c9; --headink:#1d4a3c; --gold:var(--main); --acc:var(--main);
     --s0:#3f93a8; --s1:#7dbcc0; --s2:#ffd9b0; --su:#fff3cf; --w0:#7fc0c4; --w1:#2f8795; --mt:#6fa9ad; --h1:#7fb069; --gr:#4f8f56; --h2:#6fae6c; }
+  html.phone, .phone body { overscroll-behavior-x:none; }   /* 옆으로 밀어 탭을 넘길 때 크롬이 「뒤로 가기」로 받지 않게 (v130) */
   .phone[data-g=today] { --main:#176a78; --soft:#dcedf0; --headink:#114e59; }
   .phone[data-g=meet] { --main:#2c5f9e; --soft:#e0eaf6; --mk:#c9def5; --headink:#20487a; --s0:#3a86c8; --s1:#8cc6ea; --s2:#e4f4f4; --su:#fffbe0; --w0:#79c3dc; --w1:#2f86b3; --mt:#88b9cc; --h1:#8fbf72; --gr:#5a9660; --h2:#7bb574; }
   .phone[data-g=care] { --main:#a3402c; --soft:#fbe6de; --mk:#ffd0c2; --headink:#7d2f1f; --s0:#6a5a94; --s1:#b0708f; --s2:#ffab8a; --su:#fff0c2; --w0:#d79aa0; --w1:#7a6795; --mt:#a0759b; --h1:#c98b4e; --gr:#9c5f3c; --h2:#dba05c; }
@@ -311,7 +312,7 @@
   .phone .land .shp.a { left:44px; } .phone .land .shp.b { left:92px; } .phone .land .shp.c { right:48px; bottom:46px; }
   .phone:not([data-g=today]) .land .shp.a { left:auto; right:112px; width:36px; height:26px; bottom:25px; } .phone:not([data-g=today]) .land .shp.b { left:auto; right:78px; width:29px; height:21px; } .phone:not([data-g=today]) .land .shp.c { right:24px; bottom:34px; }
   .phone .land .hi { position:absolute; left:20px; right:16px; top:calc(50px + var(--sat)); color:#fff; font-size:25px; line-height:1.3; font-weight:700; letter-spacing:-.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 6px rgba(20,40,50,.6); }
-  .phone[data-g=today] .land .hi { font-size:min(33px, 8.4vw); line-height:1.28; } .phone:has(#tab-word:not(.hide) .acc.open) .land :is(.hi, .shp, .sun) { display:none; }
+  .phone[data-g=today] .land .hi { font-size:min(25px, 6.6vw); line-height:1.3; }   /* 「오늘도 말씀으로 시작해요」는 제목(29px)보다 한 단계 작게 (v130, 사용자 요청. 전에는 33px) */ .phone:has(#tab-word:not(.hide) .acc.open) .land :is(.hi, .shp, .sun) { display:none; }
   .phone .land .rg { position:absolute; z-index:2; left:22px; right:calc(var(--rx) + 14px); bottom:-22px; height:42px; display:flex; justify-content:space-between; pointer-events:none; } .phone .land .rg i { width:8px; border-radius:6px; background:linear-gradient(90deg,#8d9692,#eef1ef 45%,#7a837f); }
   .phone header { position:absolute; z-index:3; left:0; right:0; top:var(--sat); height:52px; padding:8px 18px 0 20px; gap:6px; margin:0; color:#fff; text-shadow:0 1px 5px rgba(20,40,50,.65); }
   .phone header h1 { font-size:29px; font-weight:800; } .phone header .no { padding:0; background:none; font-size:29px; line-height:1.4; font-weight:800; letter-spacing:-.03em; } .phone header .hd, .phone header .hd .wkno { color:#fff; font-size:17px; font-weight:700; letter-spacing:-.03em; } .phone header .hd .wkno { display:inline-block; margin-left:2px; padding:1px 7px 0; border-radius:10px; background:#c62828; color:#fff; line-height:1.35; text-shadow:none; }   /* 주차 숫자: 빨간 바탕에 흰 숫자 (v129, 사용자 요청: 하늘 위에서 잘 보이게. 흰 글자와 대비 5.6:1) */
@@ -477,12 +478,12 @@ splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각
   </main>
   <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--main);border:2px solid var(--main);border-radius:99px;padding:10px 22px">📲 폰에 앱으로 설치</button><button id="homeBtn" class="hide" onclick="goHome()" style="display:block;margin:4px auto 0;font-size:19px;font-weight:600;color:var(--main);background:#fff;border:0;border-radius:99px;padding:12px 30px;min-height:48px">🏠 홈으로</button></footer>
 </div>
-<div id="bulletin" class="hide" style="position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;padding-top:var(--sat)">
+<div id="bulletin" class="hide" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:var(--sat)">
   <div style="flex:none;display:flex;background:var(--bg);border-bottom:1px solid var(--line)">
     <button onclick="closeBulletin()" style="flex:1;font-size:19px;font-weight:600;padding:14px;border:0;background:none;color:var(--main)">✕ 소식지 닫기</button>
     <button id="bulletinOld" onclick="closeBulletin();setTab('news')" style="flex:none;font-size:17px;padding:14px 16px;border:0;border-left:1px solid var(--line);background:none;color:var(--main)">지난 소식지</button>
   </div>
-  <iframe id="bulletinFrame" title="교회 소식지" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" style="flex:1;border:0;width:100%"></iframe>
+  <iframe id="bulletinFrame" title="교회 소식지" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" style="flex:1;border:0;width:100%;background:#fff"></iframe>
 </div>
 <div id="duesPop" class="hide gone" role="dialog" aria-modal="true" onclick="duesClose()"></div>
 <button id="infoBtn" class="hide" onclick="logoutShow(false);appInfo()">앱 정보</button>
@@ -654,7 +655,7 @@ function viewSet() { var w = who(); document.documentElement.classList.toggle('t
 // 새 모습을 켠 폰(짧은 쪽 600 미만)에서만 html.phone 을 붙인다. 켜지 않은 폰, 태블릿 비밀번호, PC는 예전 모습(V120-60) 그대로다.
 // 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다. 총무 로그인 폰은 늘 새 모습(v126)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V07-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V08-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); return !w || w.role !== '부구역장' || w.view === 'tablet' || !uiSmall() ? '' : '<button class="btn" style="margin:12px 0 4px" onclick="event.stopPropagation();uiGo()">' + (phone() ? '예전 모습으로 보기' : '새 모습으로 보기') + '</button>'; }
 function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? null : 'new'); location.reload(); }
@@ -1082,6 +1083,42 @@ function goToday() { if (state.date !== state.today) swap(function () { fetchDay
 document.querySelectorAll('nav .groups button').forEach(function (b) {
   b.addEventListener('click', function () { menuGo(GROUP_FIRST[b.getAttribute('data-g')]); });
 });
+// 옆으로 밀면 다음 묶음 (v130, 사용자 요청). 새 모습 폰에서만: 왼쪽으로 밀면 오늘→말씀→모임→섬김→묵상→회계, 오른쪽은 거꾸로. 끝에서 멈춤
+// 세로 스크롤·두 손가락 확대·글 입력·팝업·옆으로 넘기는 칸·화면 가장자리(안드로이드 「뒤로」 몸짓)에서는 하지 않는다
+(function () {
+  var sx = 0, sy = 0, st = 0, on = false;
+  function hScroll(el) {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 2) { var o = getComputedStyle(el).overflowX; if (o === 'auto' || o === 'scroll') return true; }
+    }
+    return false;
+  }
+  function popOpen() {   // 여는 화면·소식지·회계 보고·구절 메뉴·팝업이 떠 있으면 하지 않는다
+    return ['splash', 'bulletin', 'report', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
+      var e = $(id); return e && !e.classList.contains('gone') && getComputedStyle(e).display !== 'none';
+    });
+  }
+  document.addEventListener('touchstart', function (e) {
+    on = false;
+    if (!phone() || e.touches.length !== 1 || $('app').classList.contains('hide')) return;
+    var t = e.touches[0], el = e.target;
+    if (t.clientX < 24 || t.clientX > innerWidth - 24) return;
+    if (!el.closest || !el.closest('#app main') || el.closest('input, textarea, select, [contenteditable]') || hScroll(el) || popOpen()) return;
+    sx = t.clientX; sy = t.clientY; st = Date.now(); on = true;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) { if (on && e.touches.length > 1) on = false; }, { passive: true });
+  document.addEventListener('touchcancel', function () { on = false; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!on) return; on = false;
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - st > 900) return;
+    var sel = window.getSelection && String(getSelection()); if (sel) return;
+    var bs = [].filter.call(document.querySelectorAll('nav .groups button'), function (b) { return b.offsetWidth > 0; });
+    var i = bs.findIndex(function (b) { return b.classList.contains('on'); }), j = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || j < 0 || j >= bs.length) return;
+    bs[j].click();
+  }, { passive: true });
+})();
 document.querySelectorAll('nav .subs button').forEach(function (b) {
   b.addEventListener('click', function () {
     var t = b.getAttribute('data-tab');
@@ -1131,7 +1168,7 @@ function monday(ymd) { var p = ymd.split('-'); return addDays(ymd, -((new Date(D
 function sameWeek(a, b) { return !!a && !!b && monday(a) === monday(b); }
 function md(ymd) { return +ymd.slice(5, 7) + '/' + +ymd.slice(8, 10); }
 // 제목줄 오른쪽: 오늘 날짜와 오늘의 암송 주차 「12월 25일(금)-52」 (사용자 요청)
-function headDate() { $('headDate').innerHTML = esc(koDate(kstToday()).replace(' (', '(')) + (state.todayWeek ? '-<b class="wkno">' + esc(state.todayWeek) + '</b>' : ''); }
+function headDate() { $('headDate').innerHTML = esc(koDate(kstToday()).replace(' (', '(')) + (state.todayWeek ? ' - <b class="wkno">' + esc(state.todayWeek) + '</b>' : ''); }
 // 「12/21~27」, 달이 바뀌면 「12/28~1/3」 (사용자 요청)
 function mdRange(a, b) { return md(a) + '~' + (a.slice(5, 7) === b.slice(5, 7) ? +b.slice(8, 10) : md(b)); }
 // 보고 있는 주의 이름: 이번주·지난주·다음주, 더 멀면 「2주 전」·「3주 후」
@@ -2770,7 +2807,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 129;
+var APPV = 130;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
