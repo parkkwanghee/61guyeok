@@ -676,7 +676,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V12-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V13-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -763,10 +763,14 @@ function todayDraw() {
   var bm = (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7); }).sort(function (x, y) { return x.d - y.d; });
   if (bm.length) row(bm.slice(0, 3).map(function (p) { return '<span style="white-space:nowrap">' + esc(p.name) + ' ' + p.d + '일</span>'; }).join(', ') + (bm.length > 3 ? ' 외 ' + (bm.length - 3) + '명' : ''), +t.slice(5, 7) + '월 구원생일 · ' + bm.length + '명', '보기', "menuGo('bday')");
   if (!news) { try { news = JSON.parse(localStorage.getItem(NEWS_KEY)); } catch (e) {} }
-  // 이번 주 = 주일~토요일 (교회 기준, v124): 월~토에는 이번 주를 시작한 주일의 식사 당번을 보여 준다
-  var sun = addDays(t, -wd), meal = news && (news.items || []).filter(function (x) { return x.k === '봉사 당번' && /식사/.test(x.t || '') && x.d === sun && x.x; }).sort(function (x, y) { return x.i < y.i ? 1 : -1; })[0];
+  // 식사 당번 (v135, 사용자 요청 12월 28일): 주일에는 그날 당번, 월~토요일에는 다가오는 주일 당번을 「다음 주」로 보여 준다.
+  // 소식지마다 「이번 주」「다음 주」 당번이 날짜와 함께 실려 있다. 다음 주일 것이 아직 없으면 틀린 것 대신 안내만 한다.
+  // 「검색」 답과 「당번·청소」 화면은 그대로(이번 주 = 주일~토요일)
+  var sun = wd ? addDays(t, 7 - wd) : t, mlab = wd ? '다음 주(' + +sun.slice(5, 7) + '/' + +sun.slice(8, 10) + ' 주일) 식사 당번' : '오늘 식사 당번';
+  var meal = news && (news.items || []).filter(function (x) { return x.k === '봉사 당번' && /식사/.test(x.t || '') && x.d === sun && x.x; }).sort(function (x, y) { return x.i < y.i ? 1 : -1; })[0];
   if (!meal && d) setTimeout(todayNews, 2500);
-  if (meal) row(esc(meal.x), wd ? '이번 주(' + +sun.slice(5, 7) + '/' + +sun.slice(8, 10) + ' 주일) 식사 당번' : '오늘 식사 당번');
+  if (meal) row(esc(meal.x), mlab);
+  else if (wd && news && (news.items || []).length) row('<span style="font-weight:500;font-size:.86em">새 소식지가 나오면 보여요</span>', mlab);
   // 이번 달 청소 당번·구역모임·조모임 (v128, 사용자 요청 12월 27일). 시트 「월별 당번」의 그 해 그 달 줄만
   // 단, 2026년 12월 한 달만은 1월분을 미리 보여 준다(사용자 요청, 일회성). 2027년 12월에는 그대로 12월 것
   var dyr = c && c.dutyYear, tm = +t.slice(5, 7), ty = t.slice(0, 4);
@@ -784,7 +788,7 @@ function todayDraw() {
   }
   put('tab-today', h || '<p class="muted">불러오는 중…</p>');
 }
-/** 이번 주(주일~토요일) 식사 당번이 폰에 둔 소식지 자료에 없으면 앱을 열 때 한 번만 받아 온다 (「검색」 화면이 쓰는 것과 같은 자료) */
+/** 「오늘」에 보일 식사 당번(주일엔 그날, 월~토엔 다음 주일)이 폰에 둔 소식지 자료에 없으면 앱을 열 때 한 번만 받아 온다 (「검색」 화면이 쓰는 것과 같은 자료) */
 function todayNews() {
   if (!phone() || todayNews.done || newsBusy || !state.pin) return; todayNews.done = 1; newsBusy = true; var pin = state.pin;
   call('webNews', [pin], function (res) {
@@ -2840,7 +2844,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 134;
+var APPV = 135;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
