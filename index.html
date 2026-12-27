@@ -779,8 +779,10 @@ viewSet();
 // requestFullscreen은 부르지 않는다: 크롬 안내 글이 아래 메뉴를 가리고, 첫 「뒤로」가 전체 화면을 끄는 데 쓰인다 (사용자 말씀으로 v90에서 뺌)
 // 카메라 구멍 자리까지 쓰기 (v129, 사용자 요청). 설치 앱을 다시 불러오면(새 판 받기 등) 크롬이 viewport-fit=cover를 잊어 맨 위에 흰 띠가 생긴다.
 // 화면 설정 글을 잠깐 바꿨다 되돌리면 크롬이 다시 읽어 구멍 자리까지 그린다. 전체 화면 설치 앱에서만
+var fitAt = 0;
 function fitCutout() {
   try {
+    if (Date.now() - fitAt < 400) return; fitAt = Date.now();
     if (!matchMedia('(display-mode: fullscreen)').matches) return;
     var m = document.querySelector('meta[name=viewport]'), c = m && m.content;
     if (!c || c.indexOf('viewport-fit=cover') < 0) return;
@@ -791,6 +793,8 @@ function fitCutout() {
 setTimeout(fitCutout, 300);
 addEventListener('pageshow', function (e) { if (e.persisted) fitCutout(); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fitCutout, 200); });
+// 시스템 바가 잠깐 나왔다 들어가는 등 창 크기가 바뀌면 한 번 더 (설정 글을 바꿔서 생기는 크기 변화로 되풀이하지 않게 2초에 한 번만)
+var fitRz = 0; addEventListener('resize', function () { if (Date.now() - fitRz < 2000) return; fitRz = Date.now(); setTimeout(fitCutout, 500); });
 function myName() { var w = who(); if (w) return w.name; try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
 function nameOpts(sel) {
   var ps = (state.data && state.data.care && state.data.care.people) || [];
@@ -2146,8 +2150,8 @@ function showBulletin(html) {
   // 소식지는 따로 만든 화면이지만 지난 것과 새 것 모두 같은 색 이름(--navy, --gold …)을 쓴다. 원본은 두고 보여 줄 때만 앱 색으로 바꾼다
   var cs = getComputedStyle(document.documentElement), c = function (n) { return cs.getPropertyValue('--' + n).trim(); };
   var tint = 'html:root:root{--bg:' + c('bg') + '!important;--paper:#fff!important;--ink:' + c('ink') + '!important;--ink-soft:' + c('sub') + '!important;--line:' + c('line') + '!important;--navy:' + c('main') + '!important;--on-navy:#fff!important;--gold:' + c('main') + '!important;--gold-soft:' + c('bar') + '!important;--ok:' + c('green') + '!important;--no:' + c('red') + '!important;color-scheme:light!important}'
-    + '.tl li.past{opacity:.78!important}.nav{background:' + c('head') + '!important}.nav a{color:' + c('headink') + '!important;opacity:1!important}.m.main{--gold:' + c('head') + '}';
-  var fix = '<style>' + tint + 'main [id]{scroll-margin-top:64px}nav a.on:not(.g61on){background:transparent!important;color:' + c('headink') + '!important}nav a.g61on{background:' + c('main') + '!important;color:#fff!important;font-weight:700!important;box-shadow:none}nav a{transition:transform .1s}nav a:active{transform:scale(.92);background:' + c('acc') + '!important}</style><script>(function(){var L=[].slice.call(document.querySelectorAll("nav a[href^=\'#\']")),lock=0;var cur0=null;function mark(id){if(id===cur0)return;cur0=id;L.forEach(function(a){var on=a.getAttribute("href")==="#"+id;a.classList.toggle("g61on",on);var n=a.parentElement;while(n&&n.scrollWidth<=n.clientWidth)n=n.parentElement;if(on&&n&&n!==document.body&&n!==document.documentElement){n.scrollTo({left:a.offsetLeft-(n.clientWidth-a.offsetWidth)/2,behavior:"smooth"});}});}var M=document.querySelector("main")||document.body,turn=0;function go(t){var me=++turn;M.style.transition="opacity .5s ease-in";M.style.opacity=0;setTimeout(function(){if(me!==turn)return;lock=Date.now();var y=0;if(t){var h=t.querySelector("h1,h2,h3")||t,b=(document.querySelector("nav")||{}).offsetHeight||0;y=Math.max(0,h.getBoundingClientRect().top+window.pageYOffset-b-12);M.style.paddingBottom="";var lack=y+window.innerHeight-document.documentElement.scrollHeight;if(lack>0)M.style.paddingBottom=(parseFloat(getComputedStyle(M).paddingBottom)||0)+lack+"px";}window.scrollTo({top:y,left:0,behavior:"instant"});M.style.transition="opacity .8s ease-out";M.style.opacity=1;},540);}document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\'#\']");if(!a)return;e.preventDefault();var id=decodeURIComponent(a.getAttribute("href").slice(1));var t=id?document.getElementById(id):null;mark(id);lock=Date.now();go(t);},true);window.addEventListener("scroll",function(){if(Date.now()-lock<900)return;var cur=null,y=(document.querySelector("nav")||{}).offsetHeight||60;L.forEach(function(a){var t=document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));if(t&&t.getBoundingClientRect().top<=y+40)cur=t.id;});if(cur)mark(cur);},{passive:true});})();<\/script>';
+    + '.tl li.past{opacity:.78!important}.nav{background:' + c('main') + '!important}.nav a{color:#fff!important;font-weight:700!important;opacity:1!important}.m.main{--gold:' + c('head') + '}';   // 위 차례 줄: 진한 바탕에 흰 굵은 글씨 (v131, 사용자 요청)
+  var fix = '<style>' + tint + 'main [id]{scroll-margin-top:64px}nav a.on:not(.g61on){background:transparent!important;color:#fff!important}nav a.g61on{background:#fff!important;color:' + c('main') + '!important;font-weight:800!important;box-shadow:none}nav a{transition:transform .1s}nav a:active{transform:scale(.92);background:' + c('acc') + '!important}</style><script>(function(){var L=[].slice.call(document.querySelectorAll("nav a[href^=\'#\']")),lock=0;var cur0=null;function mark(id){if(id===cur0)return;cur0=id;L.forEach(function(a){var on=a.getAttribute("href")==="#"+id;a.classList.toggle("g61on",on);var n=a.parentElement;while(n&&n.scrollWidth<=n.clientWidth)n=n.parentElement;if(on&&n&&n!==document.body&&n!==document.documentElement){n.scrollTo({left:a.offsetLeft-(n.clientWidth-a.offsetWidth)/2,behavior:"smooth"});}});}var M=document.querySelector("main")||document.body,turn=0;function go(t){var me=++turn;M.style.transition="opacity .5s ease-in";M.style.opacity=0;setTimeout(function(){if(me!==turn)return;lock=Date.now();var y=0;if(t){var h=t.querySelector("h1,h2,h3")||t,b=(document.querySelector("nav")||{}).offsetHeight||0;y=Math.max(0,h.getBoundingClientRect().top+window.pageYOffset-b-12);M.style.paddingBottom="";var lack=y+window.innerHeight-document.documentElement.scrollHeight;if(lack>0)M.style.paddingBottom=(parseFloat(getComputedStyle(M).paddingBottom)||0)+lack+"px";}window.scrollTo({top:y,left:0,behavior:"instant"});M.style.transition="opacity .8s ease-out";M.style.opacity=1;},540);}document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\'#\']");if(!a)return;e.preventDefault();var id=decodeURIComponent(a.getAttribute("href").slice(1));var t=id?document.getElementById(id):null;mark(id);lock=Date.now();go(t);},true);window.addEventListener("scroll",function(){if(Date.now()-lock<900)return;var cur=null,y=(document.querySelector("nav")||{}).offsetHeight||60;L.forEach(function(a){var t=document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));if(t&&t.getBoundingClientRect().top<=y+40)cur=t.id;});if(cur)mark(cur);},{passive:true});})();<\/script>';
   $('bulletinOld').classList.toggle('hide', !(state.data && state.data.bulletins && state.data.bulletins.length > 1));
   // 소식지도 서서히 열고 닫는다
   clearTimeout(bulTimer);
@@ -2157,6 +2161,8 @@ function showBulletin(html) {
   document.body.style.overflow = 'hidden';
   // 내용은 반드시 창을 보이게 한 뒤에 넣는다. 숨긴 채 넣으면 PC 크롬·엣지에서 가끔 하얗게 빈 화면이 된다 (v64)
   bulFrame(html + fix);
+  // 폰에 따라 소식지를 열면 크롬이 카메라 구멍·아래 바 자리를 놓아 버려 위아래 띠가 생긴다(사용자 폰). 열 때와 다 그린 뒤에 다시 알린다 (v131)
+  [150, 700, 1600].forEach(function (t) { setTimeout(fitCutout, t); });
 }
 function openBulletin(date) {
   var cached = bulGet(date);
@@ -2180,7 +2186,7 @@ function closeBulletin() {
   bulOpen = null;
   $('bulletin').classList.add('gone'); document.body.style.overflow = '';
   clearTimeout(bulTimer);
-  bulTimer = setTimeout(function () { $('bulletin').classList.add('hide'); bulFrame(''); }, 420);
+  bulTimer = setTimeout(function () { $('bulletin').classList.add('hide'); bulFrame(''); setTimeout(fitCutout, 100); }, 420);
 }
 
 // ===== 소식지 검색 (드라이브에 넣은 한글 파일 → 시트 「소식지검색」 → 폰에서 찾기) =====
