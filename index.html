@@ -314,7 +314,9 @@
   .phone[data-g=today] .land .hi { font-size:min(33px, 8.4vw); line-height:1.28; } .phone:has(#tab-word:not(.hide) .acc.open) .land :is(.hi, .shp, .sun) { display:none; }
   .phone .land .rg { position:absolute; z-index:2; left:22px; right:calc(var(--rx) + 14px); bottom:-22px; height:42px; display:flex; justify-content:space-between; pointer-events:none; } .phone .land .rg i { width:8px; border-radius:6px; background:linear-gradient(90deg,#8d9692,#eef1ef 45%,#7a837f); }
   .phone header { position:absolute; z-index:3; left:0; right:0; top:var(--sat); height:52px; padding:8px 18px 0 20px; gap:6px; margin:0; color:#fff; text-shadow:0 1px 5px rgba(20,40,50,.65); }
-  .phone header h1 { font-size:25px; font-weight:700; } .phone header .no { padding:0; background:none; font-size:25px; line-height:1.4; font-weight:700; letter-spacing:-.03em; } .phone header .hd, .phone header .hd .wkno { color:#fff; font-size:17px; font-weight:700; letter-spacing:-.03em; } .phone header .hd .wkno { color:#ff6b5e; text-shadow:0 1px 4px rgba(40,10,10,.55); }   /* 주차 숫자만 빨갛게 (사용자 요청, v128) */
+  .phone header h1 { font-size:29px; font-weight:800; } .phone header .no { padding:0; background:none; font-size:29px; line-height:1.4; font-weight:800; letter-spacing:-.03em; } .phone header .hd, .phone header .hd .wkno { color:#fff; font-size:17px; font-weight:700; letter-spacing:-.03em; } .phone header .hd .wkno { display:inline-block; margin-left:2px; padding:1px 7px 0; border-radius:10px; background:#c62828; color:#fff; line-height:1.35; text-shadow:none; }   /* 주차 숫자: 빨간 바탕에 흰 숫자 (v129, 사용자 요청: 하늘 위에서 잘 보이게. 흰 글자와 대비 5.6:1) */
+  /* 「61 섬김일지」: 오늘~회계 모두 조금 크고 굵게, 그림자를 짙게 (v129, 사용자 요청) */
+  .phone header .no, .phone header h1 { text-shadow:0 1px 2px rgba(8,28,38,.85), 0 0 10px rgba(8,28,38,.5); }
   /* 오른쪽 색 찾아보기표: 어느 화면에서든 같은 자리 */
   .phone nav .groups { left:auto; right:0; top:calc(var(--HB) + var(--sat)); bottom:10px; width:var(--rx); height:auto; max-height:412px; padding:0; grid-template-columns:none; grid-template-rows:repeat(6,minmax(0,1fr)); gap:5px; background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
   .phone nav .groups button { display:flex !important; width:34px; border-radius:0 10px 10px 0; background:var(--tc); color:#fff; font-size:18px; font-weight:700; letter-spacing:0; } .phone nav .groups button span { writing-mode:vertical-rl; text-orientation:upright; line-height:1; letter-spacing:.08em; } .phone nav .groups svg { display:none; }
@@ -354,7 +356,7 @@
   /* 첫 화면 「오늘」 */
   .phone #tab-today:not(.hide) { display:block; } .tdr { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); } .tdr div { flex:1; min-width:0; } .tdr b { display:block; font-size:22px; line-height:1.35; letter-spacing:-.04em; } .tdr small { display:block; font-size:17px; line-height:1.4; color:var(--sub); letter-spacing:-.02em; }
   .tdr button { flex:none; min-width:66px; min-height:50px; padding:4px 12px; border:0; border-radius:7px; background:#1f6b57; color:#fff; font-size:19px; font-weight:700; } .tdp { margin:16px 0 0; font-family:"G61 Pen","Nanum Pen Script",cursive; font-size:30px; line-height:1.2; color:#1f4fa0; }
-  @media (max-width:379px) { .phone { --px:14px; --rx:40px; } .phone nav .groups button { width:33px; } .phone nav .groups button.on { width:38px; } .phone header h1, .phone header .no { font-size:22px; } .tdr b { font-size:20px; } .tdr small { font-size:16px; } .phone table { font-size:16px; } }
+  @media (max-width:379px) { .phone { --px:14px; --rx:40px; } .phone nav .groups button { width:33px; } .phone nav .groups button.on { width:38px; } .phone header h1, .phone header .no { font-size:25px; } .tdr b { font-size:20px; } .tdr small { font-size:16px; } .phone table { font-size:16px; } }
   @media (max-height:480px) { .phone, .phone[data-g=today] { --H:64px; } .phone .land :is(.hi, .shp) { display:none; } .phone nav .groups { top:calc(66px + var(--sat)); bottom:4px; gap:2px; } .phone nav .groups button, .phone nav .groups button.on { font-size:16px; } .phone nav .groups button span { writing-mode:horizontal-tb; letter-spacing:0; } }
   @media (prefers-reduced-motion:reduce) { .phone body, .phone nav, .phone .land stop { transition:none; } }
   @media print { .phone body { background:#fff; } }
@@ -652,7 +654,7 @@ function viewSet() { var w = who(); document.documentElement.classList.toggle('t
 // 새 모습을 켠 폰(짧은 쪽 600 미만)에서만 html.phone 을 붙인다. 켜지 않은 폰, 태블릿 비밀번호, PC는 예전 모습(V120-60) 그대로다.
 // 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다. 총무 로그인 폰은 늘 새 모습(v126)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V06-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V07-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); return !w || w.role !== '부구역장' || w.view === 'tablet' || !uiSmall() ? '' : '<button class="btn" style="margin:12px 0 4px" onclick="event.stopPropagation();uiGo()">' + (phone() ? '예전 모습으로 보기' : '새 모습으로 보기') + '</button>'; }
 function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? null : 'new'); location.reload(); }
@@ -772,6 +774,20 @@ function phoneDraw() { if (!phone()) return; readDraw(); todayDraw(); phoneHead(
 viewSet();
 // 폰과 태블릿의 위아래 시스템 바는 설치 정보(manifest)의 display:fullscreen이 숨긴다 (사용자 요청). 화면 끝에서 쓸어 올리면 3초쯤 보인다.
 // requestFullscreen은 부르지 않는다: 크롬 안내 글이 아래 메뉴를 가리고, 첫 「뒤로」가 전체 화면을 끄는 데 쓰인다 (사용자 말씀으로 v90에서 뺌)
+// 카메라 구멍 자리까지 쓰기 (v129, 사용자 요청). 설치 앱을 다시 불러오면(새 판 받기 등) 크롬이 viewport-fit=cover를 잊어 맨 위에 흰 띠가 생긴다.
+// 화면 설정 글을 잠깐 바꿨다 되돌리면 크롬이 다시 읽어 구멍 자리까지 그린다. 전체 화면 설치 앱에서만
+function fitCutout() {
+  try {
+    if (!matchMedia('(display-mode: fullscreen)').matches) return;
+    var m = document.querySelector('meta[name=viewport]'), c = m && m.content;
+    if (!c || c.indexOf('viewport-fit=cover') < 0) return;
+    m.content = c.replace(/,\s*viewport-fit=cover/, '');
+    setTimeout(function () { m.content = c; }, 120);
+  } catch (e) {}
+}
+setTimeout(fitCutout, 300);
+addEventListener('pageshow', function (e) { if (e.persisted) fitCutout(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fitCutout, 200); });
 function myName() { var w = who(); if (w) return w.name; try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
 function nameOpts(sel) {
   var ps = (state.data && state.data.care && state.data.care.people) || [];
@@ -2754,7 +2770,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 128;
+var APPV = 129;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
