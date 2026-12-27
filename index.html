@@ -673,19 +673,23 @@ if (screen.orientation) screen.orientation.addEventListener('change', rotMsg); a
 document.addEventListener('visibilitychange', function () { if (!document.hidden && !portraitOn) setTimeout(portraitSet, 300); });
 // ===== 폰 새 모습 「풍경 일지」 (사용자가 고른 4안, 2026-12-25) =====
 // 새 모습을 켠 폰(짧은 쪽 600 미만)에서만 html.phone 을 붙인다. 켜지 않은 폰, 태블릿 비밀번호, PC는 예전 모습(V120-60) 그대로다.
-// 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다. 총무 로그인 폰은 늘 새 모습(v126)
+// 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
+// 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V11-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V12-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
-function uiBtn() { var w = who(); return !w || w.role !== '부구역장' || w.view === 'tablet' || !uiSmall() ? '' : '<button class="btn" style="margin:12px 0 4px" onclick="event.stopPropagation();uiGo()">' + (phone() ? '예전 모습으로 보기' : '새 모습으로 보기') + '</button>'; }
-function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? null : 'new'); location.reload(); }
+function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
+  // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
+  var b = function (on, t) { return '<button class="btn" style="flex:1;margin:0;padding:10px 4px;font-size:16px;opacity:1' + (on ? ';cursor:default' : ';background:#fff;color:var(--main);box-shadow:inset 0 0 0 2px var(--main)') + '" aria-pressed="' + on + '"' + (on ? ' disabled' : ' onclick="event.stopPropagation();uiGo()"') + '>' + t + '</button>'; };
+  return '<p style="margin:14px 0 6px;font-weight:700">화면 모습</p><div class="uiPick" style="display:flex;gap:8px;margin-bottom:4px">' + b(phone(), '새 모습') + b(!phone(), '예전 모습') + '</div>'; }
+function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? 'old' : null); location.reload(); }
 function phone() { return document.documentElement.classList.contains('phone'); }
 function phoneSet(tablet) {
-  // 총무 비밀번호로 들어온 폰은 늘 새 모습 (앱 v126, 사용자 요청 12월 27일). 켜고 끄는 단추는 없고, 로그아웃하면 그 폰의 원래 모습으로 돌아간다
-  var w = who(), mine = load(UI_KEY) === 'new' || (!!w && w.role === '총무'), was = phone();
+  // 폰은 「예전 모습」을 고른 때만 예전 모습. 아무것도 고르지 않았거나 예전 판에서 'new'로 켜 둔 폰은 새 모습 (앱 v134)
+  var mine = load(UI_KEY) !== 'old', was = phone();
   document.documentElement.classList.toggle('phone', !tablet && mine && uiSmall());
   if (!phone() && state.tab === 'today') setTab('word');
-  else if (phone() && !was && state.tab === 'word') {   // 막 들어와 새 모습이 켜졌으면(총무 로그인) 첫 화면도 「오늘」
+  else if (phone() && !was && state.tab === 'word') {   // 막 들어와 새 모습이 켜졌으면 첫 화면도 「오늘」
     if (typeof HOME === 'object' && HOME) HOME.tab = 'today';
     if (state.data) setTab('today'); else { state.tab = 'today'; setTimeout(function () { if (state.data && phone() && state.tab === 'today') setTab('today'); }, 0); }
   }
@@ -2836,7 +2840,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 133;
+var APPV = 134;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
