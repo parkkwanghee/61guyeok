@@ -292,6 +292,8 @@
     --tabh:0px; --rx:42px; --px:18px; --HB:200px; --H:var(--HB);
     --main:#1f6b57; --soft:#dff0e6; --mk:#cfe8c9; --headink:#1d4a3c; --gold:var(--main); --acc:var(--main);
     --s0:#3f93a8; --s1:#7dbcc0; --s2:#ffd9b0; --su:#fff3cf; --w0:#7fc0c4; --w1:#2f8795; --mt:#6fa9ad; --h1:#7fb069; --gr:#4f8f56; --h2:#6fae6c; }
+  /* 새 모습 폰: 소식지 창 맨 위(카메라 구멍 자리)와 닫기 줄을 한 색 막대로. 연한 색이면 폰에서 빈 여백처럼 보였다 (v131, 사용자 요청) */
+  .phone #bulletin, .phone #bulBar { background:var(--main) !important; border-bottom:0 !important; } .phone #bulBar button { color:#fff !important; border-left-color:rgba(255,255,255,.35) !important; }
   html.phone, .phone body { overscroll-behavior-x:none; }   /* 옆으로 밀어 탭을 넘길 때 크롬이 「뒤로 가기」로 받지 않게 (v130) */
   .phone[data-g=today] { --main:#176a78; --soft:#dcedf0; --headink:#114e59; }
   .phone[data-g=meet] { --main:#2c5f9e; --soft:#e0eaf6; --mk:#c9def5; --headink:#20487a; --s0:#3a86c8; --s1:#8cc6ea; --s2:#e4f4f4; --su:#fffbe0; --w0:#79c3dc; --w1:#2f86b3; --mt:#88b9cc; --h1:#8fbf72; --gr:#5a9660; --h2:#7bb574; }
@@ -479,7 +481,7 @@ splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각
   <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--main);border:2px solid var(--main);border-radius:99px;padding:10px 22px">📲 폰에 앱으로 설치</button><button id="homeBtn" class="hide" onclick="goHome()" style="display:block;margin:4px auto 0;font-size:19px;font-weight:600;color:var(--main);background:#fff;border:0;border-radius:99px;padding:12px 30px;min-height:48px">🏠 홈으로</button></footer>
 </div>
 <div id="bulletin" class="hide" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:var(--sat)">
-  <div style="flex:none;display:flex;background:var(--bg);border-bottom:1px solid var(--line)">
+  <div id="bulBar" style="flex:none;display:flex;background:var(--bg);border-bottom:1px solid var(--line)">
     <button onclick="closeBulletin()" style="flex:1;font-size:19px;font-weight:600;padding:14px;border:0;background:none;color:var(--main)">✕ 소식지 닫기</button>
     <button id="bulletinOld" onclick="closeBulletin();setTab('news')" style="flex:none;font-size:17px;padding:14px 16px;border:0;border-left:1px solid var(--line);background:none;color:var(--main)">지난 소식지</button>
   </div>
@@ -655,7 +657,7 @@ function viewSet() { var w = who(); document.documentElement.classList.toggle('t
 // 새 모습을 켠 폰(짧은 쪽 600 미만)에서만 html.phone 을 붙인다. 켜지 않은 폰, 태블릿 비밀번호, PC는 예전 모습(V120-60) 그대로다.
 // 켜고 끄기: 제목을 길게 눌러 「앱 정보」 → 「새 모습으로 보기」/「예전 모습으로 보기」. 부구역장 로그인에만 보이고 그 기기에만 남는다. 총무 로그인 폰은 늘 새 모습(v126)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V08-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V09-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); return !w || w.role !== '부구역장' || w.view === 'tablet' || !uiSmall() ? '' : '<button class="btn" style="margin:12px 0 4px" onclick="event.stopPropagation();uiGo()">' + (phone() ? '예전 모습으로 보기' : '새 모습으로 보기') + '</button>'; }
 function uiGo() { if (updBusy()) return toast('적던 글을 먼저 저장하거나 지워 주세요'); store(UI_KEY, phone() ? null : 'new'); location.reload(); }
@@ -2807,7 +2809,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 130;
+var APPV = 131;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
