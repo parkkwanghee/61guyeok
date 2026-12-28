@@ -333,7 +333,7 @@
   /* 모서리 말리기 (v137, 부구역장 폰만) */
   #curl { position:fixed; z-index:50; inset:0; pointer-events:none; overflow:hidden; } #curl .bk { position:absolute; overflow:hidden; }
   #curl .rg { position:absolute; z-index:3; margin:0 !important; display:flex; justify-content:space-between; } #curl .rg i { width:8px; border-radius:6px; background:linear-gradient(90deg,#8d9692,#eef1ef 45%,#7a837f); }
-  #curl .pg { position:absolute; inset:0; overflow:hidden; background:var(--paper); } #curl .pg > * { position:absolute; margin:0 !important; box-sizing:border-box; }
+  #curl .pg { position:absolute; inset:0; overflow:hidden; background:var(--paper); isolation:isolate; }   /* 뜬 장마다 따로 쌓는다: 본문(main)의 z-index:1이 덮는 장 위로 올라와 글이 겹쳐 보였다 (v138) */ #curl .pg > * { position:absolute; margin:0 !important; box-sizing:border-box; }
   #curl .sh { position:absolute; inset:0; background:rgba(30,40,35,.22); } #curl .fw { position:absolute; inset:0; filter:drop-shadow(-4px -4px 8px rgba(20,30,25,.35)); } #curl .fl { position:absolute; inset:0; }
   .phone main { position:relative; z-index:1; margin:0 var(--rx) 0 8px; padding:4px var(--px) calc(56px + env(safe-area-inset-bottom,0px)); max-width:none; } .phone footer { position:relative; z-index:1; margin:0 var(--rx) 0 8px; } .phone #homeBtn { display:none !important; }
   .phone .card { margin-bottom:22px; padding:0; border-radius:0; background:none; } .phone .card:has(> h2) { margin-top:0; }
@@ -690,7 +690,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V16-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V17-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -2969,7 +2969,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 138;
+var APPV = 139;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
