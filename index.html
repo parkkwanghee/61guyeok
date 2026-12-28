@@ -330,6 +330,11 @@
   .phone nav .subs button { flex:none; min-height:44px; padding:4px 6px !important; font-family:inherit; font-size:min(18px, 4.5vw); letter-spacing:-.05em; border-radius:0; color:var(--ink); }
   .phone nav .subs button.on { background:linear-gradient(transparent 54%, var(--mk) 54%, var(--mk) 80%, transparent 80%); color:var(--ink); box-shadow:none; } .phone nav .subs::after { border-radius:0; }
   /* 공책 한 장 */
+  /* 모서리 말리기 (v137, 부구역장 폰만) */
+  #curl { position:fixed; z-index:50; inset:0; pointer-events:none; overflow:hidden; } #curl .bk { position:absolute; overflow:hidden; }
+  #curl .rg { position:absolute; z-index:3; margin:0 !important; display:flex; justify-content:space-between; } #curl .rg i { width:8px; border-radius:6px; background:linear-gradient(90deg,#8d9692,#eef1ef 45%,#7a837f); }
+  #curl .pg { position:absolute; inset:0; overflow:hidden; background:var(--paper); } #curl .pg > * { position:absolute; margin:0 !important; box-sizing:border-box; }
+  #curl .sh { position:absolute; inset:0; background:rgba(30,40,35,.22); } #curl .fw { position:absolute; inset:0; filter:drop-shadow(-4px -4px 8px rgba(20,30,25,.35)); } #curl .fl { position:absolute; inset:0; }
   .phone main { position:relative; z-index:1; margin:0 var(--rx) 0 8px; padding:4px var(--px) calc(56px + env(safe-area-inset-bottom,0px)); max-width:none; } .phone footer { position:relative; z-index:1; margin:0 var(--rx) 0 8px; } .phone #homeBtn { display:none !important; }
   .phone .card { margin-bottom:22px; padding:0; border-radius:0; background:none; } .phone .card:has(> h2) { margin-top:0; }
   .phone .card > h2 { position:static; margin:0; padding:4px 0 6px; font-size:24px; font-weight:700; letter-spacing:-.045em; white-space:normal; border-bottom:2px solid var(--ink); } .phone .card:has(> .cpi) > h2 { padding-right:52px; } .phone .card > .cpi { top:-6px; right:-6px; }
@@ -685,7 +690,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V14-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V15-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -1115,11 +1120,72 @@ function swap(fn) {
 /** 메뉴를 누름: 누른 버튼은 바로 표시하고, 내용(묶음이 바뀌면 아랫줄도)은 서서히 바꾼다 */
 function menuGo(t) {
   var g = GROUP_OF[t], same = g === (GROUP_OF[state.tab] || 'word');
+  if (!same && curlCan()) return curlGo(t, g);
   document.querySelectorAll('nav .groups button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === g); });
   if (same) document.querySelectorAll('nav .subs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
   else $('app').classList.add('swn');
   pickClose();
   swap(function () { openTab(t); });
+}
+// 모서리 말리기 (v137, 사용자 요청 12월 28일: 「내 폰에서만 모서리 말리기 0.8초로」). 새 모습 폰 + 부구역장 로그인에서만 오늘~회계를 바꿀 때.
+// 뒤 책갈피로 가면 지금 장의 오른쪽 아래 모서리가 들려 왼쪽 위로 말려 넘어가고, 앞 책갈피로 가면 앞 장이 말린 채 내려와 펴진다.
+// 다른 임원·태블릿·PC·예전 모습·「움직임 줄이기」는 지금처럼 서서히 바뀐다. 지금 장을 그대로 떠서(복제) 그 위에서만 움직인다
+var CURL_T = 800, curlBusy = null;
+function curlCan() { var w = who(); return phone() && !!w && w.role === '부구역장' && w.view !== 'tablet' && !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function curlEnd() { if (!curlBusy) return; clearTimeout(curlBusy.t); curlBusy.o.remove(); curlBusy = null; }
+function curlGo(t, g) {
+  var gs = [].filter.call(document.querySelectorAll('nav .groups button'), function (b) { return b.offsetWidth > 0; }).map(function (b) { return b.getAttribute('data-g'); });
+  var fwd = gs.indexOf(g) > gs.indexOf(GROUP_OF[state.tab] || 'word');
+  document.querySelectorAll('nav .groups button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === g); });
+  pickClose(); curlEnd();
+  // 종이 자리(고리 아래)와 고리
+  var o = document.createElement('div'); o.id = 'curl';
+  var land = document.querySelector('.land'), top = Math.max(0, land ? land.getBoundingClientRect().bottom : 0);
+  var rx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rx')) || 46;
+  var bk = document.createElement('div'); bk.className = 'bk'; bk.style.cssText = 'left:8px;right:' + rx + 'px;top:' + top + 'px;bottom:0'; o.appendChild(bk);
+  var rg = document.querySelector('.land .rg');
+  if (rg && rg.getBoundingClientRect().bottom > 0) { var rr = rg.getBoundingClientRect(), rc = rg.cloneNode(true); rc.style.cssText = 'left:' + rr.left + 'px;top:' + rr.top + 'px;width:' + rr.width + 'px;height:' + rr.height + 'px;bottom:auto;right:auto'; o.appendChild(rc); }
+  document.body.appendChild(o);
+  function snap() {   // 지금 보이는 장(아랫줄 메뉴와 본문)을 그대로 떠서 한 장으로
+    var pg = document.createElement('div'), or = bk.getBoundingClientRect(); pg.className = 'pg';
+    ['nav .subs', 'main'].forEach(function (q) {
+      var el = document.querySelector(q); if (!el || !el.offsetWidth) return;
+      var r = el.getBoundingClientRect(), c = el.cloneNode(true);
+      c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+      c.querySelectorAll('input, textarea, select, button, a').forEach(function (x) { x.setAttribute('tabindex', '-1'); });
+      if (q !== 'main') { var w = document.createElement('nav'); w.style.cssText = 'position:absolute;padding:0;background:none;box-shadow:none'; c.style.margin = '0'; w.appendChild(c); c = w; }
+      c.style.left = (r.left - or.left) + 'px'; c.style.top = (r.top - or.top) + 'px'; c.style.width = r.width + 'px';
+      pg.appendChild(c);
+    });
+    return pg;
+  }
+  var old = snap(); bk.appendChild(old);
+  openTab(t); scrollTo(0, 0);   // 밑에서는 바로 새 장
+  var W = bk.clientWidth, H = bk.clientHeight, D = W + H, sh = document.createElement('div'); sh.className = 'sh';
+  var fw = document.createElement('div'), fl = document.createElement('div'); fw.className = 'fw'; fl.className = 'fl'; fw.appendChild(fl);
+  function cut(c, less) {   // 종이를 x+y=c 선으로 잘라 한쪽만
+    var R = [[0, 0], [W, 0], [W, H], [0, H]], out = [];
+    for (var i = 0; i < 4; i++) { var a = R[i], b = R[(i + 1) % 4], fa = a[0] + a[1] - c, fb = b[0] + b[1] - c, ia = less ? fa <= 0 : fa >= 0, ib = less ? fb <= 0 : fb >= 0;
+      if (ia) out.push(a); if (ia !== ib) { var k = fa / (fa - fb); out.push([a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1])]); } }
+    return out;
+  }
+  function poly(pts) { return pts.length ? 'polygon(' + pts.map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(',') + ')' : 'polygon(0 0,0 0,0 0)'; }
+  function draw(pg, c) {   // 남은 종이와, 접혀 넘어간 뒷면(접는 선에 비친 모양)
+    pg.style.clipPath = pg.style.webkitClipPath = poly(cut(c, true));
+    fl.style.clipPath = fl.style.webkitClipPath = poly(cut(c, false).map(function (p) { return [c - p[1], c - p[0]]; }));
+    fl.style.background = 'linear-gradient(135deg, #e9ece6 0px, #fbfbf8 ' + Math.max(1, c / Math.SQRT2 - 40) + 'px, #c9cec6 ' + c / Math.SQRT2 + 'px)';
+    var k = Math.max(0, Math.min(1, c / D)); sh.style.opacity = String(fwd ? k : 1 - k);
+  }
+  var me = curlBusy = { o: o, t: setTimeout(curlEnd, CURL_T + 150) }, pg, t0 = 0;
+  function run(from, to) {
+    requestAnimationFrame(function step(ts) {
+      if (curlBusy !== me) return; if (!t0) t0 = ts;
+      var x = Math.min(1, (ts - t0) / CURL_T), e = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      draw(pg, from + (to - from) * e); if (x < 1) requestAnimationFrame(step);
+    });
+  }
+  if (fwd) { bk.insertBefore(sh, old); pg = old; bk.appendChild(fw); draw(pg, D); run(D, -2); }
+  else requestAnimationFrame(function () { if (curlBusy !== me) return; pg = snap(); bk.appendChild(sh); bk.appendChild(pg); bk.appendChild(fw); draw(pg, -2); run(-2, D); });
 }
 function move(n) { swap(function () { fetchDay(addDays(state.date, n)); }); }
 function goToday() { if (state.date !== state.today) swap(function () { fetchDay(state.today); }); }
@@ -2900,7 +2966,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 136;
+var APPV = 137;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
