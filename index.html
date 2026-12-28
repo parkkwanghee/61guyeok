@@ -524,8 +524,10 @@ function addDays(ymd, n) {
 var API = 'https://script.google.com/macros/s/AKfycbwLADJdGBUaJAhUeNJTJnXE8D_-jpTmYYDfcR-3HFapxqfv4Hlhs49Xt0NFOeh0fR4EEA/exec';
 function call(fn, args, ok, fail) {
   var body = fn === 'webData' ? { action: 'web', pin: args[0], key: load(KEY_KEY), date: args[1] } : { action: fn, pin: args[0], key: load(KEY_KEY), date: args[1] };
-  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
-    .then(function (r) { return r.json(); })
+  // 조용히 묻는 것(15초 확인)은 25초 안에 답이 없으면 그만두고 다음에 다시 묻는다. 답이 오지 않아 다음 확인이 막히지 않게 (v141)
+  var ac = fail && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 25000) : 0;
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined })
+    .then(function (r) { clearTimeout(tm); return r.json(); })
     .then(ok)
     .catch(function () {
       if (fail) return fail();
@@ -698,12 +700,13 @@ function liveEditing(id) { var a = document.activeElement; return !!a && a !== d
 function liveTick() {
   if (live.busy || !liveCan()) return;
   live.busy = true; live.at = Date.now();
+  var me = live.at; setTimeout(function () { if (live.busy && live.at === me) live.busy = false; }, 30000);   // 혹시 답이 끝내 오지 않아도 막히지 않게
   var seq = state.seq, d = state.data;
   call('webData', [state.pin, { date: d.date, have: d.h }], function (res) {
-    live.busy = false; live.n++;
+    if (live.at !== me) return; live.busy = false; live.n++;
     if (seq !== state.seq || d !== state.data || !res || !res.ok) return;   // 그사이 날짜를 바꿨거나 틀린 답이면 버린다(다음에 다시)
     liveApply(d, res);
-  }, function () { live.busy = false; });
+  }, function () { if (live.at === me) live.busy = false; });
 }
 function liveApply(d, res) {
   var same = res.same || [], ch = {}, n = 0;
@@ -765,7 +768,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V19-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V20-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -3052,7 +3055,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 141;
+var APPV = 142;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
