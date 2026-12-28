@@ -522,12 +522,13 @@ function addDays(ymd, n) {
 
 // 데이터는 구글 시트(Apps Script)에서 PIN으로 받아 온다. text/plain POST라 CORS 사전 요청이 없다.
 var API = 'https://script.google.com/macros/s/AKfycbwLADJdGBUaJAhUeNJTJnXE8D_-jpTmYYDfcR-3HFapxqfv4Hlhs49Xt0NFOeh0fR4EEA/exec';
-function call(fn, args, ok) {
+function call(fn, args, ok, fail) {
   var body = fn === 'webData' ? { action: 'web', pin: args[0], key: load(KEY_KEY), date: args[1] } : { action: fn, pin: args[0], key: load(KEY_KEY), date: args[1] };
   fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
     .then(function (r) { return r.json(); })
     .then(ok)
     .catch(function () {
+      if (fail) return fail();
       // 폰에 둔 것으로 이미 보여 주고 있으면 덮지 않는다 (끊겨도 그대로 쓸 수 있게)
       if (fn === 'webData' && !$('app').classList.contains('hide') && (state.quick || state.full)) { state.pending = false; showLoading(); return; }
       $('loading').classList.remove('hide');
@@ -551,7 +552,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); store(WEEKS_KEY, null); museForget(); roomForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.full = false; state.pin = null; state.demo = null; showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); store(WEEKS_KEY, null); museForget(); roomForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.full = false; state.pin = null; state.demo = null; wakeOff(); showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 구원생일의 이름·소속·구원일만 저장한다(사용자 승인). 로그아웃하면 지운다
@@ -657,11 +658,85 @@ function fetchDay(ymd) {
       if (seq !== state.seq) return;
       state.data = res; state.bdays = res.bdays; state.date = res.date; state.today = res.today; state.pending = false;
       render();
-      setTimeout(bibleEnsure, 1500); setTimeout(musePrefetch, 1500); setTimeout(roomPrefetch, 1500); setTimeout(mineLoad, 1700);
+      wakeOn(); setTimeout(bibleEnsure, 1500); setTimeout(musePrefetch, 1500); setTimeout(roomPrefetch, 1500); setTimeout(mineLoad, 1700);
     }
     if (wait) swap(apply); else apply();
   });
 }
+// ===== 15초마다 새 자료 확인 (v141, 사용자 요청 12월 28일: 「15초로 설정 한번 해봐줘요」) =====
+// 임원 모임에서 한 사람이 시트를 고치면(회비·심방 등) 다른 사람 폰에도 앱을 다시 열지 않고 보이게 한다.
+// 앱이 화면에 떠 있을 때만 15초마다 묻는다(다른 앱으로 가거나 화면이 꺼지면 멈춤, 돌아오면 바로 한 번). 30분 동안 손대지 않으면 쉰다.
+// 같으면 화면을 건드리지 않는다. 바뀐 부분만 「불러오는 중」 없이 바꾸고 보던 자리는 그대로. 묻는 중이면 겹쳐 묻지 않는다.
+// 글을 적는 중·넘기는 중·팝업이 떠 있을 때·성경을 펼쳐 읽는 중·암송을 듣는 중에는 그 부분을 바꾸지 않고 다음 확인 때 다시 본다
+var LIVE_T = 15000, LIVE_IDLE = 1800000, live = { busy: false, at: 0, touch: Date.now(), n: 0 };
+['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(function (e) { addEventListener(e, function () { live.touch = Date.now(); wakeOn(); }, { passive: true, capture: true }); });
+// 화면 켜 두기 (v141, 사용자 요청 12월 28일: 「30분 정도로 해줄 수 있나요?」). 부구역장 새 모습 폰에서만, 앱이 떠 있는 동안 화면이 꺼지지 않게 한다.
+// 30분 동안 누르거나 밀지 않으면 놓아서 원래대로 꺼진다. 다시 누르면 다시 켜 둔다. 다른 앱으로 가면 폰이 저절로 놓고, 돌아오면 다시 잡는다.
+// 15초 확인만으로는 화면이 켜져 있지 않는다(화면 꺼짐은 폰이 정한다). 못 하는 폰은 아무 일 없이 지금처럼
+var WAKE_IDLE = 1800000, wake = { lock: null, asking: false };
+function wakeWant() { var w = who(); return phone() && !!w && w.role === '부구역장' && w.view !== 'tablet' && !!navigator.wakeLock && !!state.pin; }
+function wakeOn() {
+  if (wake.lock || wake.asking || !wakeWant() || document.visibilityState !== 'visible' || Date.now() - live.touch > WAKE_IDLE) return;
+  wake.asking = true;
+  navigator.wakeLock.request('screen').then(function (l) { wake.asking = false; wake.lock = l; l.addEventListener('release', function () { if (wake.lock === l) wake.lock = null; }); }, function () { wake.asking = false; });
+}
+function wakeOff() { var l = wake.lock; wake.lock = null; if (l) l.release().catch(function () {}); }
+setInterval(function () { if (wake.lock && (Date.now() - live.touch > WAKE_IDLE || !wakeWant())) wakeOff(); }, 20000);
+function liveCan() {
+  var d = state.data;
+  return !!state.pin && !!d && !!d.h && !state.pending && d.date === state.date && !$('app').classList.contains('hide')
+    && document.visibilityState === 'visible' && Date.now() - live.touch < LIVE_IDLE;
+}
+/** 지금 화면을 바꾸면 안 되는 때 (어느 부분이든) */
+function liveHoldAll() {
+  if (curlBusy || $('app').classList.contains('sw') || $('app').classList.contains('swn')) return true;
+  if (['splash', 'bulletin', 'report', 'vmenu', 'redlPop'].some(function (id) { var e = $(id); return e && !e.classList.contains('gone') && !e.classList.contains('hide') && getComputedStyle(e).display !== 'none'; })) return true;
+  var sel = window.getSelection && getSelection(); if (sel && String(sel).length) return true;   // 절을 고르는 중
+  return false;
+}
+function liveEditing(id) { var a = document.activeElement; return !!a && a !== document.body && !!a.closest && !!a.closest('#' + id) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+function liveTick() {
+  if (live.busy || !liveCan()) return;
+  live.busy = true; live.at = Date.now();
+  var seq = state.seq, d = state.data;
+  call('webData', [state.pin, { date: d.date, have: d.h }], function (res) {
+    live.busy = false; live.n++;
+    if (seq !== state.seq || d !== state.data || !res || !res.ok) return;   // 그사이 날짜를 바꿨거나 틀린 답이면 버린다(다음에 다시)
+    liveApply(d, res);
+  }, function () { live.busy = false; });
+}
+function liveApply(d, res) {
+  var same = res.same || [], ch = {}, n = 0;
+  Object.keys(res.h || {}).forEach(function (k) { if (same.indexOf(k) < 0 && JSON.stringify(res[k]) !== JSON.stringify(d[k])) { ch[k] = 1; n++; } });
+  if (JSON.stringify(res.dues || null) !== JSON.stringify(d.dues || null)) { ch.dues = 1; n++; }
+  if (ch.days || ch.weeks) { weeksMerge(res.weeks || []); quickMerge(res.days || []); }
+  if (!n) return 0;
+  if (liveHoldAll()) return -1;
+  var m = {}, h = {}, took = 0; Object.keys(d).forEach(function (k) { m[k] = d[k]; }); Object.keys(d.h).forEach(function (k) { h[k] = d.h[k]; }); m.h = h;
+  function take(keys) { keys.forEach(function (k) { if (k in res) m[k] = res[k]; if (res.h && k in res.h) h[k] = res.h[k]; }); took++; }
+  var y = scrollY, word = ch.reading || ch.amsong || ch.messages, pl = $('player');
+  // 오늘 말씀·암송: 성경을 펼쳐 읽는 중, 암송을 듣는 중, 말씀과 감사 글을 적는 중에는 기다린다
+  if (word && !document.querySelector('#tab-word .acc.open, #tab-word .accb:not(.hide)') && !(pl && !pl.paused) && !liveEditing('tab-word')) take(['reading', 'amsong', 'messages']);
+  if (ch.birthdays || ch.bdays) take(['birthdays', 'bdays']);
+  if ((ch.report || ch.dues) && !($('duesPop') && !$('duesPop').classList.contains('gone') && !$('duesPop').classList.contains('hide'))) take(['report', 'dues']);
+  if (ch.bulletins) take(['bulletins']);
+  if (ch.care && !FORMS.some(function (f) { return liveEditing(f); })) take(['care']);
+  if (ch.days || ch.weeks) take(['days', 'weeks']);
+  ['me', 'key', 'today', 'sv'].forEach(function (k) { if (k in res) m[k] = res[k]; });
+  if (!took) return -1;
+  state.data = m;
+  if (m.reading !== d.reading || m.amsong !== d.amsong || m.messages !== d.messages) { quickMerge([{ date: m.date, reading: m.reading, amsong: m.amsong }]); if (m.amsong) weeksMerge([m.amsong]); renderWord(m); }
+  if (m.bdays !== d.bdays) { state.bdays = m.bdays; store(BDAY_KEY, null); if (m.bdays) store(BDAY_KEY, JSON.stringify(m.bdays)); renderBday(m.date); }
+  if (m.report !== d.report || m.dues !== d.dues) renderMoney(m);
+  if (m.bulletins !== d.bulletins) renderNews(m);
+  if (m.care !== d.care) renderCareKeep();
+  phoneDraw();
+  if (scrollY !== y) scrollTo(0, y);
+  fullSave(m); store(SYNC_KEY, String(Date.now()));
+  return took;
+}
+setInterval(liveTick, LIVE_T);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { live.touch = Date.now(); wakeOn(); if (Date.now() - live.at > 5000) setTimeout(liveTick, 1500); } });
 // ===== 섬김일지 돌봄 기능 (심방·기도제목·경조사·모임/당번·말씀방 참여) =====
 var ME_KEY = 'g61_me', WHO_KEY = 'g61_who';
 // 임원별 비밀번호로 들어왔으면 서버가 알려 준 { role, name }. 기록에 남는 이름도 서버가 정한다. 공용 비밀번호면 null
@@ -690,7 +765,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V18-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V19-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -2108,7 +2183,14 @@ function render() {
   renderWord(d);
 
   renderBday(d.date);
-
+  renderMoney(d);
+  renderNews(d);
+  renderCareKeep();
+  phoneDraw();
+}
+/** 회계 보고와 구역회비 (v141에서 따로 뺌: 15초 확인에서 바뀐 것만 다시 그린다) */
+function renderMoney(d) {
+  var h;
   // 회계 보고
   var demo = demoOf(d), fake = demo ? ' (가상)' : '', m = demo ? demo.report : d.report;
   if (m.noYear) h = noYearCard(m, '회계 보고', d.date);
@@ -2149,7 +2231,9 @@ function render() {
   h += '</table></div>';
   }
   $('tab-dues').innerHTML = (demo ? demoBar() : '') + h;
-
+}
+function renderNews(d) {
+  var h;
   // 교회 소식지 (드라이브 비공개 폴더, 비밀번호로 받아 옴)
   var bs = d.bulletins || [];
   if (bs.length) {
@@ -2162,8 +2246,6 @@ function render() {
     h += '</div>';
   } else h = '<div class="card muted">아직 등록된 소식지가 없습니다.</div>';
   $('tab-news').innerHTML = h;
-  renderCareKeep();
-  phoneDraw();
 }
 
 // ===== 말씀과 감사: 카톡방 글을 달마다 받아 날짜별로 보여 준다 (서버 webRoom) =====
@@ -2970,7 +3052,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 140;
+var APPV = 141;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
