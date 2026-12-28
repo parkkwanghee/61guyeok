@@ -770,7 +770,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V21-03N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V22-04N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -949,6 +949,7 @@ function careSave(data, btn, done) {
     state.data.care = res.care; if (state.data.owner === undefined) fullSave(state.data);
     toast(res.ledger && res.ledger.indexOf('행') > 0 ? '저장했어요 (회계에도 넣었어요)' : '저장했어요');
     renderCareKeep(btn && btn.closest ? btn.closest('.card[id$=Form]') : null);   // 다른 칸에 적던 글은 그대로 둔다
+    if (data.kind === 'attend' || data.kind === 'officerMeet') { var mo = document.querySelector('#tab-meet .mu[data-m="' + (data.kind === 'attend' ? 'm' : 'o') + data.date.slice(0, 7) + '"]'); if (mo) mo.open = true; }   // 방금 저장한 달은 펼쳐 보여 준다
     if (done) done(res);
   });
 }
@@ -1072,8 +1073,8 @@ function renderCare() {
     + '<button class="btn" onclick="careSave({kind:\'attend\',date:v(\'mDate\'),title:v(\'mTitle\'),place:v(\'mPlace\'),guests:v(\'mGuests\'),next:v(\'mNext\'),present:[].map.call(document.querySelectorAll(\'.mChk:checked\'),function(x){return x.value}),testimony:v(\'mTesti\'),notes:v(\'mNotes\'),memo:v(\'mMemo\'),by:v(\'mBy\')},this)">저장</button></div>'
     + omForm(c, today) + '<div class="card"><h2>지난 구역 모임</h2>';
   if (!(c.meetings || []).length) h += '<p class="muted">아직 기록이 없습니다.</p>';
-  (c.meetings || []).forEach(function (x, i) {
-    h += '<div class="msg"><span class="who">' + esc(x.title) + '</span><span class="t">' + esc(shortDate(x.date)) + '</span>'
+  h += byMonth('m', c.meetings, function (x, i) {
+    return '<div class="msg"><span class="who">' + esc(x.title) + '</span><span class="t">' + esc(shortDate(x.date)) + '</span>'
       + '<div>출석 <b>' + esc(x.count) + '명</b>' + (x.place ? ' · ' + esc(x.place) : '') + '</div>'
       + (x.absent ? '<div class="muted">못 온 분: ' + esc(x.absent) + '</div>' : '')
       + (x.memo ? '<div class="muted">' + esc(x.memo) + '</div>' : '')
@@ -1094,10 +1095,23 @@ function renderCare() {
   }
   put('quietOut', h + '</details>');
 }
+/** 지난 모임을 월별로 접어 둔다 (v144, 사용자 요청 12월 28일). 최근 달이 위, 달을 누르면 그 달 기록이 펼쳐진다. 다시 그려도 펼친 달은 그대로. k: m 구역 모임, o 임원 모임 */
+function byMonth(k, list, row) {
+  var ms = [], by = {}, h = '';
+  (list || []).forEach(function (x, i) { var m = x.date.slice(0, 7); if (!by[m]) { by[m] = []; ms.push(m); } by[m].push(i); });
+  ms.forEach(function (m) {
+    var a = by[m], id = k + m, was = document.querySelector('#tab-meet .mu[data-m="' + id + '"]');
+    h += '<details class="mu" data-m="' + id + '"' + (was && was.open ? ' open' : '') + '><summary><div class="ut"><span>' + (m ? m.slice(0, 4) + '년 ' + (+m.slice(5)) + '월' : '날짜 없음') + '</span></div><div class="muted">'
+      + (m ? a.map(function (i) { return +m.slice(5) + '/' + (+list[i].date.slice(8)); }).join(', ') + ' · ' : '') + (a.length > 1 ? a.length + '번' : '참석 ' + esc(list[a[0]].count || 0) + '명') + '</div></summary>'
+      + a.map(function (i) { return row(list[i], i); }).join('') + '</details>';
+  });
+  return h;
+}
 // ===== 구역 임원 모임 (v143, 사용자 요청 12월 28일) =====
 // 매달 한 번쯤 구역장·부구역장·조장·총무가 모여 의견을 나누고 실행 계획을 정한다. 적는 칸은 구역 모임과 비슷하게, 전도인께 드리는 보고서는 없음. 시트 「임원모임」
 function omNames(c, more) {
   var out = [], L = c.leaders || {};
+  if (c.officers) { L = {}; c.officers.forEach(function (o) { L[o.r] = (L[o.r] ? L[o.r] + ', ' : '') + o.n; }); }   // 이 모임에서만 쓰는 이름 표기는 서버가 정한다 (v144)
   ['구역장', '부구역장', '조장', '총무'].concat(Object.keys(L)).forEach(function (r) { splitNames(L[r]).forEach(function (n) { if (!out.some(function (o) { return o.n === n; })) out.push({ n: n, r: r }); }); });
   splitNames(more).forEach(function (n) { if (!out.some(function (o) { return o.n === n; })) out.push({ n: n, r: '' }); });   // 그때의 임원이 바뀌었어도 고칠 때 빠지지 않게
   return out;
@@ -1135,8 +1149,8 @@ function omList(c) {
   var L = c.officerMeets || [], h = '<div class="card" id="omList"><h2>지난 구역 임원 모임</h2>';
   if (!L.length) h += '<p class="muted">아직 기록이 없습니다.</p>';
   var part = function (t, x) { return x ? '<div class="muted" style="margin-top:8px">' + t + '</div><div class="body" style="margin-top:0">' + esc(x) + '</div>' : ''; };
-  L.forEach(function (x, i) {
-    h += '<div class="msg"><span class="who">' + esc(shortDate(x.date)) + '</span>' + (x.place ? '<span class="t">' + esc(x.place) + '</span>' : '')
+  h += byMonth('o', L, function (x, i) {
+    return '<div class="msg"><span class="who">' + esc(shortDate(x.date)) + '</span>' + (x.place ? '<span class="t">' + esc(x.place) + '</span>' : '')
       + '<div>참석 <b>' + esc(x.count) + '명</b>' + (x.present ? ' · ' + esc(x.present) : '') + '</div>'
       + (x.absent ? '<div class="muted">못 온 분: ' + esc(x.absent) + '</div>' : '')
       + part('나눈 의견', x.opinion) + part('실행 계획', x.plan) + part('기도 부탁 · 전달 사항', x.notes) + part('다음 모임', x.next) + part('메모', x.memo)
@@ -1867,7 +1881,7 @@ function openTab(t) {
   pickClose();
   FORMS.forEach(function (id) { if ($(id) && !drafted($(id))) toggleForm(id, false); });
   if ($('newsQ')) { $('newsQ').value = ''; $('newsOut').innerHTML = ''; }
-  room.m = room.who = ''; document.querySelectorAll('#tab-room details[open], #dueCard[open]').forEach(function (o) { o.open = false; });
+  room.m = room.who = ''; document.querySelectorAll('#tab-room details[open], #dueCard[open], #tab-meet .mu[open]').forEach(function (o) { o.open = false; });
   setTab(t);
   if (state.want && state.want !== kstToday()) fetchDay(null);
 }
@@ -3052,8 +3066,8 @@ function layers() {
   var on = function (id) { var c = $(id) && $(id).classList; return !!c && !c.contains('hide') && !c.contains('gone'); }, a = [], sec = $('tab-' + state.tab);
   var acc = sec.querySelector('.acc.open'), mu = sec.querySelectorAll('.mu[open]');
   if (acc && !accShut) a.push(function () { if (!accFading) acc.querySelector('.acch').click(); });
-  FORMS.forEach(function (id) { if (on(id) && sec.contains($(id))) a.push(function () { toggleForm(id, false); window.scrollTo(0, 0); }); });
   if (mu.length) a.push(function () { mu.forEach(function (m) { m.open = false; }); });
+  FORMS.forEach(function (id) { if (on(id) && sec.contains($(id))) a.push(function () { toggleForm(id, false); window.scrollTo(0, 0); }); });
   if (/^(money|dues)$/.test(state.tab) && demoOf(state.data)) a.push(demoClose);
   if (state.tab === 'room' && room.demo) a.push(roomDemoClose);
   if ($('vmenu')) a.push(pickClose);
@@ -3118,7 +3132,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 143;
+var APPV = 144;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
