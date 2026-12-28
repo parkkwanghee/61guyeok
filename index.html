@@ -194,11 +194,11 @@
   .rlinks { display:flex; justify-content:space-between; gap:10px; } .rlinks button { min-height:44px; padding:0; border:0; background:none; font:inherit; font-size:var(--rm); color:var(--main); text-decoration:underline; text-underline-offset:4px; }
   .fold > summary { display:flex; align-items:center; gap:8px; min-height:44px; list-style:none; cursor:pointer; font-weight:700; -webkit-tap-highlight-color:transparent; } .fold > summary::-webkit-details-marker { display:none; } .fold > summary > span:first-child { flex:1; min-width:0; } #roomCnt > summary > span { font-size:.9em; letter-spacing:-.045em; }
   .fold > summary::after { content:'펼치기'; flex:none; padding:.3em .95em; border-radius:99px; background:var(--main); color:#fff; font-size:.82em; } .fold[open] > summary::after { content:'접기'; background:var(--fill); color:var(--main); }
-  .rppl { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 4px; } .rppl button { min-height:44px; padding:.3em .85em; border:2px solid var(--pa); border-radius:99px; background:var(--pa); color:var(--ink); font:inherit; font-size:var(--rm); } .rppl button b { margin-left:3px; } .rppl button.on { border-color:var(--ink); font-weight:700; }
+  .rppl { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 4px; } .rppl button { min-height:44px; padding:.3em .85em; border:2px solid var(--pd, var(--pa)); border-radius:99px; background:var(--pd, var(--pa)); color:#fff; font:inherit; font-size:var(--rm); } .rppl button b { margin-left:3px; } .rppl button.on { box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--ink); font-weight:700; }
   .rday { margin:22px 0 0; } #roomList > .rday:first-child { margin-top:6px; } .rdh { display:flex; align-items:center; gap:.55em; margin-bottom:.6em; } .rdh i { flex:none; min-width:3.1em; padding:.75em .3em; border-radius:12px; background:var(--headink); color:#fff; font-size:var(--rx); line-height:1.2; font-style:normal; font-weight:800; text-align:center; } .rdh b { flex:1; min-width:0; font-size:1em; line-height:1.35; } .rdh span { flex:none; font-size:var(--rx); color:var(--sub); }
   .rms { margin-left:.6em; padding-left:.95em; border-left:1px solid #cfd3c8; } .rm { position:relative; margin-bottom:12px; padding:.65em .85em .8em; border:2px solid var(--pa); border-left-width:6px; border-radius:16px; background:#fff; }
   .rm::before { content:''; position:absolute; left:calc(-.95em - 10px); top:1.05em; width:12px; height:12px; border:3px solid var(--bg); border-radius:50%; background:var(--pa); box-shadow:0 0 0 1px var(--pa); box-sizing:border-box; }
-  .rmh { display:flex; align-items:center; flex-wrap:wrap; gap:4px .6em; margin-bottom:.35em; } .rmh b { padding:.1em .75em; border-radius:99px; background:var(--pa); color:var(--ink); font-size:var(--rs); } .rmh span { font-size:var(--rs); color:var(--sub); }
+  .rmh { display:flex; align-items:center; flex-wrap:wrap; gap:4px .6em; margin-bottom:.35em; } .rmh b { padding:.1em .75em; border-radius:99px; background:var(--pd, var(--pa)); color:#fff; font-size:var(--rs); } .rmh span { font-size:var(--rs); color:var(--sub); }
   .rmb { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; }   /* 올린 그대로: 줄바꿈·빈 줄·띄어쓰기를 지킨다 */
   #roomUp { position:fixed; z-index:6; right:max(16px, calc(50vw - 324px)); bottom:calc(var(--tabh) + 14px); width:2.75em; height:2.75em; padding:0; border:0; border-radius:50%; background:var(--headink); color:#fff; font:inherit; box-shadow:0 3px 12px rgba(0,0,0,.3); } #roomUp svg { width:1.3em; height:1.3em; display:block; margin:auto; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
   /* ===== 태블릿 화면: 태블릿 전용 비밀번호로 들어왔을 때만(html.tablet). 폰과 PC 화면에는 닿지 않는다. 기준은 부구역장 태블릿 Lenovo TB-J706F.
@@ -586,7 +586,16 @@ function fullShow() {
 // 암송은 지지난주~다음주 4주를 주(월요일)별로 둔다. 그 주의 맥체인이 없을 때 암송 화면만 바로 그린다 (사용자 요청)
 var WEEKS_KEY = 'g61_weeks';
 function weeksAll() { try { return JSON.parse(load(WEEKS_KEY)) || {}; } catch (e) { return {}; } }
-function weekGet(ymd) { return weeksAll()[monday(ymd)] || null; }
+function weekGet(ymd) { return weeksAll()[amKey(ymd)] || null; }
+// 암송 주 (v136, 사용자 요청 12월 28일): 교회처럼 주일~토요일. 그 주에는 소식지가 「이번주 [그 주일]」이라고 적은 구절을 보여 준다.
+// 시트 「암송」 탭의 한 줄은 월~주일(그 주일로 끝남)이라, 날짜 d의 암송 줄은 d가 든 주의 주일(amSun)을 담은 줄이다. 구절과 음원은 같은 줄이라 늘 짝이 맞는다.
+// 이 판부터 앱의 암송은 주일에 바뀐다. HA·암송 앱·ESP32는 그대로(월요일에 바뀜)
+function amSun(ymd) { var p = ymd.split('-'); return addDays(ymd, -new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()); }
+function amKey(ymd) { return monday(amSun(ymd)); }
+/** 날짜 d의 암송: 폰에 둔 줄, 아니면 서버가 함께 보낸 것이 맞는 줄일 때만 */
+function amFor(d, srv) { return weeksAll()[amKey(d)] || (srv && srv.start === amKey(d) ? srv : null); }
+/** 제목 줄의 주 번호: 소식지 번호처럼 그 해 몇째 주일인지 (12/27~1/2는 52, 1/3부터 1) */
+function churchNo(ymd) { var s = amSun(ymd), y = +s.slice(0, 4); return Math.floor((Date.parse(s) - Date.UTC(y, 0, 1)) / 6048e5) + 1; }
 function weeksMerge(list) { var o = weeksAll(); (list || []).forEach(function (a) { if (a && a.start) o[a.start] = a; }); store(WEEKS_KEY, JSON.stringify(o)); }
 function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'today' || state.tab === 'muse' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && (state.quick === 'amsong' ? ['amsong'] : QUICK_TABS).indexOf(state.tab) >= 0) || (state.full && state.date === state.today && state.tab !== 'dues')); }
 
@@ -676,7 +685,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V13-02N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V14-02N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -755,7 +764,7 @@ function todayDraw() {
   if (!phone()) return;
   var t = kstToday(), d = state.data, q = (d && d.date === t ? d : null) || quickGet(t) || {}, c = d && d.care, h = '', wd = new Date(t + 'T00:00:00Z').getUTCDay();
   var row = function (b, s, go, fn) { h += '<div class="tdr"><div><small>' + s + '</small><b>' + b + '</b></div>' + (go ? '<button onclick="' + fn + '">' + go + '</button>' : '') + '</div>'; };
-  var ps = readParts(q.reading), a = q.amsong || weekGet(t);
+  var ps = readParts(q.reading), a = amFor(t, q.amsong);
   if (ps.length) row(esc(ps[0]) + (ps.length > 1 ? ' 외 ' + (ps.length - 1) + '장' : ''), '오늘 읽을 말씀', '읽기', "menuGo('word')");
   if (a && a.ref) row(esc(a.ref), '이번 주 암송', a.hasAudio ? '듣기' : '보기', a.hasAudio ? 'todayPlay()' : "menuGo('amsong')");
   (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7) && p.d === +t.slice(8, 10); }).forEach(function (p) { row(esc(p.name) + ' 님', '오늘 구원생일 · ' + (t.slice(0, 4) - p.y) + '주년', '축하', "menuGo('bday')"); });
@@ -1200,15 +1209,15 @@ var DAY_TABS = ['word'], WEEK_TABS = ['amsong'], MONTH_TABS = ['bday', 'money', 
 function ym(d) { return d ? d.slice(0, 7) : ''; }
 // 암송의 한 주는 월요일~주일
 function monday(ymd) { var p = ymd.split('-'); return addDays(ymd, -((new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay() + 6) % 7)); }
-function sameWeek(a, b) { return !!a && !!b && monday(a) === monday(b); }
+function sameWeek(a, b) { return !!a && !!b && amSun(a) === amSun(b); }   // 암송 화면의 주(주일~토요일)
 function md(ymd) { return +ymd.slice(5, 7) + '/' + +ymd.slice(8, 10); }
 // 제목줄 오른쪽: 오늘 날짜와 오늘의 암송 주차 「12월 25일(금)-52」 (사용자 요청)
-function headDate() { $('headDate').innerHTML = esc(koDate(kstToday()).replace(' (', '(')) + (state.todayWeek ? ' - <b class="wkno">' + esc(state.todayWeek) + '</b>' : ''); }
+function headDate() { $('headDate').innerHTML = esc(koDate(kstToday()).replace(' (', '(')) + ' - <b class="wkno">' + churchNo(kstToday()) + '</b>'; }
 // 「12/21~27」, 달이 바뀌면 「12/28~1/3」 (사용자 요청)
 function mdRange(a, b) { return md(a) + '~' + (a.slice(5, 7) === b.slice(5, 7) ? +b.slice(8, 10) : md(b)); }
 // 보고 있는 주의 이름: 이번주·지난주·다음주, 더 멀면 「2주 전」·「3주 후」
 function weekName(w) {
-  var n = Math.round((Date.parse(w) - Date.parse(monday(state.today))) / 6048e5);
+  var n = Math.round((Date.parse(w) - Date.parse(amSun(state.today))) / 6048e5);
   return n === 0 ? '이번주' : n === -1 ? '지난주' : n === 1 ? '다음주' : n < 0 ? (-n) + '주 전' : n + '주 후';
 }
 function updateBars() {
@@ -1228,7 +1237,7 @@ function updateBars() {
   $('todayBtn').textContent = mon ? '↩ 이번 달로 돌아가기' : wk ? '↩ 이번주로 돌아가기' : '↩ 오늘로 돌아가기';
   $('bars').classList.toggle('hide', !day && !wk && !mon);
   if (state.date) {
-    var w = monday(state.date);
+    var w = amSun(state.date);
     $('weekText').textContent = weekName(w) + '(' + mdRange(w, addDays(w, 6)) + ')';
     var m = +state.date.slice(5, 7), y = state.date.slice(0, 4);
     $('monthText').textContent = (y !== (state.today || '').slice(0, 4) ? y + '년 ' : '') + m + '월' + (ym(state.date) === ym(state.today) ? ' · 이번 달' : '');
@@ -1702,6 +1711,23 @@ var copies = [];
 /** 화면 내용이 같으면 다시 그리지 않는다 (펼쳐 둔 성경 본문과 듣고 있는 음원이 닫히지 않게) */
 function put(id, h) { var el = $(id); if (el.g61html === h) return false; el.g61html = h; el.innerHTML = h; return true; }
 /** 오늘 말씀과 이번 주 암송. d = { date, reading, amsong } */
+/** 암송 화면 (v136에서 따로 뺌: 그 주일의 줄을 늦게 받아도 이것만 다시 그린다) */
+function amDraw(d) {
+  var h;
+  var a = state.amsong = amFor(d.date, d.amsong);
+  var wait = !a && !!d.amsong && !(amFetch.done || {})[amSun(d.date)];
+  if (wait) amFetch(d.date);   // 그 주일의 줄이 폰에 없으면 받아 와서 다시 그린다. 받아도 없으면 「없습니다」
+  if (a) {
+    h = '<div class="card">'
+      + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
+      + (a.text ? '<div class="verse">' + esc(a.text) + '</div>' : '<p class="muted">아직 말씀이 입력되지 않았습니다.</p>')
+      + (a.hasAudio ? '<div class="aud"><button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide"></audio>'
+        + '<button id="loopBtn" onclick="toggleLoop()" aria-label="반복 재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9.5A3.5 3.5 0 0 1 6.5 6H21M7 22l-4-4 4-4M21 13v1.5a3.5 3.5 0 0 1-3.5 3.5H3"/></svg></button></div>' : '')
+      + '</div>';
+  } else h = '<div class="card muted">' + (wait ? '불러오는 중…' : '이 주의 암송이 없습니다.') + '</div>';
+  if (put('tab-amsong', h) && $('loopBtn')) showLoop();
+  if (state.tab === 'amsong') audCheck();
+}
 function renderWord(d) {
   $('dateText').textContent = koDate(d.date) + (d.date === state.today ? ' · 오늘' : '');
   updateFooter();
@@ -1725,22 +1751,28 @@ function renderWord(d) {
   phoneDraw();
   if ($('postCard')) { postState(); mineDraw(); }   // 암송만 있는 주(맥체인 없음)는 말씀 화면을 그대로 둔다
 
-  // 암송
-  var a = state.amsong = d.amsong;
-  if (a) {
-    if (sameWeek(d.date, state.today) && a.week) { state.todayWeek = a.week; headDate(); }
-    h = '<div class="card">'
-      + (a.ref ? '<p class="big">' + esc(a.ref) + '</p>' : '')
-      + (a.text ? '<div class="verse">' + esc(a.text) + '</div>' : '<p class="muted">아직 말씀이 입력되지 않았습니다.</p>')
-      + (a.hasAudio ? '<div class="aud"><button class="btn" id="playBtn" onclick="play()">▶ 암송 듣기</button><audio id="player" controls class="hide"></audio>'
-        + '<button id="loopBtn" onclick="toggleLoop()" aria-label="반복 재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9.5A3.5 3.5 0 0 1 6.5 6H21M7 22l-4-4 4-4M21 13v1.5a3.5 3.5 0 0 1-3.5 3.5H3"/></svg></button></div>' : '')
-      + '</div>';
-  } else h = '<div class="card muted">이 주의 암송이 없습니다.</div>';
-  if (put('tab-amsong', h) && $('loopBtn')) showLoop();
-  if (state.tab === 'amsong') audCheck();
+  amDraw(d);
   setTimeout(audPrefetch, 600);   // 여는 화면(6~10초)이 떠 있는 동안 받는다. 첫 화면은 기다리지 않는다
+  setTimeout(amPrefetch, 900);
 }
 
+/** 서버는 월요일 기준으로 지지난주~다음주 줄을 보낸다. 월~토요일에는 교회 주의 지지난주 줄이 빠지므로 앱을 열 때 한 번 더 받아 둔다 (v136) */
+function amPrefetch() {
+  if (amPrefetch.done || !state.pin) return; amPrefetch.done = 1;
+  var d = addDays(amSun(kstToday()), -14); if (weeksAll()[amKey(d)]) return;
+  var pin = state.pin;
+  call('webData', [pin, d], function (res) { if (state.pin === pin && res && res.ok) weeksMerge((res.weeks || []).concat(res.amsong ? [res.amsong] : [])); });
+}
+/** 보고 있는 주의 암송 줄이 폰에 없을 때(먼 주 등): 그 주일 날짜로 받아 폰에 두고 암송 화면만 다시 그린다 */
+function amFetch(d) {
+  var sun = amSun(d), pin = state.pin; if (!pin || amFetch.busy === sun) return; amFetch.busy = sun;
+  call('webData', [pin, sun], function (res) {
+    amFetch.busy = ''; (amFetch.done = amFetch.done || {})[sun] = 1;
+    if (state.pin !== pin) return;
+    if (res && res.ok) weeksMerge((res.weeks || []).concat(res.amsong ? [res.amsong] : []));
+    if (state.date && amSun(state.date) === sun) amDraw({ date: state.date, amsong: null });
+  });
+}
 /** 시트의 회계 연도가 아닌 달: 다른 해의 숫자를 보여 주지 않는다 */
 function noYearCard(x, title, ymd) {
   return '<div class="card"><h2>' + x.month + '월 ' + title + '</h2><p class="muted">회계 자료 없음. 시트의 회계는 ' + esc(x.noYear) + '년 것이라 ' + ymd.slice(0, 4) + '년 ' + x.month + '월 자료는 없습니다.</p>' + demoBtn(state.data) + '</div>';
@@ -1902,7 +1934,7 @@ function redlOne(x, fin) {
     if (res.bdays) { store(BDAY_KEY, JSON.stringify(res.bdays)); state.bdays = res.bdays; }
     redl.base = res; end(true);
   });
-  if (/^aud/.test(x.k)) return get('webAudio', { date: x.d, have: '' }, function (res) {
+  if (/^aud/.test(x.k)) return get('webAudio', { date: amSun(x.d), have: '' }, function (res) {
     if (res && res.no_file) return end(true);
     if (!res || !res.b64) return end(false);
     audPut(audKeyOf(x.d), { src: 'data:' + res.mime + ';base64,' + res.b64, v: res.v }); end(true);
@@ -2103,6 +2135,19 @@ function roomLoad(m) {
       if (wait) swap(roomDraw); else roomDraw();
     });
 }
+/** 흰 글씨가 잘 보이도록 같은 빛깔에서 밝기만 낮춘 색 (흰색과 대비 4.5 이상). 시트의 색은 그대로 둔다 (v136) */
+function onWhite(hex) {
+  var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex;
+  onWhite.c = onWhite.c || {}; if (onWhite.c[hex]) return onWhite.c[hex];
+  var n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, sa = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  var rgb = function (L) { var c = (1 - Math.abs(2 * L - 1)) * sa, x = c * (1 - Math.abs(h % 2 - 1)), o = L - c / 2, k = Math.floor(h) % 6;
+    var t = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k]; return t.map(function (v) { return v + o; }); };
+  var lum = function (a) { return a.map(function (v) { return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }).reduce(function (s, v, i) { return s + v * [.2126, .7152, .0722][i]; }, 0); };
+  var L = l, c = [r, g, b]; while (1.05 / (lum(c) + .05) < 4.6 && L > 0) { L = Math.max(0, L - .01); c = rgb(L); }
+  return onWhite.c[hex] = '#' + c.map(function (v) { return ('0' + Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16)).slice(-2); }).join('');
+}
 function roomPick(m, who) { room.m = m; room.who = who; var need = !room.by[m]; swap(roomDraw); if (need) roomLoad(m); }
 function roomWho(i) { var n = room.names[i]; roomPick(roomMonth(), room.who === n ? '' : n); }
 function roomTime(t) { var p = t.split(':'), h = +p[0]; return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + p[1]; }
@@ -2126,13 +2171,13 @@ function roomDraw() {
     + '<label>성도<select id="roomW" onchange="roomPick(roomMonth(), this.value)"><option value="">참여 성도 (' + order.length + '명)</option>'
     + (who && !cnt[who] ? [who] : []).concat(names.slice().sort(function (a, b) { return a.localeCompare(b, 'ko'); })).map(function (x) { return '<option value="' + esc(x) + '"' + (x === who ? ' selected' : '') + '>' + esc(x) + ' · ' + (cnt[x] || 0) + '개</option>'; }).join('') + '</select></label>'
     + '<div class="rlinks"><button onclick="roomPick(roomMonth(), \'\')">선택 해제</button>' + (!room.demo && roomDemoCan() ? '<button onclick="roomDemo(true)">2026년 글로 미리 보기</button>' : '') + '</div></div>'
-    + (names.length ? '<details class="card fold" id="roomCnt"><summary><span>작성자별 메시지 수 · ' + label + '</span></summary><div class="rppl">' + names.map(function (x, i) { return '<button class="' + (x === who ? 'on' : '') + '" style="--pa:' + col(x) + '" onclick="roomWho(' + i + ')">' + esc(x) + ' <b>' + cnt[x] + '</b></button>'; }).join('') + '</div></details>' : '');
+    + (names.length ? '<details class="card fold" id="roomCnt"><summary><span>작성자별 메시지 수 · ' + label + '</span></summary><div class="rppl">' + names.map(function (x, i) { return '<button class="' + (x === who ? 'on' : '') + '" style="--pa:' + col(x) + ';--pd:' + onWhite(col(x)) + '" onclick="roomWho(' + i + ')">' + esc(x) + ' <b>' + cnt[x] + '</b></button>'; }).join('') + '</div></details>' : '');
   var open = $('roomCnt') && $('roomCnt').open;
   if (put('roomTop', h) && open && $('roomCnt')) $('roomCnt').open = true;
   // 카톡이 보낸 줄바꿈 표시(\r\n, \n)만 화면의 줄바꿈으로 맞춘다. 글자는 그대로다
   put('roomList', !list ? wait : !days.length ? '<div class="card muted">' + (who ? esc(who) + ' 이름으로 ' : '') + label + '에 기록된 글이 없습니다.</div>' : days.map(function (d) {
     return '<div class="rday"><div class="rdh"><i>' + d.d.slice(5).replace('-', '.') + '</i><b>' + longDate(d.d) + '</b><span>' + d.list.length + '개 메시지</span></div><div class="rms">' + d.list.map(function (x) {
-      return '<div class="rm" style="--pa:' + col(x.by) + '"><div class="rmh"><b>' + esc(x.by) + '</b><span>' + roomTime(x.t) + '</span></div><div class="rmb">' + esc(x.text.replace(/\r\n?/g, '\n')) + '</div></div>';
+      return '<div class="rm" style="--pa:' + col(x.by) + ';--pd:' + onWhite(col(x.by)) + '"><div class="rmh"><b>' + esc(x.by) + '</b><span>' + roomTime(x.t) + '</span></div><div class="rmb">' + esc(x.text.replace(/\r\n?/g, '\n')) + '</div></div>';
     }).join('') + '</div></div>';
   }).join(''));
   roomUp();
@@ -2331,7 +2376,7 @@ function newsShow() {
       + '<span class="newsRow"><span class="newsIn"><input id="newsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="예: 지난주 식사당번">'
       + (newsSR() ? '<button type="button" id="newsMic" aria-label="말로 찾기" onclick="newsListen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>' : '') + '</span><button class="newsGo" type="submit">찾기</button></span></label>'
       + '</form>'
-      + '<div class="chips" style="margin-top:12px">' + ['이번주 식사당번', '다음주 대강당 안내', '이번주 주차봉사', '이번달 구역모임 장소', '성도 동정', '오늘 포항 날씨는?'].map(function (t) {
+      + '<div class="chips" style="margin-top:12px">' + ['이번주 식사당번', '다음주 식사당번', '다음주 대강당 안내', '다음주 아이당번', '이번주 회별모임 장소', '이번달 구역모임 장소', '성도 동정', '오늘 포항 날씨는?'].map(function (t) {
         return '<button type="button" class="chip" style="min-height:44px" onclick="$(\'newsQ\').value=this.textContent;newsRun()">' + t + '</button>'; }).join('') + '</div></div>'
       + '<div id="newsOut"></div><div id="newsInfo" class="card">소식지를 불러오는 중…</div>';
   }
@@ -2475,7 +2520,7 @@ function newsRun(keep, all) {
 }
 // 「누구야?」「몇 조야?」 질문은 당번 줄에서 그 주(주일~토요일)의 당번을 찾아 답 카드 하나로 먼저 보여 준다 (사용자 선택 A, 12월 25일)
 // 이번주는 오늘이 든 주, 지난주는 그 앞 주. 소식지 한 장에 두 주일이 실려도 날짜로 고르고, 같은 당번이 여러 소식지에 있으면 새 소식지 것을 쓴다
-// 교회는 주일부터 토요일까지를 한 주로 센다 (사용자 지시 12월 27일, 앱 v124): 12/28(월)에도 「이번주」는 12/27 당번. 암송 주(월~일)는 그대로
+// 교회는 주일부터 토요일까지를 한 주로 센다 (사용자 지시 12월 27일, 앱 v124): 12/28(월)에도 「이번주」는 12/27 당번. 암송 주도 v136부터 주일~토요일
 function newsWeek(n) {
   var t = new Date(state.today + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - t.getUTCDay() - 7 * n);
   var a = t.toISOString().slice(0, 10); t.setUTCDate(t.getUTCDate() + 6); return [a, t.toISOString().slice(0, 10)];
@@ -2504,8 +2549,18 @@ function newsWho(q, sc) {
 /** 소식지 하나 안에서만 찾아 보여 준다. 위에 어느 소식지인지 적고, 없으면 「다른 주에서도 찾기」 */
 function newsOne(q, sc, keep) {
   var out = $('newsOut'), name = sc.issue ? koDate(sc.issue) + ' 소식지' : '', tag = ' · ' + (sc.label || '이번주'), h;
+  var fb = function (hit) {   // 그 주 소식지에 없으면 앞 소식지에 실린 그 주 것 (사용자 지시 12월 28일: 그 주 소식지가 먼저, 없을 때만 앞 소식지)
+    if (hit) return '';
+    var wk = newsWeek(sc.n || 0), pool = news.items.filter(function (x) { return x.i !== sc.issue && x.d && newsIn(x, wk[0], wk[1]); });
+    var f = newsAsk(sc.q || ' ', pool, state.today); if (!f.words.length || !f.hits.length) return '';
+    var seen = {}, got = f.hits.filter(function (x) { var key = x.k + '|' + x.t + '|' + x.x + '|' + x.d; if (seen[key]) return false; seen[key] = 1; return true; });
+    var from = got.map(function (x) { return x.i; }).sort().reverse()[0];
+    return '<div class="card"><div class="muted">찾은 소식지</div><div class="big">' + esc(koDate(from)) + ' 소식지' + esc(tag) + '</div><div class="muted">'
+      + esc(sc.label || '이번주') + '(' + esc(koDate(wk[0]).replace(/ \(.\)/, '')) + ' ~ ' + esc(koDate(wk[1]).replace(/ \(.\)/, '')) + ') 것이 ' + (sc.issue ? esc(name) + '에는 없어 ' : '그 주 소식지가 아직 없어 ') + '앞 소식지에서 찾았어요. 「' + esc(f.words.join(' ')) + '」 ' + got.length + '건</div></div>'
+      + '<div class="card">' + got.slice(0, 30).map(newsRow).join('') + '<button type="button" class="btn light" style="margin-top:10px" onclick="newsRun(false,true)">다른 주에서도 찾기</button></div>';
+  };
   if (!sc.issue) {
-    h = '<div class="card">' + (sc.label ? esc(sc.label) + ' 소식지가 아직 없습니다. 들어 있는 소식지는 ' + sc.last + '개예요.' : '아직 들어 있는 소식지가 없습니다.') + '</div>';
+    h = fb(false) || '<div class="card">' + (sc.label ? esc(sc.label) + ' 소식지가 아직 없습니다. 들어 있는 소식지는 ' + sc.last + '개예요.' : '아직 들어 있는 소식지가 없습니다.') + '</div>';
   } else {
     var sub = news.items.filter(function (x) { return x.i === sc.issue; }), r = newsAsk(sc.q || ' ', sub, state.today);
     var ans = newsWho(q, sc);
@@ -2516,6 +2571,7 @@ function newsOne(q, sc, keep) {
     if (hits.length) h += '<div class="card">' + hits.slice(0, 30).map(newsRow).join('') + (hits.length > 30 ? '<div class="muted">30건까지 보여 드립니다.</div>' : '')
       + '<button type="button" class="btn light" style="margin-top:10px" onclick="newsRun(false,true)">다른 주에서도 찾기</button></div>';
     if (r.miss.length && r.words.length) h += '<div class="muted" style="margin:0 4px 12px">「' + esc(r.miss.join(', ')) + '」은(는) 소식지에 없는 말이라 빼고 찾았습니다.</div>';
+    if (!hits.length) h = fb(false) || h;
   }
   if (ans) h = ans.html + '<div id="newsMore" hidden>' + h + '</div>'
     + '<button type="button" class="btn light" id="newsMoreBtn" style="margin:0 0 12px" onclick="$(\'newsMore\').hidden=false;this.remove()">다른 글도 보기</button>';
@@ -2665,7 +2721,7 @@ function museAdmin(x, op, el) {
 // 암송 음원은 폰(IndexedDB)에 둔다 (사용자 요청, 12월 25일). 앱을 열면 이번주·다음주·지난주 음원을 뒤에서 미리 받아 두고,
 // 「암송 듣기」는 폰에 있는 것을 바로 튼다. 로그아웃할 때까지 둔다. 드라이브에서 바꾼 파일만 다시 받는다(v를 보내 같으면 안 받음)
 var AUD_PREFIX = 'g61_aud_', AUDV_KEY = 'g61_audv', LOOP_KEY = 'g61_loop', AUD_DB = 'g61_audio', audBusy = {}, audWait = {}, audMem = {};
-function audKeyOf(d) { return monday(d); }
+function audKeyOf(d) { return amKey(d); }
 function audKey() { return audKeyOf(state.date); }
 function audDb(cb) {
   try {
@@ -2689,13 +2745,13 @@ function audMigrate() {
   var v = {}; try { v = JSON.parse(localStorage.getItem(AUDV_KEY) || '{}') || {}; } catch (e) {}
   audLegacy().forEach(function (k) {
     var src = null, d = k.slice(AUD_PREFIX.length); try { src = localStorage.getItem(k); } catch (e) {}
-    if (src && /^\d{4}-\d\d-\d\d$/.test(d)) audPut(audKeyOf(d), { src: src, v: v[k] || '' });
+    if (src && /^\d{4}-\d\d-\d\d$/.test(d)) audPut(monday(d), { src: src, v: v[k] || '' });   // 예전 이름은 그 줄의 월요일 그대로
     try { localStorage.removeItem(k); } catch (e) {}
   });
   try { localStorage.removeItem(AUDV_KEY); } catch (e) {}
 }
 function audClear() {
-  audMem = {}; audPrefetch.done = 0;
+  audMem = {}; audPrefetch.done = 0; amPrefetch.done = 0;
   audLegacy().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); try { localStorage.removeItem(AUDV_KEY); } catch (e) {}
   audDb(function (db) { if (db) try { db.transaction('a', 'readwrite').objectStore('a').clear(); } catch (e) {} });
 }
@@ -2708,7 +2764,7 @@ function audSync(d, cb) {
   audGet(k, function (have) {
     var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 60000);
     fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ac ? ac.signal : undefined,
-      body: JSON.stringify({ action: 'webAudio', pin: state.pin, key: load(KEY_KEY), date: { date: d, have: have ? have.v : '' } }) })
+      body: JSON.stringify({ action: 'webAudio', pin: state.pin, key: load(KEY_KEY), date: { date: amSun(d), have: have ? have.v : '' } }) })
       .then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (res) {
         clearTimeout(t); var rec = have;
         if (res && res.ok && !res.same && res.b64 && load(PIN_KEY)) { rec = { src: 'data:' + res.mime + ';base64,' + res.b64, v: res.v }; audPut(k, rec); }
@@ -2844,7 +2900,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 135;
+var APPV = 136;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
