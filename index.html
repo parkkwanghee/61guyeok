@@ -55,18 +55,18 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; } .chip { display:inline-flex; align-items:center; gap:4px; font-size:17px; padding:6px 10px; border:1px solid #c9c9cf; border-radius:99px; background:#fff; color:var(--ink); }
   .chip input { width:18px; height:18px; } .chip:has(input:checked) { background:#e6f3ea; border-color:var(--green); color:var(--green); font-weight:700; }
   .warn { color: var(--red); font-weight:700; }
-  /* 지난 구역 임원 모임: 목록 줄과 전체 화면 보기 (v145) */
+  /* 지난 모임, 쌓인 묵상: 목록 줄과 전체 화면 보기 (v145, v146) */
   .omRow { position:relative; display:block; width:100%; padding:12px 28px 12px 0; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; } .omRow:last-child { border-bottom:0; }
   .omRow b { display:block; } .omRow span { color:var(--sub); } .omRow::after { content:''; position:absolute; right:6px; top:50%; width:9px; height:9px; margin-top:-6px; border:solid #a4a4aa; border-width:0 2.5px 2.5px 0; transform:rotate(-45deg); }
-  #omView { position:fixed; inset:0; z-index:59; overflow:auto; overscroll-behavior:contain; background:#fff; color:var(--ink); --f:18px; font-size:var(--f); line-height:1.6; } .phone #omView { background:var(--paper); }
+  .omFull { position:fixed; inset:0; z-index:59; overflow:auto; overscroll-behavior:contain; background:#fff; color:var(--ink); --f:18px; font-size:var(--f); line-height:1.6; } .phone .omFull { background:var(--paper); }
   .omBar { position:sticky; top:0; z-index:1; display:flex; gap:8px; padding:calc(8px + var(--sat)) 12px 8px; background:var(--main); } .omBar button { flex:1; min-height:46px; padding:6px 4px; border:0; border-radius:10px; background:#fff; color:var(--main); font:inherit; font-size:.95em; font-weight:700; }
   .omIn { max-width:760px; margin:0 auto; padding:20px 18px calc(40px + env(safe-area-inset-bottom,0px)); overflow-wrap:anywhere; word-break:keep-all; }
   .omIn h1 { margin:0; font-size:1.45em; line-height:1.3; letter-spacing:-.03em; } .omD { margin:2px 0 12px; color:var(--sub); }
   .omH { padding:10px 14px; border-radius:10px; background:var(--soft,var(--fill)); } .omH div { padding:2px 0; } .omH span { display:inline-block; margin-right:10px; color:var(--main); font-weight:700; }
   .omIn section > h2 { position:static; margin:28px 0 14px; padding:0 0 6px; border-bottom:2px solid var(--ink); font-size:1.2em; line-height:1.35; }
   .omS { margin-bottom:22px; } .omS h3 { display:flex; gap:10px; margin:0 0 8px; font-size:1.06em; line-height:1.45; color:var(--main); } .omS h3 i { flex:none; min-width:1.65em; height:1.65em; padding:0 .3em; box-sizing:border-box; border-radius:99px; background:var(--main); color:#fff; font-style:normal; font-size:.88em; line-height:1.65em; text-align:center; } .omS h3 span { flex:1; min-width:0; }
-  .omI { position:relative; margin:0 0 8px; padding-left:18px; white-space:pre-line; } .omI::before { content:''; position:absolute; left:4px; top:.7em; width:6px; height:6px; border-radius:50%; background:var(--main); opacity:.55; } .omS p { margin:0 0 8px; } .omBy { margin:24px 0 0; color:var(--sub); font-size:.9em; }
-  .tablet #omView { --f:calc(22 * var(--u)); } .tablet .omIn { max-width:calc(1000 * var(--u)); } .tablet .omBar button { min-height:calc(56 * var(--u)); }
+  .omI { position:relative; margin:0 0 8px; padding-left:18px; white-space:pre-line; } .omI::before { content:''; position:absolute; left:4px; top:.7em; width:6px; height:6px; border-radius:50%; background:var(--main); opacity:.55; } .omS p { margin:0 0 8px; } .omS p.g { margin-top:20px; } .omM { padding:14px 0 2px; color:var(--main); font-weight:700; } .uFull .omS { line-height:1.75; } .uFull .uadm { margin-top:28px; padding-top:14px; border-top:1px solid var(--line); } .omRow b { overflow-wrap:anywhere; } .omBy { margin:24px 0 0; color:var(--sub); font-size:.9em; }
+  .tablet .omFull { --f:calc(22 * var(--u)); } .tablet .omIn { max-width:calc(1000 * var(--u)); } .tablet .omBar button { min-height:calc(56 * var(--u)); }
   #report { position:fixed; inset:0; z-index:60; background:#e9ecf1; overflow:auto; }
   #report .rbar { position:sticky; top:0; display:flex; gap:6px; padding:calc(8px + var(--sat)) 8px 8px; background:var(--main); }
   #report .rbar button { flex:1; font-size:16px; padding:10px 4px; border:0; border-radius:10px; background:#fff; color:var(--main); font-weight:700; }
@@ -86,7 +86,7 @@
     @page { size:A4; margin:16mm; } }
   main { padding: 12px 16px; max-width: 680px; margin: 0 auto; }
   .card { background: var(--card); border-radius: 22px; padding: 14px 18px; margin-bottom: 14px; }
-  .card:has(> .row, > .acc, > .msg, > .bday, > .mu, > table) { padding-top:4px; padding-bottom:4px; }
+  .card:has(> .row, > .acc, > .msg, > .bday, > .omRow, > table) { padding-top:4px; padding-bottom:4px; }
   .card > p { margin:10px 0; } .card > .btn:last-child { margin-bottom:10px; }
   .card h2 { margin: 0 0 10px; font-size: 21px; letter-spacing:-.02em; color: var(--ink); }
   /* 제목은 흰 카드 바깥 위에 놓는다 (아이폰 설정 화면처럼). :has를 모르는 옛 브라우저에서는 카드 안에 남는다 */
@@ -127,8 +127,8 @@
   nav .subs { position:relative; } nav .subs::after { content:''; position:absolute; inset:0; border-radius:99px; background:var(--seg); pointer-events:none; } #app.swn nav .subs::after { opacity:1; }
   #app.sw section, #app.sw footer, #bulletin.gone { pointer-events:none; }
   #tab-word { transition:opacity .8s ease-out; } #tab-word.fading { opacity:0; transition:opacity .5s ease-in; }
-  .acch { cursor:pointer; align-items:center; scroll-margin-top:140px; } .acch .chev, .mu .ut::after { flex:none; width:9px; height:9px; margin-right:4px; border:solid #a4a4aa; border-width:0 2.5px 2.5px 0; transform:rotate(-45deg); transition:transform .2s; }
-  .acc.open .acch .chev, .mu[open] .ut::after { transform:rotate(45deg); } .acc:last-child .acch { border-bottom:0; } .acc.open .acch { border-bottom:0; }
+  .acch { cursor:pointer; align-items:center; scroll-margin-top:140px; } .acch .chev { flex:none; width:9px; height:9px; margin-right:4px; border:solid #a4a4aa; border-width:0 2.5px 2.5px 0; transform:rotate(-45deg); transition:transform .2s; }
+  .acc.open .acch .chev { transform:rotate(45deg); } .acc:last-child .acch { border-bottom:0; } .acc.open .acch { border-bottom:0; }
   .accb { padding:4px 0 14px; border-bottom:1px solid var(--line); font-size:calc(19px * var(--vz,1)); line-height:1.85; overflow-wrap:anywhere; touch-action:pan-x pan-y; } /* --vz: 두 손가락으로 맞춘 본문 글씨 배율. 화면 전체 확대는 본문 위에서만 막는다 */
   .zoomed .accb { touch-action:auto; }
   /* 절을 누르면 빨간 밑줄, 길게 누르면 고르기와 「복사」. 폰의 글자 선택이 함께 뜨지 않게 막아 둔다 */
@@ -142,12 +142,8 @@
   .accb .vn { color:var(--verse); font-weight:700; font-size:calc(15px * var(--vz,1)); margin-right:6px; }
   .accb .ch { margin:12px 0 4px; color:var(--main); font-weight:700; } .accb .ch:first-child { margin-top:2px; }
   /* 묵상: 적는 칸은 글이 길어지면 함께 늘어난다. 쌓인 묵상은 제목을 누르면 펼쳐진다 */
-  .ued { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:16px; } .uadm { display:flex; align-items:center; gap:8px; padding-bottom:14px; } .uadm .copy { margin:0; }
+  .ued { scroll-margin-top:90px; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:16px; } .uadm { display:flex; align-items:center; gap:8px; padding-bottom:14px; } .uadm .copy { margin:0; }
   #uText, .ut3 { min-height:260px; line-height:1.7; field-sizing:content; } .ucount { text-align:right; font-size:16px; color:var(--sub); margin-top:4px; }
-  .mu { border-bottom:1px solid var(--line); } .mu:last-of-type { border-bottom:0; } .mu summary { list-style:none; cursor:pointer; padding:12px 0; } .mu summary::-webkit-details-marker { display:none; }
-  .mu .ut { display:flex; justify-content:space-between; gap:10px; font-weight:700; overflow-wrap:anywhere; } .mu .ut { align-items:center; } .mu .ut::after { content:''; }
-  .mu .uref { color:var(--main); font-weight:700; padding-bottom:6px; }
-  .mu .ux { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; padding:0 0 16px; }
   .addbtn { margin-top:0; margin-bottom:12px; scroll-margin-top: 140px; }
   .btn2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; } .btn2 .addbtn { min-width:0; margin:0; padding-left:2px; padding-right:2px; white-space:nowrap; letter-spacing:-.03em; font-size:min(18px,4.5vw); }
   /* 맨 위에서 끌어내려도 새로고침되지 않게 (쓰던 기록이 날아가지 않도록) */
@@ -228,7 +224,7 @@
     .tablet .datebar button { width:calc(153 * var(--u)); font-size:calc(25 * var(--u)); min-height:calc(66 * var(--u)); padding:calc(8 * var(--u)) calc(34 * var(--u)); } .tablet .datebar .d { font-size:calc(25 * var(--u)); } /* 넘기는 버튼 크게 (사용자 요청) */
     .tablet .aud { gap:calc(14 * var(--u)); margin-top:calc(18 * var(--u)); } .tablet #loopBtn { width:calc(68 * var(--u)); height:calc(68 * var(--u)); } .tablet #loopBtn svg { width:calc(34 * var(--u)); height:calc(34 * var(--u)); }
     .tablet #tab-amsong .verse { text-wrap:balance; } /* 끝 줄에 한 마디만 남지 않게 줄 길이를 맞춘다 */
-    .tablet .card { padding:calc(18 * var(--u)) calc(26 * var(--u)); border-radius:calc(26 * var(--u)); scroll-margin-top:calc(190 * var(--u)); } .tablet .card:has(> .row, > .acc, > .msg, > .bday, > .mu, > table) { padding-top:calc(6 * var(--u)); padding-bottom:calc(6 * var(--u)); }
+    .tablet .card { padding:calc(18 * var(--u)) calc(26 * var(--u)); border-radius:calc(26 * var(--u)); scroll-margin-top:calc(190 * var(--u)); } .tablet .card:has(> .row, > .acc, > .msg, > .bday, > .omRow, > table) { padding-top:calc(6 * var(--u)); padding-bottom:calc(6 * var(--u)); }
     .tablet .card h2 { font-size:calc(25 * var(--u)); } .tablet .card:has(> h2) { margin-top:calc(58 * var(--u)); } .tablet .card > h2 { top:calc(-47 * var(--u)); left:calc(8 * var(--u)); } .tablet .cpi { width:calc(56 * var(--u)); height:calc(56 * var(--u)); } .tablet .card > .cpi { top:calc(-57 * var(--u)); } .tablet .cpi svg { width:calc(31 * var(--u)); height:calc(31 * var(--u)); }
     .tablet .muted, .tablet .msg .t { font-size:calc(19 * var(--u)); } .tablet .muted[style*="font-size"] { font-size:calc(18 * var(--u)) !important; } .tablet .tag { font-size:calc(18 * var(--u)); padding:calc(2 * var(--u)) calc(12 * var(--u)); }
     .tablet #tab-room { --rh:calc(25 * var(--u)); --rm:calc(19 * var(--u)); --rs:calc(19 * var(--u)); --rx:calc(18 * var(--u)); --rf:calc(22 * var(--u)); }
@@ -359,7 +355,7 @@
   .phone .card[style*="border:2px"] { padding:13px 15px; border-radius:10px; }   /* 테두리가 있는 답 카드 (소식지 검색) */
   .phone #tab-news .row > span { min-width:0; font-size:min(18px, 4.5vw); letter-spacing:-.07em; white-space:nowrap; }
   .phone label.f input, .phone label.f select, .phone label.f textarea, .phone #postCard textarea { border-color:#8fa39b !important; border-radius:7px !important; background:#fff; } .phone .chip { border-radius:7px; border-color:#8fa39b; } .phone .ued { border-radius:7px; }
-  .phone .row, .phone .msg, .phone .bday, .phone td, .phone .mu { border-color:var(--line) !important; } .phone .card > .row:last-child, .phone .card > .msg:last-child, .phone main tr:last-child td { border-bottom:1px solid var(--line); }
+  .phone .row, .phone .msg, .phone .bday, .phone td { border-color:var(--line) !important; } .phone .card > .row:last-child, .phone .card > .msg:last-child, .phone main tr:last-child td { border-bottom:1px solid var(--line); }
   .phone .tag { background:none; border:1px solid currentColor; border-radius:5px; padding:0 7px; color:var(--sub); } .phone .tag.ok { color:var(--green); } .phone .tag.no { color:var(--red); }
   .phone .bday { position:relative; font-size:21px; } .phone .bday.today { margin:0 !important; padding:12px 0; background:none; border-radius:0 !important; } .phone .bday .tag { margin:0 4px 0 0; padding:0 5px; font-size:16px; } .phone .bday .tag:first-of-type { margin-left:4px; } .phone .bday.today { padding-right:74px !important; }
   .phone .bday.today > b:last-of-type { position:absolute; right:2px; top:14px; width:66px; height:66px; display:grid; place-items:center; border:3px solid var(--verse); border-radius:50%; color:var(--verse) !important; font-size:20px; transform:rotate(-11deg); }
@@ -553,7 +549,7 @@ function call(fn, args, ok, fail) {
     });
 }
 
-function showPin(msg) { omViewClose();
+function showPin(msg) { omViewClose(); museViewClose();
   viewSet();
   duesClose(); $('app').classList.add('hide'); $('pinbox').classList.remove('hide');
   $('pinErr').textContent = msg || '';
@@ -783,7 +779,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V23-05N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V24-05N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -1155,25 +1151,25 @@ function omList(c) {
 }
 /** 적은 글을 읽기 좋게 나눈다. 「1) 제목」「1. 제목」은 번호 붙은 제목, 「- 」「* 」 줄은 항목(「이름 : 내용」이면 이름을 굵게), 들여 쓴 다음 줄은 앞 항목에 잇는다. 글자는 고치지 않는다 */
 function omText(t) {
-  var out = [], sec = null, it = null, box = function () { if (!sec) { sec = { n: '', t: '', a: [] }; out.push(sec); } return sec; };
+  var out = [], sec = null, it = null, gap = false, box = function () { if (!sec) { sec = { n: '', t: '', a: [] }; out.push(sec); } return sec; };
   String(t || '').split(/\r?\n/).forEach(function (raw) {
-    var s = raw.trim(), ind = /^\s/.test(raw), m; if (!s) return;
-    if (!(ind && sec && sec.n) && (m = /^(\d{1,2})(?:\)\s*|\.\s*(?!\d))(.+)$/.exec(s))) { sec = { n: m[1], t: m[2], a: [] }; out.push(sec); it = null; }
+    var s = raw.trim(), ind = /^\s/.test(raw), m, g = gap; gap = !s; if (!s) return;
+    if (!(ind && sec && sec.n) && (m = /^(\d{1,2})(?:\)\s*|\.\s*(?!\d))(.{1,60})$/.exec(s))) { sec = { n: m[1], t: m[2], a: [] }; out.push(sec); it = null; }
     else if ((m = /^[-–—•·▪◦○●*※]\s*(.+)$/.exec(s))) { it = { li: 1, s: m[1] }; box().a.push(it); }
     else if (it && ind) it.s += '\n' + s;
-    else { it = null; box().a.push({ s: s }); }
+    else { it = null; box(); sec.a.push({ s: s, g: g && sec.a.length }); }
   });
   var one = function (s) { var m = /^([^:\n]{1,24}?)(\s*:)(?=\s)([\s\S]*)$/.exec(s); return m ? '<b>' + esc(m[1]) + '</b>' + esc(m[2] + m[3]) : esc(s); };
   return out.map(function (g) {
     return '<div class="omS">' + (g.n ? '<h3><i>' + g.n + '</i><span>' + esc(g.t) + '</span></h3>' : '')
-      + g.a.map(function (x) { return x.li ? '<div class="omI">' + one(x.s) + '</div>' : '<p>' + esc(x.s) + '</p>'; }).join('') + '</div>';
+      + g.a.map(function (x) { return x.li ? '<div class="omI">' + one(x.s) + '</div>' : '<p' + (x.g ? ' class="g"' : '') + '>' + esc(x.s) + '</p>'; }).join('') + '</div>';
   }).join('');
 }
 function omViewList(k) { var c = state.data && state.data.care; return c && (k === 'm' ? c.meetings : c.officerMeets) || []; }
 function omViewKey(k, x) { return k + '|' + x.date + '|' + (k === 'm' ? x.title : ''); }
 function omView(k, i) {
   var x = omViewList(k)[i], el = $('omView'); if (!x) return;
-  if (!el) { el = document.createElement('div'); el.id = 'omView'; el.className = 'hide'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '지난 모임 기록'); document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'omView'; el.className = 'omFull hide'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '지난 모임 기록'); document.body.appendChild(el); }
   el.setAttribute('data-k', omViewKey(k, x)); el.classList.remove('hide'); omViewDraw(); el.scrollTop = 0;
 }
 /** 열려 있는 동안 다른 분이 고치면(15초 확인) 보던 자리 그대로 내용만 바꾼다. 구역 모임은 「보고서」(전도인께 드리는 구역모임소식 양식)도 여기서 연다 */
@@ -1399,7 +1395,7 @@ document.querySelectorAll('nav .groups button').forEach(function (b) {
     return false;
   }
   function popOpen() {   // 여는 화면·소식지·회계 보고·구절 메뉴·팝업이 떠 있으면 하지 않는다
-    return ['splash', 'bulletin', 'report', 'omView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
+    return ['splash', 'bulletin', 'report', 'omView', 'uView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
       var e = $(id); return e && !e.classList.contains('gone') && getComputedStyle(e).display !== 'none';
     });
   }
@@ -1912,6 +1908,7 @@ function bibleLocal(ref, cb) {
 function goHome() { menuGo(homeTab()); }
 /** 메뉴를 누르면 그 화면의 처음 모습에서 시작한다: 맨 위, 오늘 날짜, 펼친 본문은 접힘 (사용자 요청). 적던 기록은 지우지 않는다 */
 function openTab(t) {
+  omViewClose(); museViewClose();
   accStop = accFading;
   document.querySelectorAll('.acc.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); });
   pickClose();
@@ -2860,7 +2857,7 @@ function museSet(res, more) {
   store(MUSE_LIST_KEY, null); store(MUSE_LIST_KEY, JSON.stringify(muse));   // 자리가 모자라 못 넣으면 옛 목록도 남기지 않는다
 }
 function museFromPhone() { if (!muse) try { muse = JSON.parse(load(MUSE_LIST_KEY)); } catch (e) {} }
-function museForget() { museSeq++; muse = museEd = null; museFresh = false; store(MUSE_LIST_KEY, null); if ($('uList')) $('uList').innerHTML = ''; }
+function museForget() { museSeq++; muse = museEd = null; museFresh = false; if ($('uView')) $('uView').remove(); store(MUSE_LIST_KEY, null); if ($('uList')) $('uList').innerHTML = ''; }
 /** 로그인하거나 앱을 열면 뒤에서 미리 받아 둔다 (한 번만) */
 function musePrefetch() { if (load(PIN_KEY) && !museFresh && !museBusy && state.tab !== 'muse') museLoad(0); else if (state.tab === 'muse' && !muse) museLoad(0); }
 function museGetDraft() {
@@ -2930,31 +2927,54 @@ function museLoad(skip) {
 function museList() {
   var box = $('uList'); if (!box) return;
   if (!muse) { box.innerHTML = '<div class="card muted">쌓인 묵상을 불러오는 중…</div>'; return; }
-  // 다시 그려도 펼쳐 읽던 글은 펼친 채로 둔다
-  var open = [].map.call(box.querySelectorAll('.mu[open]'), function (e) { return e.getAttribute('data-k'); });
-  var h = '<div class="card"><h2>쌓인 묵상 · ' + muse.total + '편</h2>';
+  // 고치던 글이 시트에서 없어졌으면 칸도 거둔다
+  if (museEd && !muse.list.some(function (x) { return museKey(x) === museEd.getAttribute('data-k'); })) { museEd.remove(); museEd = null; }
+  var h = '<div class="card"><h2>쌓인 묵상 · ' + muse.total + '편</h2>', last = null;
   if (!muse.list.length) h += '<p class="muted">아직 저장한 묵상이 없습니다.</p>';
   muse.list.forEach(function (x, i) {
-    var k = x.at + ' ' + x.title;
-    var day = /^\d{4}-\d{2}-\d{2}/.test(x.at) ? koDate(x.at.slice(0, 10)) + x.at.slice(10) : x.at;
-    h += '<details class="mu" data-k="' + esc(k) + '"' + (open.indexOf(k) >= 0 ? ' open' : '') + '><summary><div class="ut">' + esc(x.title) + '</div><div class="muted">' + esc(x.by) + ' · ' + esc(day) + '</div></summary>' + (x.ref ? '<div class="uref">📖 ' + esc(x.ref) + '</div>' : '') + '<div class="ux">' + esc(x.text) + '</div>'
-      + '<div class="uadm muted">관리자 <button class="copy" onclick="museEdit(' + i + ',\'edit\')">고치기</button><button class="copy" onclick="museEdit(' + i + ',\'del\')">지우기</button></div></details>';
+    var m = /^\d{4}-\d{2}/.test(x.at) ? x.at.slice(0, 4) + '년 ' + (+x.at.slice(5, 7)) + '월' : '', k = museKey(x);
+    if (m !== last) { last = m; if (m) h += '<div class="omM">' + m + '</div>'; }
+    h += '<button type="button" class="omRow" data-k="' + esc(k) + '" onclick="museView(' + i + ')"><b>' + esc(x.title) + '</b><span>' + esc(x.by) + ' · ' + esc(museDay(x)) + (museEd && drafted(museEd) && museEd.getAttribute('data-k') === k ? ' · <b class="warn" style="display:inline">고치는 중</b>' : '') + '</span></button>';
   });
   if (muse.next) h += '<button class="btn light" onclick="this.disabled=true;this.textContent=\'불러오는 중…\';museLoad(muse.next)">지난 묵상 더 보기</button>';
   box.innerHTML = h + '</div>';
-  if (museEd) {
-    var at = [].filter.call(box.querySelectorAll('.mu'), function (e) { return e.getAttribute('data-k') === museEd.getAttribute('data-k'); })[0];
-    if (at) { at.open = true; at.appendChild(museEd); } else museEd = null;
-  }
+  museViewDraw();
 }
-/** 관리자: 그 글 아래에 고치는 칸이나 지우기 확인을 연다. 관리자 비밀번호는 누를 때마다 넣고 폰에 남기지 않는다 (서버가 확인) */
+function museKey(x) { return x.at + ' ' + x.title; }
+function museDay(x) { return /^\d{4}-\d{2}-\d{2}/.test(x.at) ? koDate(x.at.slice(0, 10)) + x.at.slice(10) : x.at; }
+/** 쌓인 묵상 한 편을 지난 모임처럼 전체 화면으로 연다 (v146, 사용자 요청 12월 29일). 고치다 닫은 글은 칸을 숨겨 두었다가 다시 열면 이어진다 */
+function museView(i) {
+  var x = muse && muse.list[i], el = $('uView'); if (!x) return;
+  if (!el) { el = document.createElement('div'); el.id = 'uView'; el.className = 'omFull uFull hide'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '묵상'); document.body.appendChild(el); }
+  el.setAttribute('data-k', museKey(x)); el.classList.remove('hide'); museViewDraw(); el.scrollTop = 0;
+}
+function museViewDraw() {
+  var el = $('uView'); if (!el || el.classList.contains('hide')) return;
+  var key = el.getAttribute('data-k'), i = -1, y = el.scrollTop, x;
+  (muse ? muse.list : []).forEach(function (o, n) { if (i < 0 && museKey(o) === key) i = n; });
+  if (i < 0) return museViewClose();
+  x = muse.list[i];
+  var h = '<div class="omBar"><button type="button" onclick="museViewClose()">✕ 닫기</button></div><div class="omIn"><h1>' + esc(x.title) + '</h1><p class="omD">' + esc(x.by) + ' · ' + esc(museDay(x)) + '</p>'
+    + (x.ref ? '<div class="omH"><div><span>📖 성경 구절</span>' + esc(x.ref) + '</div></div>' : '') + '<div class="ux" style="margin-top:20px">' + omText(x.text) + '</div>'
+    + '<div class="uadm muted">관리자 <button class="copy" onclick="museEdit(' + i + ',\'edit\')">고치기</button><button class="copy" onclick="museEdit(' + i + ',\'del\')">지우기</button></div></div><div class="omIn" id="uEdAt" style="padding-top:0"></div>';
+  if (el.g61html !== h) { if (museEd) museEd.remove(); put('uView', h); }
+  if (museEd) { if (museEd.getAttribute('data-k') === key) { if (museEd.parentNode !== $('uEdAt')) $('uEdAt').appendChild(museEd); museEd.classList.remove('hide'); } else museEd.classList.add('hide'); if (!museEd.parentNode) $('uEdAt').appendChild(museEd); }
+  el.scrollTop = y;
+}
+function museViewClose() {
+  var el = $('uView'); if (!el || el.classList.contains('hide')) return;
+  el.classList.add('hide');
+  if (museEd) { museEd.querySelector('.upin').value = ''; if (!drafted(museEd)) { museEd.remove(); museEd = null; } }
+  if (muse) museList();   // 「고치는 중」 표시를 맞춘다
+}
+/** 관리자: 연 글 아래에 고치는 칸이나 지우기 확인을 연다. 관리자 비밀번호는 누를 때마다 넣고 폰에 남기지 않는다 (서버가 확인) */
 function museEdit(i, op) {
   // 폰에 저장된 옛 글을 고쳐 시트의 새 내용을 덮어쓰지 않게, 새로 받은 뒤에만 고친다
   if (!museFresh) return toast('새 내용을 받는 중이에요. 잠시 뒤 다시 눌러 주세요');
   var x = muse.list[i], del = op === 'del', el = document.createElement('div');
   if (museEd) { if (drafted(museEd) && !confirm('고치던 글이 있어요. 그만둘까요?')) return; museEd.remove(); }
   museSeq++;   // 늦게 온 목록이 고치는 사이에 줄 번호를 바꾸지 않게
-  el.className = 'ued'; el.setAttribute('data-k', x.at + ' ' + x.title);
+  el.className = 'ued'; el.setAttribute('data-k', museKey(x));
   el.innerHTML = (del ? '<b class="warn">이 묵상을 지울까요? 시트에서도 지워져요.</b>'
     : fRow('묵상 제목', '<input class="ut1" maxlength="100" autocomplete="off" value="' + esc(x.title) + '">')
       + fRow('참고 성경 구절 (없으면 비움)', '<input class="ut2" maxlength="100" autocomplete="off" value="' + esc(x.ref) + '">')
@@ -2964,8 +2984,8 @@ function museEdit(i, op) {
   el.querySelector('.uno').onclick = function () { el.remove(); museEd = null; };
   el.querySelector('.ugo').onclick = function () { museAdmin(x, op, el); };
   museEd = el;
-  $('uList').querySelectorAll('.mu')[i].appendChild(el);
-  el.scrollIntoView({ block: 'center' });
+  $('uEdAt').appendChild(el);
+  el.scrollIntoView({ block: 'start' });
 }
 function museAdmin(x, op, el) {
   var val = function (c) { var e = el.querySelector(c); return e ? e.value.trim() : ''; }, b = el.querySelector('.ugo'), label = op === 'del' ? '지우기' : '고친 내용 저장';
@@ -2980,6 +3000,7 @@ function museAdmin(x, op, el) {
         : e === 'gone' ? '시트에서 바뀌거나 지워진 글이에요. 묵상 메뉴를 다시 눌러 주세요' : '하지 못했어요. 잠시 뒤 다시 눌러 주세요');
     }
     museSeq++; el.remove(); if (museEd === el) museEd = null;
+    if (op === 'edit' && $('uView')) $('uView').setAttribute('data-k', x.at + ' ' + val('.ut1'));   // 제목을 고쳐도 보던 글 그대로
     museSet(res);
     museList(); toast(op === 'del' ? '지웠어요' : '고쳤어요');
   });
@@ -3100,14 +3121,14 @@ var HOME = { tab: homeTab(), day: '', ov: 0, d: 0 }, backSelf = 0, backTo = null
 function backDay() { return !state.want || state.want === kstToday() ? '' : state.want; }
 function layers() {
   var on = function (id) { var c = $(id) && $(id).classList; return !!c && !c.contains('hide') && !c.contains('gone'); }, a = [], sec = $('tab-' + state.tab);
-  var acc = sec.querySelector('.acc.open'), mu = sec.querySelectorAll('.mu[open]');
+  var acc = sec.querySelector('.acc.open');
   if (acc && !accShut) a.push(function () { if (!accFading) acc.querySelector('.acch').click(); });
-  if (mu.length) a.push(function () { mu.forEach(function (m) { m.open = false; }); });
   FORMS.forEach(function (id) { if (on(id) && sec.contains($(id))) a.push(function () { toggleForm(id, false); window.scrollTo(0, 0); }); });
   if (/^(money|dues)$/.test(state.tab) && demoOf(state.data)) a.push(demoClose);
   if (state.tab === 'room' && room.demo) a.push(roomDemoClose);
   if ($('vmenu')) a.push(pickClose);
   if (on('omView')) a.push(omViewClose);
+  if (on('uView')) a.push(museViewClose);
   if (on('report')) a.push(closeReport);   // 모임 기록 위에 뜬다
   if (on('bulletin')) a.push(closeBulletin);
   if (on('duesPop')) a.push(duesClose);
@@ -3169,7 +3190,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 145;
+var APPV = 146;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
