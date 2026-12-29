@@ -55,6 +55,18 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; } .chip { display:inline-flex; align-items:center; gap:4px; font-size:17px; padding:6px 10px; border:1px solid #c9c9cf; border-radius:99px; background:#fff; color:var(--ink); }
   .chip input { width:18px; height:18px; } .chip:has(input:checked) { background:#e6f3ea; border-color:var(--green); color:var(--green); font-weight:700; }
   .warn { color: var(--red); font-weight:700; }
+  /* 지난 구역 임원 모임: 목록 줄과 전체 화면 보기 (v145) */
+  .omRow { position:relative; display:block; width:100%; padding:12px 28px 12px 0; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; } .omRow:last-child { border-bottom:0; }
+  .omRow b { display:block; } .omRow span { color:var(--sub); } .omRow::after { content:''; position:absolute; right:6px; top:50%; width:9px; height:9px; margin-top:-6px; border:solid #a4a4aa; border-width:0 2.5px 2.5px 0; transform:rotate(-45deg); }
+  #omView { position:fixed; inset:0; z-index:59; overflow:auto; overscroll-behavior:contain; background:#fff; color:var(--ink); --f:18px; font-size:var(--f); line-height:1.6; } .phone #omView { background:var(--paper); }
+  .omBar { position:sticky; top:0; z-index:1; display:flex; gap:8px; padding:calc(8px + var(--sat)) 12px 8px; background:var(--main); } .omBar button { flex:1; min-height:46px; padding:6px 4px; border:0; border-radius:10px; background:#fff; color:var(--main); font:inherit; font-size:.95em; font-weight:700; }
+  .omIn { max-width:760px; margin:0 auto; padding:20px 18px calc(40px + env(safe-area-inset-bottom,0px)); overflow-wrap:anywhere; word-break:keep-all; }
+  .omIn h1 { margin:0; font-size:1.45em; line-height:1.3; letter-spacing:-.03em; } .omD { margin:2px 0 12px; color:var(--sub); }
+  .omH { padding:10px 14px; border-radius:10px; background:var(--soft,var(--fill)); } .omH div { padding:2px 0; } .omH span { display:inline-block; margin-right:10px; color:var(--main); font-weight:700; }
+  .omIn section > h2 { position:static; margin:28px 0 14px; padding:0 0 6px; border-bottom:2px solid var(--ink); font-size:1.2em; line-height:1.35; }
+  .omS { margin-bottom:22px; } .omS h3 { display:flex; gap:10px; margin:0 0 8px; font-size:1.06em; line-height:1.45; color:var(--main); } .omS h3 i { flex:none; min-width:1.65em; height:1.65em; padding:0 .3em; box-sizing:border-box; border-radius:99px; background:var(--main); color:#fff; font-style:normal; font-size:.88em; line-height:1.65em; text-align:center; } .omS h3 span { flex:1; min-width:0; }
+  .omI { position:relative; margin:0 0 8px; padding-left:18px; white-space:pre-line; } .omI::before { content:''; position:absolute; left:4px; top:.7em; width:6px; height:6px; border-radius:50%; background:var(--main); opacity:.55; } .omS p { margin:0 0 8px; } .omBy { margin:24px 0 0; color:var(--sub); font-size:.9em; }
+  .tablet #omView { --f:calc(22 * var(--u)); } .tablet .omIn { max-width:calc(1000 * var(--u)); } .tablet .omBar button { min-height:calc(56 * var(--u)); }
   #report { position:fixed; inset:0; z-index:60; background:#e9ecf1; overflow:auto; }
   #report .rbar { position:sticky; top:0; display:flex; gap:6px; padding:calc(8px + var(--sat)) 8px 8px; background:var(--main); }
   #report .rbar button { flex:1; font-size:16px; padding:10px 4px; border:0; border-radius:10px; background:#fff; color:var(--main); font-weight:700; }
@@ -137,6 +149,7 @@
   .mu .uref { color:var(--main); font-weight:700; padding-bottom:6px; }
   .mu .ux { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; padding:0 0 16px; }
   .addbtn { margin-top:0; margin-bottom:12px; scroll-margin-top: 140px; }
+  .btn2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; } .btn2 .addbtn { min-width:0; margin:0; padding-left:2px; padding-right:2px; white-space:nowrap; letter-spacing:-.03em; font-size:min(18px,4.5vw); }
   /* 맨 위에서 끌어내려도 새로고침되지 않게 (쓰던 기록이 날아가지 않도록) */
   html, body { overscroll-behavior-y: contain; }
   .byline { margin-top:10px; } .byline .copy { min-height:40px; margin:0 0 0 6px; padding:4px 12px; font-size:16px; }
@@ -246,10 +259,10 @@
     .tablet .bars { margin-bottom:calc(10 * var(--u)); }
     .tablet #tab-amsong .verse { font-size:calc(32 * var(--u)); }
     .tablet main > section { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:calc(26 * var(--u)); align-items:start; }
-    .tablet main > section > .card { margin-top:calc(56 * var(--u)); } .tablet main > section > .card:only-child, .tablet main > section > .card[id$=Form], .tablet main > section > .addbtn { grid-column:1 / -1; width:100%; }
+    .tablet main > section > .card { margin-top:calc(56 * var(--u)); } .tablet main > section > .card:only-child, .tablet main > section > .card[id$=Form], .tablet main > section > .addbtn, .tablet main > section > .btn2 { grid-column:1 / -1; width:100%; }
     .tablet main > section > .card:only-child:not(:has(> h2)) { margin-top:0; }
     .tablet #tab-visit > .card { grid-column:1 / -1; } .tablet #dueCard { margin-top:calc(20 * var(--u)); } /* 심방: 최근 심방 아래에 「오래 못 뵌 분」을 접어 둔다 */
-    .tablet main > section > .addbtn { order:-2; } .tablet main > section > .card[id$=Form] { order:-1; }
+    .tablet main > section > .addbtn, .tablet main > section > .btn2 { order:-2; } .tablet .btn2 .addbtn { font-size:calc(22 * var(--u)); } .tablet main > section > .card[id$=Form] { order:-1; }
     /* 말씀과 감사: 왼쪽에 고르는 칸과 (맨 아래) 안부 전화, 오른쪽에 글 */
     .tablet main > #tab-room { grid-template-columns:minmax(0,2fr) minmax(0,3fr); grid-template-rows:auto 1fr; } .tablet #roomList { grid-column:2; grid-row:1 / 3; } .tablet #roomUp { right:calc(18 * var(--u)); }
     /* 소식지 검색: 왼쪽에 묻는 칸, 오른쪽에 찾은 것 */
@@ -540,7 +553,7 @@ function call(fn, args, ok, fail) {
     });
 }
 
-function showPin(msg) {
+function showPin(msg) { omViewClose();
   viewSet();
   duesClose(); $('app').classList.add('hide'); $('pinbox').classList.remove('hide');
   $('pinErr').textContent = msg || '';
@@ -770,7 +783,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V22-04N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V23-05N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -949,7 +962,6 @@ function careSave(data, btn, done) {
     state.data.care = res.care; if (state.data.owner === undefined) fullSave(state.data);
     toast(res.ledger && res.ledger.indexOf('행') > 0 ? '저장했어요 (회계에도 넣었어요)' : '저장했어요');
     renderCareKeep(btn && btn.closest ? btn.closest('.card[id$=Form]') : null);   // 다른 칸에 적던 글은 그대로 둔다
-    if (data.kind === 'attend' || data.kind === 'officerMeet') { var mo = document.querySelector('#tab-meet .mu[data-m="' + (data.kind === 'attend' ? 'm' : 'o') + data.date.slice(0, 7) + '"]'); if (mo) mo.open = true; }   // 방금 저장한 달은 펼쳐 보여 준다
     if (done) done(res);
   });
 }
@@ -1056,7 +1068,8 @@ function renderCare() {
     h += '<button class="copy dycopy" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">' + m + '월 당번 안내 문구 복사</button>';
   }
   $('tab-duty').innerHTML = h + '</div>';
-  h = addBtn('meetForm', '＋ 구역 모임 기록하기') + '<div class="card hide" id="meetForm"><h2>구역 모임 기록</h2>'
+  // 두 단추는 같은 크기로 나란히 (v145, 사용자 요청 12월 29일)
+  h = '<div class="btn2">' + addBtn('meetForm', '+ 구역모임') + addBtn('omForm', '+ 구역임원모임').replace("toggleForm('omForm')", 'omOpen()') + '</div><div class="card hide" id="meetForm"><h2>구역 모임 기록</h2>'
     + '<p class="muted">모임 날 출석을 체크하고 간증을 요약해 두면, 그 달 경조사 소식과 함께 전도인께 드릴 보고서가 만들어져요. 같은 날짜로 다시 저장하면 고쳐져요.</p>'
     + fRow('날짜', '<input type="date" id="mDate" value="' + today + '">')
     + fRow('모임', '<input id="mTitle" value="구역 모임">')
@@ -1073,14 +1086,8 @@ function renderCare() {
     + '<button class="btn" onclick="careSave({kind:\'attend\',date:v(\'mDate\'),title:v(\'mTitle\'),place:v(\'mPlace\'),guests:v(\'mGuests\'),next:v(\'mNext\'),present:[].map.call(document.querySelectorAll(\'.mChk:checked\'),function(x){return x.value}),testimony:v(\'mTesti\'),notes:v(\'mNotes\'),memo:v(\'mMemo\'),by:v(\'mBy\')},this)">저장</button></div>'
     + omForm(c, today) + '<div class="card"><h2>지난 구역 모임</h2>';
   if (!(c.meetings || []).length) h += '<p class="muted">아직 기록이 없습니다.</p>';
-  h += byMonth('m', c.meetings, function (x, i) {
-    return '<div class="msg"><span class="who">' + esc(x.title) + '</span><span class="t">' + esc(shortDate(x.date)) + '</span>'
-      + '<div>출석 <b>' + esc(x.count) + '명</b>' + (x.place ? ' · ' + esc(x.place) : '') + '</div>'
-      + (x.absent ? '<div class="muted">못 온 분: ' + esc(x.absent) + '</div>' : '')
-      + (x.memo ? '<div class="muted">' + esc(x.memo) + '</div>' : '')
-      + '<button class="copy" onclick="showReport(' + i + ')">📄 보고서</button> <button class="copy" onclick="editMeeting(' + i + ')">✏️ 고치기</button></div>';
-  });
-  $('tab-meet').innerHTML = h + '</div>' + omList(c);
+  h += meetRows('m', c.meetings);
+  $('tab-meet').innerHTML = h + '</div>' + omList(c); omViewDraw();
 
   // 말씀방 참여 (말씀과 감사 맨 아래, 처음에는 접어 둔다. 사용자 요청)
   var q = c.quiet || { empty: true, list: [] };
@@ -1095,17 +1102,14 @@ function renderCare() {
   }
   put('quietOut', h + '</details>');
 }
-/** 지난 모임을 월별로 접어 둔다 (v144, 사용자 요청 12월 28일). 최근 달이 위, 달을 누르면 그 달 기록이 펼쳐진다. 다시 그려도 펼친 달은 그대로. k: m 구역 모임, o 임원 모임 */
-function byMonth(k, list, row) {
-  var ms = [], by = {}, h = '';
-  (list || []).forEach(function (x, i) { var m = x.date.slice(0, 7); if (!by[m]) { by[m] = []; ms.push(m); } by[m].push(i); });
-  ms.forEach(function (m) {
-    var a = by[m], id = k + m, was = document.querySelector('#tab-meet .mu[data-m="' + id + '"]');
-    h += '<details class="mu" data-m="' + id + '"' + (was && was.open ? ' open' : '') + '><summary><div class="ut"><span>' + (m ? m.slice(0, 4) + '년 ' + (+m.slice(5)) + '월' : '날짜 없음') + '</span></div><div class="muted">'
-      + (m ? a.map(function (i) { return +m.slice(5) + '/' + (+list[i].date.slice(8)); }).join(', ') + ' · ' : '') + (a.length > 1 ? a.length + '번' : '참석 ' + esc(list[a[0]].count || 0) + '명') + '</div></summary>'
-      + a.map(function (i) { return row(list[i], i); }).join('') + '</details>';
-  });
-  return h;
+/** 지난 모임 목록 (v145, 사용자 요청 12월 29일): 달마다 한 칸, 「12/28 · 참석 4명」을 누르면 그날 기록이 전체 화면으로 열린다. k: m 구역 모임, o 임원 모임 */
+function meetRows(k, list) {
+  var last = null;
+  return (list || []).map(function (x, i) {
+    var m = x.date.slice(0, 7), first = m !== last; last = m;
+    return '<button type="button" class="omRow" data-m="' + k + m + '" onclick="omView(\'' + k + '\',' + i + ')">' + (first ? '<b>' + (m ? m.slice(0, 4) + '년 ' + (+m.slice(5)) + '월' : '날짜 없음') + '</b>' : '')
+      + '<span>' + (m ? +m.slice(5) + '/' + (+x.date.slice(8)) + ' · ' : '') + '참석 ' + esc(x.count || 0) + '명</span></button>';
+  }).join('');
 }
 // ===== 구역 임원 모임 (v143, 사용자 요청 12월 28일) =====
 // 매달 한 번쯤 구역장·부구역장·조장·총무가 모여 의견을 나누고 실행 계획을 정한다. 적는 칸은 구역 모임과 비슷하게, 전도인께 드리는 보고서는 없음. 시트 「임원모임」
@@ -1121,7 +1125,7 @@ function omChips(list) {
 }
 function omCount() { $('omCnt').textContent = document.querySelectorAll('#omForm .omChk:checked').length; }
 function omForm(c, today) {
-  return addBtn('omForm', '＋ 구역 임원 모임 기록하기').replace("toggleForm('omForm')", 'omOpen()') + '<div class="card hide" id="omForm"><h2>구역 임원 모임 기록</h2>'
+  return '<div class="card hide" id="omForm"><h2>구역 임원 모임 기록</h2>'
     + '<p class="muted">구역 임원이 모여 나눈 의견과 실행 계획을 적어요. 전도인께 드리는 보고서는 따로 없어요.</p>'
     + fRow('날짜', '<input type="date" id="omDate" value="' + today + '">')
     + fRow('장소', '<input id="omPlace" placeholder="예: ○○○ 집사 댁">')
@@ -1146,18 +1150,50 @@ function omSave(btn) {
     present: [].map.call(f.querySelectorAll('.omChk:checked'), function (x) { return x.value; }), opinion: v('omOpin'), plan: v('omPlan'), notes: v('omNotes'), next: v('omNext'), memo: v('omMemo'), by: v('omBy') }, btn);
 }
 function omList(c) {
-  var L = c.officerMeets || [], h = '<div class="card" id="omList"><h2>지난 구역 임원 모임</h2>';
-  if (!L.length) h += '<p class="muted">아직 기록이 없습니다.</p>';
-  var part = function (t, x) { return x ? '<div class="muted" style="margin-top:8px">' + t + '</div><div class="body" style="margin-top:0">' + esc(x) + '</div>' : ''; };
-  h += byMonth('o', L, function (x, i) {
-    return '<div class="msg"><span class="who">' + esc(shortDate(x.date)) + '</span>' + (x.place ? '<span class="t">' + esc(x.place) + '</span>' : '')
-      + '<div>참석 <b>' + esc(x.count) + '명</b>' + (x.present ? ' · ' + esc(x.present) : '') + '</div>'
-      + (x.absent ? '<div class="muted">못 온 분: ' + esc(x.absent) + '</div>' : '')
-      + part('나눈 의견', x.opinion) + part('실행 계획', x.plan) + part('기도 부탁 · 전달 사항', x.notes) + part('다음 모임', x.next) + part('메모', x.memo)
-      + '<button class="copy" onclick="omEdit(' + i + ')">✏️ 고치기</button></div>';
-  });
-  return h + '</div>';
+  var L = c.officerMeets || [];
+  return '<div class="card" id="omList"><h2>지난 구역 임원 모임</h2>' + (L.length ? meetRows('o', L) : '<p class="muted">아직 기록이 없습니다.</p>') + '</div>';
 }
+/** 적은 글을 읽기 좋게 나눈다. 「1) 제목」「1. 제목」은 번호 붙은 제목, 「- 」「* 」 줄은 항목(「이름 : 내용」이면 이름을 굵게), 들여 쓴 다음 줄은 앞 항목에 잇는다. 글자는 고치지 않는다 */
+function omText(t) {
+  var out = [], sec = null, it = null, box = function () { if (!sec) { sec = { n: '', t: '', a: [] }; out.push(sec); } return sec; };
+  String(t || '').split(/\r?\n/).forEach(function (raw) {
+    var s = raw.trim(), ind = /^\s/.test(raw), m; if (!s) return;
+    if (!(ind && sec && sec.n) && (m = /^(\d{1,2})(?:\)\s*|\.\s*(?!\d))(.+)$/.exec(s))) { sec = { n: m[1], t: m[2], a: [] }; out.push(sec); it = null; }
+    else if ((m = /^[-–—•·▪◦○●*※]\s*(.+)$/.exec(s))) { it = { li: 1, s: m[1] }; box().a.push(it); }
+    else if (it && ind) it.s += '\n' + s;
+    else { it = null; box().a.push({ s: s }); }
+  });
+  var one = function (s) { var m = /^([^:\n]{1,24}?)(\s*:)(?=\s)([\s\S]*)$/.exec(s); return m ? '<b>' + esc(m[1]) + '</b>' + esc(m[2] + m[3]) : esc(s); };
+  return out.map(function (g) {
+    return '<div class="omS">' + (g.n ? '<h3><i>' + g.n + '</i><span>' + esc(g.t) + '</span></h3>' : '')
+      + g.a.map(function (x) { return x.li ? '<div class="omI">' + one(x.s) + '</div>' : '<p>' + esc(x.s) + '</p>'; }).join('') + '</div>';
+  }).join('');
+}
+function omViewList(k) { var c = state.data && state.data.care; return c && (k === 'm' ? c.meetings : c.officerMeets) || []; }
+function omViewKey(k, x) { return k + '|' + x.date + '|' + (k === 'm' ? x.title : ''); }
+function omView(k, i) {
+  var x = omViewList(k)[i], el = $('omView'); if (!x) return;
+  if (!el) { el = document.createElement('div'); el.id = 'omView'; el.className = 'hide'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '지난 모임 기록'); document.body.appendChild(el); }
+  el.setAttribute('data-k', omViewKey(k, x)); el.classList.remove('hide'); omViewDraw(); el.scrollTop = 0;
+}
+/** 열려 있는 동안 다른 분이 고치면(15초 확인) 보던 자리 그대로 내용만 바꾼다. 구역 모임은 「보고서」(전도인께 드리는 구역모임소식 양식)도 여기서 연다 */
+function omViewDraw() {
+  var el = $('omView'); if (!el || el.classList.contains('hide')) return;
+  var key = el.getAttribute('data-k'), k = key.charAt(0), L = omViewList(k), i = -1, y = el.scrollTop, x;
+  L.forEach(function (o, n) { if (i < 0 && omViewKey(k, o) === key) i = n; });
+  if (i < 0) return omViewClose();
+  x = L[i];
+  var row = function (t, s) { return s ? '<div><span>' + t + '</span>' + s + '</div>' : ''; }, part = function (t, s) { return s ? '<section><h2>' + t + '</h2>' + omText(s) + '</section>' : ''; };
+  put('omView', '<div class="omBar"><button type="button" onclick="omViewClose()">✕ 닫기</button>' + (k === 'm' ? '<button type="button" onclick="showReport(' + i + ')">📄 보고서</button>' : '')
+    + '<button type="button" onclick="omViewClose();' + (k === 'm' ? 'editMeeting' : 'omEdit') + '(' + i + ')">✏️ 고치기</button></div><div class="omIn">'
+    + '<h1>' + (k === 'm' ? esc(x.title || '구역 모임') : '구역 임원 모임') + '</h1><p class="omD">' + esc(x.date ? longDate(x.date) : '날짜 없음') + '</p>'
+    + '<div class="omH">' + row('장소', esc(x.place)) + row('참석', esc(x.count || 0) + '명' + (x.present ? ' · ' + esc(x.present) : '')) + (k === 'm' ? row('명단 외 참석', esc(x.guests)) : '') + row('못 온 분', esc(x.absent)) + '</div>'
+    + (k === 'm' ? part('교제내용 · 간증 요약', x.testimony) : part('나눈 의견', x.opinion) + part('실행 계획', x.plan)) + part('기도 부탁 · 전달 사항', x.notes)
+    + (k === 'm' ? part('다음 구역모임 장소', x.next && x.next.name) : part('다음 모임', x.next)) + part('메모', x.memo)
+    + (x.by ? '<p class="omBy">기록자: ' + esc(x.by) + '</p>' : '') + '</div>');
+  el.scrollTop = y;
+}
+function omViewClose() { var el = $('omView'); if (el) { el.classList.add('hide'); put('omView', ''); } }
 function omEdit(i) {
   var c = state.data.care, x = (c.officerMeets || [])[i], f = $('omForm'); if (!x) return;
   if (drafted(f) && f.getAttribute('data-was') !== x.date && !confirm('적던 임원 모임 기록이 있어요. 지우고 이 기록을 열까요?')) return;
@@ -1363,7 +1399,7 @@ document.querySelectorAll('nav .groups button').forEach(function (b) {
     return false;
   }
   function popOpen() {   // 여는 화면·소식지·회계 보고·구절 메뉴·팝업이 떠 있으면 하지 않는다
-    return ['splash', 'bulletin', 'report', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
+    return ['splash', 'bulletin', 'report', 'omView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
       var e = $(id); return e && !e.classList.contains('gone') && getComputedStyle(e).display !== 'none';
     });
   }
@@ -1881,7 +1917,7 @@ function openTab(t) {
   pickClose();
   FORMS.forEach(function (id) { if ($(id) && !drafted($(id))) toggleForm(id, false); });
   if ($('newsQ')) { $('newsQ').value = ''; $('newsOut').innerHTML = ''; }
-  room.m = room.who = ''; document.querySelectorAll('#tab-room details[open], #dueCard[open], #tab-meet .mu[open]').forEach(function (o) { o.open = false; });
+  room.m = room.who = ''; document.querySelectorAll('#tab-room details[open], #dueCard[open]').forEach(function (o) { o.open = false; });
   setTab(t);
   if (state.want && state.want !== kstToday()) fetchDay(null);
 }
@@ -3071,7 +3107,8 @@ function layers() {
   if (/^(money|dues)$/.test(state.tab) && demoOf(state.data)) a.push(demoClose);
   if (state.tab === 'room' && room.demo) a.push(roomDemoClose);
   if ($('vmenu')) a.push(pickClose);
-  if (on('report')) a.push(closeReport);
+  if (on('omView')) a.push(omViewClose);
+  if (on('report')) a.push(closeReport);   // 모임 기록 위에 뜬다
   if (on('bulletin')) a.push(closeBulletin);
   if (on('duesPop')) a.push(duesClose);
   if (on('redlPop')) a.push(function () { redlClose(true); });
@@ -3132,7 +3169,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 144;
+var APPV = 145;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
