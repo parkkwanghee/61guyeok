@@ -377,6 +377,11 @@
   @media (max-height:480px) { .phone, .phone[data-g=today] { --H:64px; } .phone .land :is(.hi, .shp) { display:none; } .phone nav .groups { top:calc(66px + var(--sat)); bottom:4px; gap:2px; } .phone nav .groups button, .phone nav .groups button.on { font-size:16px; } .phone nav .groups button span { writing-mode:horizontal-tb; letter-spacing:0; } }
   @media (prefers-reduced-motion:reduce) { .phone body, .phone nav, .phone .land stop { transition:none; } }
   @media print { .phone body { background:#fff; } }
+  /* 구역명단 (v147) */ .phone nav .subs button[data-tab=roster] { display:none; }
+  .rosRow { display:flex; width:100%; min-height:52px; padding:8px 2px; align-items:center; justify-content:space-between; gap:10px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:19px; text-align:left; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  .rosRow > .muted { flex:none; } .ros .rosRow:last-child { border-bottom:0; } .rosRow:active { background:var(--fill); }
+  #duesPop .facePop { max-width:340px; padding:24px 20px 14px; text-align:center; } #duesPop .facePop h2 { margin:18px 0 2px; font-size:26px; } #duesPop .facePop p { margin:0; } #duesPop .facePop .tip { margin-top:14px; }
+  .face { display:flex; width:min(260px, 66vw); aspect-ratio:1; margin:0 auto; align-items:center; justify-content:center; overflow:hidden; border:5px solid #fff; border-radius:50%; background:var(--fill); box-shadow:0 0 0 2px var(--line), 0 6px 18px rgba(20,40,50,.18); color:var(--sub); font-size:19px; } .face img { display:block; width:100%; height:100%; object-fit:cover; -webkit-user-select:none; user-select:none; }
 </style>
 </head>
 <body>
@@ -453,6 +458,7 @@ splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각
       <button data-tab="news" data-grp="meet" class="hide">소식지</button>
       <button data-tab="duty" data-grp="meet" class="hide">당번·청소</button>
       <button data-tab="meet" data-grp="meet" class="hide">모임</button>
+      <button data-tab="roster" data-grp="meet" class="hide">명단</button>
     </div>
   </nav>
   <main>
@@ -490,6 +496,7 @@ splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각
     <section id="tab-event" class="hide"></section>
     <section id="tab-duty" class="hide"></section>
     <section id="tab-meet" class="hide"></section>
+    <section id="tab-roster" class="hide"></section>
     <section id="tab-muse" class="hide"></section>
   </main>
   <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--main);border:2px solid var(--main);border-radius:99px;padding:10px 22px">📲 폰에 앱으로 설치</button><button id="homeBtn" class="hide" onclick="goHome()" style="display:block;margin:4px auto 0;font-size:19px;font-weight:600;color:var(--main);background:#fff;border:0;border-radius:99px;padding:12px 30px;min-height:48px">🏠 홈으로</button></footer>
@@ -563,7 +570,7 @@ function tryPin() {
 }
 $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryPin(); });
 
-function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); store(WEEKS_KEY, null); museForget(); roomForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.full = false; state.pin = null; state.demo = null; wakeOff(); showPin(''); }
+function forget() { if (!confirm('로그아웃하면 다음에 비밀번호를 다시 넣어야 합니다. 로그아웃할까요?')) return; store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); store(WEEKS_KEY, null); museForget(); roomForget(); rosForget(); bulClear(); audClear(); bdayForget(); state.seq++; state.full = false; state.pin = null; state.demo = null; wakeOff(); showPin(''); }
 
 // 맥체인·암송 2주치는 폰에 저장해 두고 바로 띄운다. 새 내용은 뒤에서 받아 바꾼다.
 // 구역원 정보(회비·기도제목·연락처 등)는 저장하지 않는다. 구원생일의 이름·소속·구원일만 저장한다(사용자 승인). 로그아웃하면 지운다
@@ -648,7 +655,7 @@ function fetchDay(ymd) {
     if (seq !== state.seq) return;   // 그사이 다른 날짜를 눌렀으면 늦게 온 답은 버린다
     if (!res || !res.ok) {
       var e = res && res.error;
-      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); store(WEEKS_KEY, null); state.full = false; bdayForget(); museForget(); roomForget(); bulClear(); audClear(); return showPin('비밀번호가 맞지 않습니다.'); }
+      if (e === 'bad_pin') { store(PIN_KEY, null); store(KEY_KEY, null); store(WHO_KEY, null); store(QUICK_KEY, null); store(FULL_KEY, null); store(WEEKS_KEY, null); state.full = false; bdayForget(); museForget(); roomForget(); rosForget(); bulClear(); audClear(); return showPin('비밀번호가 맞지 않습니다.'); }
       if (e === 'locked') return showPin('여러 번 틀려서 잠시 잠겼습니다. 10분 뒤 다시 해 주세요.');
       if (e === 'locked_long') return showPin('여러 번 틀려서 몇 시간 동안 새로 로그인할 수 없습니다. 나중에 다시 해 주세요.');
       if (e === 'no_pin_set') return showPin('아직 비밀번호가 설정되지 않았습니다. 총무님께 알려 주세요.');
@@ -669,7 +676,7 @@ function fetchDay(ymd) {
       if (seq !== state.seq) return;
       state.data = res; state.bdays = res.bdays; state.date = res.date; state.today = res.today; state.pending = false;
       render();
-      wakeOn(); setTimeout(bibleEnsure, 1500); setTimeout(musePrefetch, 1500); setTimeout(roomPrefetch, 1500); setTimeout(mineLoad, 1700);
+      wakeOn(); setTimeout(bibleEnsure, 1500); setTimeout(musePrefetch, 1500); setTimeout(roomPrefetch, 1500); setTimeout(mineLoad, 1700); setTimeout(rosPrefetch, 2000);
     }
     if (wait) swap(apply); else apply();
   });
@@ -779,7 +786,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V24-05N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V25-06N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -825,6 +832,7 @@ function phoneHead() {
   else if (t === 'news') h = '교회 소식지';
   else if (t === 'duty') h = '청소구역 · 청소담당 · 모임 차례';
   else if (t === 'meet') h = '구역 모임';
+  else if (t === 'roster') h = '우리 구역' + (rosFromPhone() ? ' ' + ros.list.length + '명' : '');
   else if (t === 'muse') h = '쌓인 묵상' + (muse ? ' ' + muse.total + '편' : '');
   else if (t === 'money') { var r = d && (demoOf(d) ? demoOf(d).report : d.report); h = r && !r.noYear && r.balance ? '잔액 ' + esc(r.balance) + (/원$/.test(r.balance) ? '' : '원') : '회계 보고'; }
   else if (t === 'dues') h = m + '구역회비';
@@ -859,6 +867,7 @@ function todayDraw() {
   var t = kstToday(), d = state.data, q = (d && d.date === t ? d : null) || quickGet(t) || {}, c = d && d.care, h = '', wd = new Date(t + 'T00:00:00Z').getUTCDay();
   var row = function (b, s, go, fn) { h += '<div class="tdr"><div><small>' + s + '</small><b>' + b + '</b></div>' + (go ? '<button onclick="' + fn + '">' + go + '</button>' : '') + '</div>'; };
   var ps = readParts(q.reading), a = amFor(t, q.amsong);
+  row('구역명단', '우리 구역' + (rosFromPhone() ? ' ' + ros.list.length + '명' : ''), '보기', "menuGo('roster')"); var h0 = h;   // 맨 위 고정 (v147, 사용자 요청)
   if (ps.length) row(esc(ps[0]) + (ps.length > 1 ? ' 외 ' + (ps.length - 1) + '장' : ''), '오늘 읽을 말씀', '읽기', "menuGo('word')");
   if (a && a.ref) row(esc(a.ref), '이번 주 암송', a.hasAudio ? '듣기' : '보기', a.hasAudio ? 'todayPlay()' : "menuGo('amsong')");
   (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7) && p.d === +t.slice(8, 10); }).forEach(function (p) { row(esc(p.name) + ' 님', '오늘 구원생일 · ' + (t.slice(0, 4) - p.y) + '주년', '축하', "menuGo('bday')"); });
@@ -889,7 +898,7 @@ function todayDraw() {
     var o = readAll()[t] || {}, n = ps.filter(function (x) { return o[x]; }).length, w = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'], k = function (x) { return (w[x] || x) + ' 장'; };
     h += '<p class="tdp">' + (!n ? '오늘 ' + k(ps.length) + ' 남았어요' : n === ps.length ? '오늘 다 읽었어요!' : k(n) + ' 읽었어요, ' + k(ps.length - n) + ' 남았어요') + '</p>';
   }
-  put('tab-today', h || '<p class="muted">불러오는 중…</p>');
+  put('tab-today', h === h0 ? h + '<p class="muted">불러오는 중…</p>' : h);
 }
 /** 「오늘」에 보일 식사 당번(주일엔 그날, 월~토엔 다음 주일)이 폰에 둔 소식지 자료에 없으면 앱을 열 때 한 번만 받아 온다 (「검색」 화면이 쓰는 것과 같은 자료) */
 function todayNews() {
@@ -1460,7 +1469,7 @@ function logoutShow(on) {
   document.addEventListener('pointerdown', function (e) { if (e.target !== $('logoutBtn') && e.target !== $('infoBtn') && e.target !== $('redlBtn')) logoutShow(false); }, true);
 })();
 // 메뉴 묶음과 날짜 막대
-var GROUP_OF = { today: 'today', word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', muse: 'muse', money: 'money', dues: 'money', find: 'meet', news: 'meet', duty: 'meet', meet: 'meet' };
+var GROUP_OF = { today: 'today', word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', muse: 'muse', money: 'money', dues: 'money', find: 'meet', news: 'meet', duty: 'meet', meet: 'meet', get roster() { return phone() ? 'today' : 'meet'; } };
 var GROUP_FIRST = { today: 'today', word: 'word', care: 'bday', muse: 'muse', money: 'money', meet: 'find' };
 var DAY_TABS = ['word'], WEEK_TABS = ['amsong'], MONTH_TABS = ['bday', 'money', 'dues'];
 function ym(d) { return d ? d.slice(0, 7) : ''; }
@@ -1938,7 +1947,7 @@ function renderCareKeep(saved) {   // saved: 방금 저장한 칸은 비운다
 }
 function setTab(t) {
   state.tab = t;
-  ['today', 'word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'duty', 'meet', 'muse'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
+  ['today', 'word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'duty', 'meet', 'roster', 'muse'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
   window.scrollTo(0, 0);
   updateFooter();
   showLoading();
@@ -1946,6 +1955,7 @@ function setTab(t) {
   if (t === 'find') newsShow();
   if (t === 'muse') museShow();
   if (t === 'room') roomShow();
+  if (t === 'roster') rosShow();
 }
 
 // 카드 제목 줄 오른쪽 끝의 복사 그림
@@ -2135,7 +2145,7 @@ function redlItems(bible) {
   var r = room.demo ? roomNew(false) : room, ms = Object.keys(r.by).filter(function (m) { return /^\d{4}-\d{2}$/.test(m); }).sort().reverse();
   if (!ms.length) ms = [''];
   ms.forEach(function (m) { it.push({ k: 'room' + m, n: '말씀과 감사' + (m ? ' · ' + (+m.slice(5)) + '월' : ''), m: m }); });
-  it.push({ k: 'bul', n: '소식지 (최근 두 개)' }, { k: 'news', n: '소식지 검색 목록' }, { k: 'muse', n: '묵상' });
+  it.push({ k: 'bul', n: '소식지 (최근 두 개)' }, { k: 'news', n: '소식지 검색 목록' }, { k: 'muse', n: '묵상' }, { k: 'roster', n: '구역명단 · 사진' });
   if (bible) it.push({ k: 'bible', n: '성경' });
   return it;
 }
@@ -2221,6 +2231,15 @@ function redlOne(x, fin) {
   if (x.k === 'muse') return get('webMuse', { skip: 0 }, function (res) {
     if (!res || !res.list) return end(false);
     museSeq++; museSet(res, false); end(true);
+  });
+  if (x.k === 'roster') return get('webRoster', '', function (res) {
+    if (!res || !res.list) return end(false);
+    rosSet(res); rosAt = Date.now(); rosDraw(); faceMem = {};
+    var ns = res.list.filter(function (p) { return p.p; }).map(function (p) { return p.n; });
+    (function next() {
+      if (!ns.length) return end(true);
+      get('webFaces', { names: ns.splice(0, 8) }, function (r) { if (!r || !r.list) return end(false); faceKeep(r.list); next(); });
+    })();
   });
   if (x.k === 'bible') return get('webBible', '', function (res) {
     if (!res || !res.books || !res.books.length) return end(false);
@@ -3107,6 +3126,127 @@ function play() {
 }
 
 // 앱 설치 (안드로이드 크롬): 설치 가능하면 버튼을 보여 준다
+// ===== 구역명단 (v147, 사용자 요청 12월 30일) =====
+// 폰(새 모습)은 「오늘」 맨 위 「구역명단」 줄에서, 「오늘」이 없는 태블릿·PC·예전 모습은 「모임」의 「명단」에서 연다.
+// 이름을 누르면 둥근 얼굴 사진. 길게(0.7초) 눌렀다 떼면 그분 번호가 적힌 전화 화면(숨은 기능이라 화면에 안내하지 않는다).
+// 이름·전화번호는 「편성명단」에서, 사진은 비공개 드라이브 폴더에서 로그인한 뒤에만 받는다. 이 공개 파일에는 넣지 않는다. 폰에 두었다가 로그아웃하면 지운다
+var ROS_KEY = 'g61_roster', FACE_DB = 'g61_face', ros = null, rosBusy = false, rosAt = 0, rosFail = false, rosCur = '', faceMem = {}, faceBusy = false;
+function rosFromPhone() { if (!ros) try { var o = JSON.parse(load(ROS_KEY)); if (o && o.owner === load(PIN_KEY)) ros = o; } catch (e) {} return ros; }
+function rosAsk(action, date, cb) {
+  var pin = state.pin; if (!pin) return cb(null);
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, pin: pin, key: load(KEY_KEY), date: date }) })
+    .then(function (r) { return r.json(); }).catch(function () { return null; })
+    .then(function (res) { if (state.pin === pin && load(PIN_KEY)) cb(res && res.ok ? res : null); else rosBusy = faceBusy = false; });   // 그사이 로그아웃했으면 버린다
+}
+function rosSet(res) { ros = { owner: state.pin, list: res.list }; try { localStorage.setItem(ROS_KEY, JSON.stringify(ros)); } catch (e) { store(ROS_KEY, null); } }
+function rosLoad() {
+  if (rosBusy || Date.now() - rosAt < 15000) return;
+  rosBusy = true; rosFail = false;
+  rosAsk('webRoster', '', function (res) {
+    rosBusy = false;
+    if (res && res.list) { rosAt = Date.now(); rosSet(res); faceSync(); } else rosFail = !rosFromPhone();
+    rosDraw();
+  });
+}
+function rosPrefetch() { if (load(PIN_KEY) && !rosPrefetch.done) { rosPrefetch.done = 1; rosLoad(); } }
+function rosShow() { rosDraw(); rosLoad(); }
+function rosForget() { ros = null; rosAt = 0; rosBusy = faceBusy = rosFail = false; rosCur = ''; faceMem = {}; rosPrefetch.done = 0; store(ROS_KEY, null); put('tab-roster', ''); faceDb(function (s) { if (s) s.clear(); }); }
+function rosDraw() {
+  var o = rosFromPhone(), g = [], h = '';
+  if (!o) return put('tab-roster', '<div class="card"><p class="muted">' + (rosFail ? '명단을 받지 못했어요. 인터넷을 확인하고 다시 열어 주세요.' : '불러오는 중…') + '</p></div>');
+  o.list.forEach(function (p) { if (g.indexOf(p.g) < 0) g.push(p.g); });
+  g.forEach(function (k) {
+    var a = o.list.filter(function (p) { return p.g === k; });
+    h += '<div class="card ros"><h2>' + esc(k) + ' <span class="muted">' + a.length + '명</span></h2>' + a.map(function (p) {
+      return '<button type="button" class="rosRow" data-n="' + esc(p.n) + '"><span><b>' + esc(p.n) + '</b> <span class="muted">' + esc(rosSub(p)) + '</span></span><span class="muted">' + (p.p ? '›' : '사진 없음') + '</span></button>';
+    }).join('') + '</div>';
+  });
+  put('tab-roster', h); phoneDraw();
+}
+function rosSub(p) { return [p.s, p.t].filter(Boolean).join(' · '); }
+function rosOf(n) { return ros && ros.list.filter(function (p) { return p.n === n; })[0]; }
+function rosOpen(n) {
+  var p = rosOf(n), el = $('duesPop'); if (!p) return;
+  rosCur = n;
+  el.innerHTML = '<div class="pop facePop"><div class="face" id="faceBox">' + (p.p ? '받는 중…' : '사진 준비 중') + '</div><h2>' + esc(p.n) + ' <span class="muted">' + esc(p.s) + '</span></h2><p class="muted">' + esc([p.g, p.t].filter(Boolean).join(' · ')) + '</p><p class="muted tip">누르면 닫힙니다</p></div>';
+  clearTimeout(duesTimer); el.classList.remove('hide'); el.scrollTop = 0;
+  if (p.p) faceGet(n, function (f) { if (f) faceDraw(n, f.src); else faceSync(); });
+  void el.offsetWidth; el.classList.remove('gone'); document.body.style.overflow = 'hidden';
+}
+function faceDraw(n, src) {
+  var b = $('faceBox'); if (!b || rosCur !== n) return;
+  var i = new Image(); i.alt = n + ' 님 사진'; i.draggable = false; i.src = src; b.textContent = ''; b.appendChild(i);
+}
+/** 전화 화면만 연다. 거는 것은 그 화면의 통화 버튼으로 (웹 앱은 바로 걸 수 없다) */
+function rosTel(n, touch) {
+  var p = rosOf(n), t = p && String(p.c || '').replace(/[^0-9+]/g, '');
+  if (!p) return;
+  if (!t) return toast(n + ' 님 전화번호가 명단에 없어요');
+  if (!touch) return toast('전화는 휴대폰에서 걸 수 있어요');
+  location.href = 'tel:' + t;
+}
+// 사진은 이름별로 폰(IndexedDB)에 둔다. 판(v)이 바뀐 것만 다시 받고, 명단에서 빠졌거나 사진을 뺀 분은 지운다
+function faceDb(cb) {
+  try {
+    var rq = indexedDB.open(FACE_DB, 1);
+    rq.onupgradeneeded = function () { rq.result.createObjectStore('f'); };
+    rq.onsuccess = function () { var db = rq.result; try { var t = db.transaction('f', 'readwrite'); t.oncomplete = t.onabort = function () { db.close(); }; cb(t.objectStore('f')); } catch (e) { db.close(); cb(null); } };
+    rq.onerror = function () { cb(null); };
+  } catch (e) { cb(null); }
+}
+function faceGet(n, cb) {
+  if (faceMem[n]) return cb(faceMem[n]);
+  faceDb(function (s) { if (!s) return cb(null); var g = s.get(n); g.onsuccess = function () { cb(g.result || null); }; g.onerror = function () { cb(null); }; });
+}
+function faceKeep(list) { list.forEach(function (f) { faceMem[f.n] = { src: 'data:' + f.mime + ';base64,' + f.b64, v: f.v }; faceDraw(f.n, faceMem[f.n].src); }); faceDb(function (s) { if (s) list.forEach(function (f) { if (faceMem[f.n]) s.put(faceMem[f.n], f.n); }); }); }
+function faceHave(cb) {   // cb({이름: 판})
+  var h = {}; Object.keys(faceMem).forEach(function (n) { h[n] = faceMem[n].v; });
+  faceDb(function (s) {
+    if (!s) return cb(h);
+    var c = s.openCursor(); c.onerror = function () { cb(h); };
+    c.onsuccess = function () {
+      var x = c.result; if (!x) return cb(h);
+      var p = rosOf(x.key); if (!p || !p.p) { x.delete(); delete faceMem[x.key]; } else if (!h[x.key]) h[x.key] = x.value.v;
+      x.continue();
+    };
+  });
+}
+function faceSync(done) {
+  if (faceBusy || !ros) return done && done(false);
+  faceBusy = true;
+  faceHave(function (h) {
+    var need = ros ? ros.list.filter(function (p) { return p.p && h[p.n] !== p.p; }).map(function (p) { return p.n; }) : [];
+    if (rosCur && need.indexOf(rosCur) > 0) { need.splice(need.indexOf(rosCur), 1); need.unshift(rosCur); }   // 지금 보려는 분 먼저
+    (function next() {
+      if (!need.length) { faceBusy = false; return done && done(true); }
+      rosAsk('webFaces', { names: need.splice(0, 8) }, function (res) {
+        if (!res || !res.list) { faceBusy = false; if ($('faceBox') && $('faceBox').textContent === '받는 중…') $('faceBox').textContent = '사진을 받지 못했어요'; return done && done(false); }
+        faceKeep(res.list); next();
+      });
+    })();
+  });
+}
+/* 짧게 누르면 사진, 0.7초 넘게 눌렀다 떼면 전화. 밀거나 스크롤하면 취소.
+   안드로이드 크롬은 길게 누르면 click을 보내지 않으므로 손을 뗄 때(pointerup) 받고, 혹시 뒤따라오는 click은 무시한다 */
+(function () {
+  var box = $('tab-roster'), t = 0, held = false, x = 0, y = 0, skip = 0;
+  function row(e) { return e.target.closest && e.target.closest('.rosRow'); }
+  function stop() { clearTimeout(t); t = 0; held = false; }
+  box.addEventListener('pointerdown', function (e) {
+    stop(); if (!row(e) || !e.isPrimary || e.button) return;
+    x = e.clientX; y = e.clientY;
+    t = setTimeout(function () { t = 0; held = true; if (navigator.vibrate) try { navigator.vibrate(30); } catch (_) {} }, 700);
+  });
+  box.addEventListener('pointermove', function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > (held ? 30 : 12)) stop(); });
+  box.addEventListener('pointercancel', stop);
+  box.addEventListener('contextmenu', function (e) { if (row(e)) e.preventDefault(); });
+  box.addEventListener('pointerup', function (e) {
+    var h = held, r = row(e); stop(); if (!h) return;
+    skip = Date.now(); if (r) rosTel(r.getAttribute('data-n'), e.pointerType === 'touch');
+  });
+  box.addEventListener('click', function (e) { var r = row(e); if (r && Date.now() - skip > 600) rosOpen(r.getAttribute('data-n')); });
+})();
+
 var deferredInstall = null;
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; $('installBtn').classList.remove('hide'); });
 window.addEventListener('appinstalled', function () { $('installBtn').classList.add('hide'); toast('설치했습니다. 홈 화면의 「섬김일지」 아이콘을 누르세요.'); });
@@ -3190,7 +3330,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 146;
+var APPV = 147;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
