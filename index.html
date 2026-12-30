@@ -389,6 +389,8 @@
   #rosBtn svg { display:block; width:40px; height:29px; filter:drop-shadow(0 1px 1.5px rgba(8,28,38,.6)); } #rosBtn:active svg { transform:scale(.92); }
   #rosView { position:fixed; inset:0; z-index:60; overflow:auto; overscroll-behavior:contain; background:var(--paper); padding:0 20px calc(28px + env(safe-area-inset-bottom,0px)); } #rosView:not(.hide) { animation:rosIn .5s ease; } @keyframes rosIn { from { opacity:0; } } @media (prefers-reduced-motion:reduce) { #rosView:not(.hide) { animation:none; } }
   .rosBar { position:sticky; top:0; z-index:2; display:flex; min-height:46px; margin:0 -20px 14px; padding:calc(10px + var(--sat)) 20px 10px; align-items:center; justify-content:space-between; gap:12px; background:#1f6b57; color:#fff; box-shadow:0 2px 8px rgba(20,50,40,.2); } .rosBar h2 { margin:0; font-size:25px; line-height:1.3; letter-spacing:-.04em; } .rosBar h2 span { font-size:18px; font-weight:500; opacity:.9; }
+  /* 이름 왼쪽 작은 얼굴 (v152, 사용자 요청) */
+  .rosRow { min-height:62px; padding:6px 2px; } .rosN { display:flex; flex:1; min-width:0; align-items:center; gap:13px; } .rosN > span { min-width:0; } .rosN .muted { white-space:nowrap; } .rosF { flex:none; width:48px; height:48px; overflow:hidden; border-radius:50%; background:var(--fill); box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px var(--line); } .rosF svg, .rosF img { display:block; width:100%; height:100%; pointer-events:none; } .rosF img { object-fit:cover; -webkit-touch-callout:none; }
   .rosBar .rosX { position:relative; right:auto; top:auto; transform:none; box-shadow:none; }
   .rosRow > .muted { flex:none; } .ros .rosRow:last-child { border-bottom:0; } .rosRow:active { background:var(--fill); }
   #duesPop .facePop { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; max-width:340px; padding:24px 20px 14px; text-align:center; } #duesPop .facePop h2 { margin:18px 0 2px; font-size:26px; } #duesPop .facePop p { margin:0; } #duesPop .facePop .tip { margin-top:14px; }
@@ -798,7 +800,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V29-07N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V30-07N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -3183,11 +3185,24 @@ function rosDraw() {
   g.forEach(function (k) {
     var a = o.list.filter(function (p) { return p.g === k; });
     h += '<div class="card ros"><h2>' + esc(k) + ' <span class="muted">' + a.length + '명</span></h2>' + a.map(function (p) {
-      return '<button type="button" class="rosRow" data-n="' + esc(p.n) + '"><span><b>' + esc(p.n) + '</b> <span class="muted">' + esc(rosSub(p)) + '</span></span><span class="muted">' + (p.p ? '›' : '사진 없음') + '</span></button>';
+      return '<button type="button" class="rosRow" data-n="' + esc(p.n) + '"><span class="rosN"><span class="rosF"><svg viewBox="0 0 48 48" fill="#b9c4c0" aria-hidden="true"><circle cx="24" cy="19" r="8.5"/><path d="M7 48c0-11 7-17 17-17s17 6 17 17z"/></svg></span><span><b>' + esc(p.n) + '</b> <span class="muted">' + esc(rosSub(p)) + '</span></span></span><span class="muted">' + (p.p ? '›' : '사진 없음') + '</span></button>';
     }).join('') + '</div>';
   });
   if (phone()) put('rosView', '<div class="rosBar"><h2>구역명단' + (o ? ' <span>' + o.list.length + '명</span>' : '') + '</h2>' + rosX() + '</div>' + h);
   else put('tab-roster', h);
+  rosFaces();
+}
+/** 명단의 작은 얼굴: 폰에 둔 사진을 그대로 작게 쓴다(새로 받는 것 없음). 아직 못 받은 분은 빈 사람 모양으로 두었다가 받는 대로 바뀐다 */
+function rosFace(n, f) {
+  document.querySelectorAll('.rosRow').forEach(function (r) {
+    if (r.getAttribute('data-n') !== n) return;
+    var b = r.querySelector('.rosF'), i = b.querySelector('img'); if (i && i.getAttribute('data-v') === f.v) return;
+    i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.setAttribute('data-v', f.v); i.src = f.src; b.textContent = ''; b.appendChild(i);
+  });
+}
+function rosFaces() {
+  var L = ros ? ros.list.filter(function (p) { return p.p; }) : [], miss = L.filter(function (p) { if (faceMem[p.n]) rosFace(p.n, faceMem[p.n]); return !faceMem[p.n]; });
+  if (miss.length) faceDb(function (s) { if (s) miss.forEach(function (p) { var g = s.get(p.n); g.onsuccess = function () { if (g.result && rosOf(p.n)) rosFace(p.n, g.result); }; }); });
 }
 function rosSub(p) { return [p.k || p.s, p.t].filter(Boolean).join(' · '); }   // 「호칭」 칸이 있으면 형제/자매 자리에 (직책은 남김, v150, 사용자 요청)
 function rosOf(n) { return ros && ros.list.filter(function (p) { return p.n === n; })[0]; }
@@ -3224,7 +3239,7 @@ function faceGet(n, cb) {
   if (faceMem[n]) return cb(faceMem[n]);
   faceDb(function (s) { if (!s) return cb(null); var g = s.get(n); g.onsuccess = function () { cb(g.result || null); }; g.onerror = function () { cb(null); }; });
 }
-function faceKeep(list) { list.forEach(function (f) { faceMem[f.n] = { src: 'data:' + f.mime + ';base64,' + f.b64, v: f.v }; faceDraw(f.n, faceMem[f.n].src); }); faceDb(function (s) { if (s) list.forEach(function (f) { if (faceMem[f.n]) s.put(faceMem[f.n], f.n); }); }); }
+function faceKeep(list) { list.forEach(function (f) { faceMem[f.n] = { src: 'data:' + f.mime + ';base64,' + f.b64, v: f.v }; faceDraw(f.n, faceMem[f.n].src); rosFace(f.n, faceMem[f.n]); }); faceDb(function (s) { if (s) list.forEach(function (f) { if (faceMem[f.n]) s.put(faceMem[f.n], f.n); }); }); }
 function faceHave(cb) {   // cb({이름: 판})
   var h = {}; Object.keys(faceMem).forEach(function (n) { h[n] = faceMem[n].v; });
   faceDb(function (s) {
@@ -3359,7 +3374,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 151;
+var APPV = 152;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
