@@ -372,7 +372,7 @@
   .phone #pin { margin:16vh auto 0; padding:22px 20px; background:var(--paper); border-radius:8px; } .phone #duesPop .pop, .phone #redlPop .pop { border-radius:10px; background:var(--paper); }
   /* 첫 화면 「오늘」 */
   .phone #tab-today:not(.hide) { display:block; } .tdr { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); } .tdr div { flex:1; min-width:0; } .tdr b { display:block; font-size:22px; line-height:1.35; letter-spacing:-.04em; } .tdr small { display:block; font-size:17px; line-height:1.4; color:var(--sub); letter-spacing:-.02em; }
-  .tdr button, .rosX { flex:none; min-width:66px; min-height:50px; padding:4px 12px; border:0; border-radius:7px; background:#1f6b57; color:#fff; font-size:19px; font-weight:700; } .tdp { margin:16px 0 0; font-family:"G61 Pen","Nanum Pen Script",cursive; font-size:30px; line-height:1.2; color:#1f4fa0; }
+  .tdr button { flex:none; min-width:66px; min-height:50px; padding:4px 12px; border:0; border-radius:7px; background:#1f6b57; color:#fff; font-size:19px; font-weight:700; } .tdp { margin:16px 0 0; font-family:"G61 Pen","Nanum Pen Script",cursive; font-size:30px; line-height:1.2; color:#1f4fa0; }
   @media (max-width:379px) { .phone { --px:14px; --rx:40px; } .phone nav .groups button { width:33px; } .phone nav .groups button.on { width:38px; } .phone header h1, .phone header .no { font-size:25px; } .tdr b { font-size:20px; } .tdr small { font-size:16px; } .phone table { font-size:16px; } }
   @media (max-height:480px) { .phone, .phone[data-g=today] { --H:64px; } .phone .land :is(.hi, .shp) { display:none; } .phone nav .groups { top:calc(66px + var(--sat)); bottom:4px; gap:2px; } .phone nav .groups button, .phone nav .groups button.on { font-size:16px; } .phone nav .groups button span { writing-mode:horizontal-tb; letter-spacing:0; } }
   @media (prefers-reduced-motion:reduce) { .phone body, .phone nav, .phone .land stop { transition:none; } }
@@ -380,7 +380,10 @@
   /* 구역명단 (v147) */ .phone nav .subs button[data-tab=roster] { display:none; }
   .rosRow { display:flex; width:100%; min-height:52px; padding:8px 2px; align-items:center; justify-content:space-between; gap:10px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:19px; text-align:left; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   /* 닫기: 첫 제목 줄 오른쪽 끝 자리에 떠 있고, 쓸어 올려도 그대로 (v148, 사용자 요청). 위(nav)도 고정이라 자리는 늘 같다 */
-  .phone .card > h2.rosH { display:flex; min-height:58px; padding-right:80px; align-items:center; } .rosX { position:fixed; z-index:2; right:calc(var(--rx) + var(--px)); top:calc(var(--H) + var(--sat) + 33px); box-shadow:0 0 0 3px var(--paper); }
+  /* 작은 알약 모양 (v150, 사용자 요청). 누르는 자리(::before)는 46px로 넓히되 첫 이름 줄은 가리지 않는다 */
+  .phone .card > h2.rosH { display:flex; min-height:50px; padding:0 86px 0 0; box-sizing:border-box; align-items:center; }
+  .rosX { position:fixed; z-index:2; right:calc(var(--rx) + var(--px)); top:calc(var(--H) + var(--sat) + 54px); transform:translateY(-50%); display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:3px 12px 3px 10px; border:1px solid #a5cbb6; border-radius:999px; background:var(--paper); color:#1d5a45; font-size:15.5px; font-weight:700; line-height:1.3; letter-spacing:-.02em; white-space:nowrap; box-shadow:0 0 0 3px var(--paper), 0 2px 6px 2px rgba(20,50,40,.12); -webkit-tap-highlight-color:transparent; }
+  .rosX::before { content:''; position:absolute; inset:-8px -8px -8px -10px; } .rosX svg { flex:none; width:.72em; height:.72em; } .rosX:active { background:#eaf4ee; }
   .rosRow > .muted { flex:none; } .ros .rosRow:last-child { border-bottom:0; } .rosRow:active { background:var(--fill); }
   #duesPop .facePop { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; max-width:340px; padding:24px 20px 14px; text-align:center; } #duesPop .facePop h2 { margin:18px 0 2px; font-size:26px; } #duesPop .facePop p { margin:0; } #duesPop .facePop .tip { margin-top:14px; }
   .face { display:flex; width:min(260px, 66vw); aspect-ratio:1; margin:0 auto; align-items:center; justify-content:center; overflow:hidden; border:5px solid #fff; border-radius:50%; background:var(--fill); box-shadow:0 0 0 2px var(--line), 0 6px 18px rgba(20,40,50,.18); color:var(--sub); font-size:19px; } .face img { pointer-events:none; -webkit-touch-callout:none; display:block; width:100%; height:100%; object-fit:cover; -webkit-user-select:none; user-select:none; }
@@ -788,7 +791,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V27-07N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V28-07N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -3154,7 +3157,7 @@ function rosPrefetch() { if (load(PIN_KEY) && !rosPrefetch.done) { rosPrefetch.d
 function rosShow() { rosDraw(); rosLoad(); }
 function rosForget() { ros = null; rosAt = 0; rosBusy = faceBusy = rosFail = false; rosCur = ''; faceMem = {}; rosPrefetch.done = 0; store(ROS_KEY, null); put('tab-roster', ''); faceDb(function (s) { if (s) s.clear(); }); }
 // 닫기 단추(v148, 사용자 요청): 「오늘」에서 여는 새 모습 폰에만. 「오늘」이 홈이라 menuGo만으로 쌓인 기록도 비워진다(backSync)
-function rosX() { return phone() ? '<button type="button" class="rosX" onclick="menuGo(\'today\')">닫기</button>' : ''; }
+function rosX() { return phone() ? '<button type="button" class="rosX" onclick="menuGo(\'today\')"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>닫기</button>' : ''; }
 function rosDraw() {
   var o = rosFromPhone(), g = [], h = '', x = rosX();
   if (!o) return put('tab-roster', x + '<div class="card">' + (x && '<h2 class="rosH">구역명단</h2>') + '<p class="muted">' + (rosFail ? '명단을 받지 못했어요. 인터넷을 확인하고 다시 열어 주세요.' : '불러오는 중…') + '</p></div>');
@@ -3167,7 +3170,7 @@ function rosDraw() {
   });
   put('tab-roster', x + h); phoneDraw();
 }
-function rosSub(p) { return p.k || [p.s, p.t].filter(Boolean).join(' · '); }   // 「호칭」 칸이 있으면 그것만 (v148, 사용자 요청)
+function rosSub(p) { return [p.k || p.s, p.t].filter(Boolean).join(' · '); }   // 「호칭」 칸이 있으면 형제/자매 자리에 (직책은 남김, v150, 사용자 요청)
 function rosOf(n) { return ros && ros.list.filter(function (p) { return p.n === n; })[0]; }
 function rosOpen(n) {
   var p = rosOf(n), el = $('duesPop'); if (!p) return;
@@ -3336,7 +3339,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 149;
+var APPV = 150;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
