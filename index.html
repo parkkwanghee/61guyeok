@@ -153,7 +153,7 @@
   .dy th { text-align:left; font-size:15px; font-weight:600; color:var(--sub); padding:8px 6px; border-bottom:1px solid var(--line); } .dy td { padding:11px 6px; } .dy td:first-child, .dy th:first-child { width:56px; white-space:nowrap; } .dy tr.now td { background:var(--soft); font-weight:700; } .dy tr.now td:first-child { border-radius:8px 0 0 8px; } .dy tr.now td:last-child { border-radius:0 8px 8px 0; } .dyplace { font-size:19px; font-weight:700; margin:8px 0 4px; line-height:1.45; } .dycopy { margin:12px 0 4px; }
   /* 청소담당·모임 차례표 글씨를 크고 진하게 (앱 v127, 사용자 요청 12월 27일) */
   .dy td { vertical-align:middle; } .dy td:first-child { color:var(--sub); font-size:16px; width:50px; } .dy td.v { font-size:19px; font-weight:600; color:var(--ink); line-height:1.45; word-break:keep-all; overflow-wrap:break-word; padding-top:13px; padding-bottom:13px; } .dy td.v .muted { font-size:16px; font-weight:400; } .dy tr.now td:first-child { color:var(--ink); }
-  .dy tr.dyx { display:none; } .dy table.open tr.dyx { display:table-row; } .dymore { margin:10px 0 2px; }
+  .dy tr.dyx { display:none; } .dymore { margin:10px 0 2px; }
   .phone .dy td.v { font-size:20px; } .tablet .dy td.v { font-size:calc(25 * var(--u)); } .tablet .dy td:first-child { font-size:calc(20 * var(--u)); } .tablet .dy td.v .muted { font-size:calc(20 * var(--u)); }
   .tablet .dy th { font-size:calc(19 * var(--u)); padding:calc(10 * var(--u)) calc(8 * var(--u)); } .tablet .dy td { padding:calc(14 * var(--u)) calc(8 * var(--u)); } .tablet .dy td:first-child, .tablet .dy th:first-child { width:calc(80 * var(--u)); } .tablet .dyplace { font-size:calc(25 * var(--u)); }
   td { padding: 11px 0; border-bottom: 1px solid var(--line); } main tr:last-child td { border-bottom:0; } td.n { text-align:right; white-space:nowrap; }
@@ -396,8 +396,10 @@
   /* 제목 옆 사람 그림 → 구역명단 전체 창 (사용자 요청) */
   #rosBtn { display:none; } .phone header h1 { flex:none; } .phone header .hd { margin-left:auto; } .phone #rosBtn { position:relative; display:block; flex:none; width:40px; height:30px; margin:0 0 0 2px; padding:0; border:0; background:none; -webkit-tap-highlight-color:transparent; } .phone #rosBtn::before { content:''; position:absolute; inset:-9px -6px -9px -3px; }
   #rosBtn svg { display:block; width:40px; height:29px; filter:drop-shadow(0 1px 1.5px rgba(8,28,38,.6)); } #rosBtn:active svg { transform:scale(.92); }
-  #rosView, #trView { position:fixed; inset:0; z-index:60; overflow:auto; overscroll-behavior:contain; background:var(--paper); padding:0 20px calc(28px + env(safe-area-inset-bottom,0px)); } #rosView:not(.hide), #trView:not(.hide) { animation:rosIn .5s ease; } @keyframes rosIn { from { opacity:0; } } @media (prefers-reduced-motion:reduce) { #rosView:not(.hide), #trView:not(.hide) { animation:none; } }
+  #rosView, #trView, #dyView { position:fixed; inset:0; z-index:60; overflow:auto; overscroll-behavior:contain; background:var(--paper); padding:0 20px calc(28px + env(safe-area-inset-bottom,0px)); } #rosView:not(.hide), #trView:not(.hide), #dyView:not(.hide) { animation:rosIn .5s ease; } @keyframes rosIn { from { opacity:0; } } @media (prefers-reduced-motion:reduce) { #rosView:not(.hide), #trView:not(.hide), #dyView:not(.hide) { animation:none; } }
   .rosBar { position:sticky; top:0; z-index:2; display:flex; min-height:46px; margin:0 -20px 14px; padding:calc(10px + var(--sat)) 20px 10px; align-items:center; justify-content:space-between; gap:12px; background:#1f6b57; color:#fff; box-shadow:0 2px 8px rgba(20,50,40,.2); } .rosBar h2 { margin:0; font-size:25px; line-height:1.3; letter-spacing:-.04em; } .rosBar h2 span { font-size:18px; font-weight:500; opacity:.9; }
+  /* 청소담당·모임 차례표 1~12월 전체 창 (v163, 사용자 요청) */
+  :root:not(.phone) #dyView { --paper:var(--card); } #dyView .rosBar { background:var(--main); } #dyView .rosX { color:var(--main); border-color:transparent; } #dyView .dy { max-width:900px; margin:0 auto; } #dyView .dy tr.dyx { display:table-row; } .tablet #dyView .rosBar h2 { font-size:calc(28 * var(--u)); } .tablet #dyView .rosX { min-height:calc(48 * var(--u)); padding:0 calc(20 * var(--u)); font-size:calc(21 * var(--u)); } .tablet #dyView .dy { max-width:calc(1000 * var(--u)); }
   /* 이름 왼쪽 작은 얼굴 (v152, 사용자 요청) */
   .rosRow { min-height:62px; padding:6px 2px; } .rosN { display:flex; flex:1; min-width:0; align-items:center; gap:13px; } .rosN > span { min-width:0; } .rosN .muted { white-space:nowrap; } .rosF { flex:none; width:48px; height:48px; overflow:hidden; border-radius:50%; background:var(--fill); box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px var(--line); } .rosF svg, .rosF img { display:block; width:100%; height:100%; pointer-events:none; } .rosF img { object-fit:cover; -webkit-touch-callout:none; }
   .rosBar .rosX { position:relative; right:auto; top:auto; transform:none; box-shadow:none; }
@@ -562,6 +564,7 @@ splashFill(splashMonth(new Date(Date.now() + 9 * 3600000).getUTCMonth()));   // 
 </div>
 <div id="rosView" class="hide" role="dialog" aria-label="구역명단"></div>
 <div id="trView" class="hide" role="dialog" aria-label="오늘 올라온 말씀과 감사"></div>
+<div id="dyView" class="hide" role="dialog" aria-label="1월부터 12월까지"></div>
 <div id="duesPop" class="hide gone" role="dialog" aria-modal="true" onclick="duesClose()"></div>
 <button id="infoBtn" class="hide" onclick="logoutShow(false);appInfo()">앱 정보</button>
 <button id="redlBtn" class="hide" onclick="logoutShow(false);redlOpen()">자료 다시 받기</button>
@@ -632,7 +635,7 @@ function call(fn, args, ok, fail) {
     });
 }
 
-function showPin(msg) { rosClose(); trClose(); omViewClose(); museViewClose();
+function showPin(msg) { rosClose(); trClose(); dyClose(); omViewClose(); museViewClose();
   viewSet();
   duesClose(); $('app').classList.add('hide'); $('pinbox').classList.remove('hide');
   $('pinErr').textContent = msg || '';
@@ -867,7 +870,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V40-10N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V41-10N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -1269,22 +1272,35 @@ function renderDuty(c, today) {
   var dash = '<span class="muted">정해지면 보여요</span>', dash2 = '<span class="muted">—</span>', nowCls = function (i) { return thisYear && i === m - 1 ? ' class="now"' : ''; };
   // 이번 달 앞뒤 한 달씩만 보이고 나머지는 접어 둔다 (v127, 사용자 요청). 1월이면 1·2월, 12월이면 11·12월. 그 해가 오기 전에는 1·2월, 지난 해면 11·12월
   var c0 = thisYear ? m - 1 : (today.slice(0, 4) < String(yr) ? 0 : 11), rowCls = function (i) { var o = thisYear && i === m - 1 ? 'now' : '', x = Math.abs(i - c0) > 1 ? 'dyx' : ''; return o || x ? ' class="' + (o + ' ' + x).trim() + '"' : ''; };
-  var more = '<button class="copy dymore" onclick="var t=this.previousElementSibling,o=t.classList.toggle(\'open\');this.textContent=o?\'접기 ▴\':\'나머지 달 보기 ▾\'">나머지 달 보기 ▾</button>';
+  var more = function (k) { return '<button type="button" class="copy dymore" onclick="dyOpen(\'' + k + '\')">나머지 달 보기</button>'; }, tb;
   h = '<div class="card dy"><h2>' + esc(yr) + '년 우리구역 청소구역</h2>'
     + (dy.place ? '<p class="dyplace">' + esc(dy.place) + '</p><p class="muted">1년 내내 같은 곳이에요.</p>' : '<p class="muted">정해지면 보여요.</p>') + '</div>';
-  h += '<div class="card dy"><h2>' + esc(yr) + '년 청소담당</h2><table><tr><th>월</th><th>청소담당</th></tr>';
-  for (var i = 0; i < 12; i++) h += '<tr' + rowCls(i) + '><td>' + (i + 1) + '월</td><td class="v">' + (mo(i).clean ? dyName(mo(i).clean) : dash) + '</td></tr>';
-  h += '</table>' + more + '</div><div class="card dy"><h2>모임 차례표</h2><table><tr><th>월</th><th>구역모임</th><th>조모임</th></tr>';
-  for (i = 0; i < 12; i++) h += '<tr' + rowCls(i) + '><td>' + (i + 1) + '월</td><td class="v">' + (mo(i).meeting ? dyName(mo(i).meeting) : dash2) + '</td><td class="v">' + (mo(i).group ? dyName(mo(i).group) : dash2) + '</td></tr>';
-  h += '</table>' + more + '<p class="muted" style="margin:8px 0 0">— 칸은 정해지면 보여요.</p>';
+  h += '<div class="card dy"><h2>' + esc(yr) + '년 청소담당</h2>';
+  tb = '<table><tr><th>월</th><th>청소담당</th></tr>';
+  for (var i = 0; i < 12; i++) tb += '<tr' + rowCls(i) + '><td>' + (i + 1) + '월</td><td class="v">' + (mo(i).clean ? dyName(mo(i).clean) : dash) + '</td></tr>';
+  dyAll.clean = { t: yr + '년 청소담당', h: tb += '</table>' };
+  h += tb + more('clean') + '</div><div class="card dy"><h2>모임 차례표</h2>';
+  tb = '<table><tr><th>월</th><th>구역모임</th><th>조모임</th></tr>';
+  for (i = 0; i < 12; i++) tb += '<tr' + rowCls(i) + '><td>' + (i + 1) + '월</td><td class="v">' + (mo(i).meeting ? dyName(mo(i).meeting) : dash2) + '</td><td class="v">' + (mo(i).group ? dyName(mo(i).group) : dash2) + '</td></tr>';
+  var tip = '<p class="muted" style="margin:8px 0 0">— 칸은 정해지면 보여요.</p>';
+  dyAll.meet = { t: yr + '년 모임 차례표', h: (tb += '</table>') + tip };
+  h += tb + more('meet') + tip;
   if (d && (d.clean || d.meeting || d.group)) {
     var msg = '[61구역 ' + m + '월 당번 안내]\n'
       + (d.clean ? '청소: ' + d.clean + (dy.place ? ' (' + dy.place + ')' : '') + '\n' : '') + (d.meeting ? '구역모임: ' + d.meeting + '\n' : '') + (d.group ? '조모임: ' + d.group + '\n' : '')
       + (d.memo ? d.memo + '\n' : '') + '섬겨 주셔서 감사합니다.';
     h += '<button class="copy dycopy" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">' + m + '월 당번 안내 문구 복사</button>';
   }
-  $('tab-duty').innerHTML = h + '</div>';
+  $('tab-duty').innerHTML = h + '</div>'; dyDraw();
 }
+/** 「나머지 달 보기」: 그 표의 1~12월을 전체 창(#dyView)으로. 「닫기」나 「뒤로」면 보던 자리 그대로 (v163, 사용자 요청 12월 31일). k: clean 청소담당, meet 모임 차례표 */
+var dyAll = {};
+function dyOpen(k) { var el = $('dyView'); el.setAttribute('data-k', k); el.classList.remove('hide'); document.body.style.overflow = 'hidden'; dyDraw(); el.scrollTop = 0; }
+function dyDraw() {   // 열어 둔 사이 새 자료가 와도 다시 그린다
+  var el = $('dyView'), a = dyAll[el.getAttribute('data-k')]; if (!a || el.classList.contains('hide')) return;
+  var y = el.scrollTop; put('dyView', '<div class="rosBar"><h2>' + esc(a.t) + '</h2>' + rosX('dyClose', true) + '</div><div class="dy">' + a.h + '</div>'); el.scrollTop = y;
+}
+function dyClose() { var el = $('dyView'); if (el.classList.contains('hide')) return; el.classList.add('hide'); put('dyView', ''); document.body.style.overflow = ''; }
 /** 지난 모임 목록 (v145, 사용자 요청 12월 29일): 달마다 한 칸, 「12/28 · 참석 4명」을 누르면 그날 기록이 전체 화면으로 열린다. k: m 구역 모임, o 임원 모임 */
 function meetRows(k, list) {
   var last = null;
@@ -1582,7 +1598,7 @@ document.querySelectorAll('nav .groups button').forEach(function (b) {
     return false;
   }
   function popOpen() {   // 여는 화면·소식지·회계 보고·구절 메뉴·팝업이 떠 있으면 하지 않는다
-    return ['splash', 'bulletin', 'report', 'omView', 'uView', 'rosView', 'trView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
+    return ['splash', 'bulletin', 'report', 'omView', 'uView', 'rosView', 'trView', 'dyView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
       var e = $(id); return e && !e.classList.contains('gone') && getComputedStyle(e).display !== 'none';
     });
   }
@@ -2102,7 +2118,7 @@ function bibleLocal(ref, cb) {
 function goHome() { menuGo(homeTab()); }
 /** 메뉴를 누르면 그 화면의 처음 모습에서 시작한다: 맨 위, 오늘 날짜, 펼친 본문은 접힘 (사용자 요청). 적던 기록은 지우지 않는다 */
 function openTab(t) {
-  omViewClose(); museViewClose(); trClose();
+  omViewClose(); museViewClose(); trClose(); dyClose();
   accStop = accFading;
   document.querySelectorAll('.acc.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); });
   pickClose();
@@ -2297,7 +2313,7 @@ function duesClose() {
   el.classList.add('gone'); document.body.style.overflow = '';
   clearTimeout(duesTimer); duesTimer = setTimeout(function () { el.classList.add('hide'); el.innerHTML = ''; }, 820);
 }
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') duesClose(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { duesClose(); dyClose(); } });
 // 앱 정보 (사용자 요청, 12월 25일): 앱 판, 데이터 서버 판, 새 판이 있는지, 폰에 마지막으로 받은 때
 var SYNC_KEY = 'g61_sync';
 function appInfo() {
@@ -3386,7 +3402,7 @@ function rosPrefetch() { if (load(PIN_KEY) && !rosPrefetch.done) { rosPrefetch.d
 function rosShow() { rosDraw(); rosLoad(); }
 function rosForget() { ros = null; rosAt = 0; rosBusy = faceBusy = rosFail = false; rosCur = ''; faceMem = {}; rosPrefetch.done = 0; store(ROS_KEY, null); put('tab-roster', ''); faceDb(function (s) { if (s) s.clear(); }); }
 // 닫기 단추(v148, 사용자 요청): 「오늘」에서 여는 새 모습 폰에만. 「오늘」이 홈이라 menuGo만으로 쌓인 기록도 비워진다(backSync)
-function rosX(fn) { return phone() ? '<button type="button" class="rosX" onclick="' + (fn || 'rosClose') + '()"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>닫기</button>' : ''; }
+function rosX(fn, all) { return all || phone() ? '<button type="button" class="rosX" onclick="' + (fn || 'rosClose') + '()"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>닫기</button>' : ''; }
 /** 폰: 제목 옆 사람 그림을 누르면 전체 창(#rosView). 태블릿·PC·예전 모습: 「모임」의 「명단」(#tab-roster) */
 function rosOpened() { return !$('rosView').classList.contains('hide'); }
 function rosView() { var el = $('rosView'); el.classList.remove('hide'); el.scrollTop = 0; rosShow(); }
@@ -3526,6 +3542,7 @@ function layers() {
   if ($('vmenu')) a.push(pickClose);
   if (on('rosView')) a.push(rosClose);
   if (on('trView')) a.push(trClose);
+  if (on('dyView')) a.push(dyClose);
   if (on('omView')) a.push(omViewClose);
   if (on('uView')) a.push(museViewClose);
   if (on('report')) a.push(closeReport);   // 모임 기록 위에 뜬다
@@ -3589,7 +3606,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 162;
+var APPV = 163;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
