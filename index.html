@@ -263,8 +263,8 @@
     .tablet main > #tab-room { grid-template-columns:minmax(0,2fr) minmax(0,3fr); grid-template-rows:auto 1fr; } .tablet #roomList { grid-column:2; grid-row:1 / 3; } .tablet #roomUp { right:calc(18 * var(--u)); }
     /* 소식지 검색: 왼쪽에 묻는 칸, 오른쪽에 찾은 것 */
     .tablet #tab-find { grid-template-rows:auto 1fr; } .tablet #newsOut { grid-column:2; grid-row:1 / 3; } .tablet #newsOut > .card:first-child { margin-top:calc(56 * var(--u)); } .tablet #tab-find > #newsInfo { margin-top:0; }
-    /* 묵상: 왼쪽에 적는 칸, 오른쪽에 쌓인 묵상 */
-    .tablet #uList > .card:first-child { margin-top:calc(56 * var(--u)); }
+    /* 쌓인 묵상: 한 화면에 넓게 (v156) */
+    .tablet #uList { grid-column:1 / -1; } .tablet #uList > .card:first-child { margin-top:calc(56 * var(--u)); }
     .tablet #tab-word > .card { grid-column:1 / -1; width:100%; } .tablet #tab-word > #postCard { margin-top:calc(64 * var(--u)); } /* 말씀과 감사 쓰기는 본문 아래에 넓게 (본문 칸을 좁히지 않게) */
     /* 오늘 말씀: 장을 펼치면 왼쪽에 읽을 분량, 오른쪽에 본문. 본문만 따로 움직인다 */
     .tablet #tab-word > .card:has(> .acc.open) { max-width:none; padding-right:0; margin-bottom:0; height:calc(100dvh - var(--tabh) - calc(156 * var(--u))); min-height:calc(260 * var(--u)); }
@@ -378,9 +378,12 @@
   @media (prefers-reduced-motion:reduce) { .phone body, .phone nav, .phone .land stop { transition:none; } }
   @media print { .phone body { background:#fff; } }
   /* 구역명단 (v147) */ .phone nav .subs button[data-tab=roster] { display:none; }
-  /* 구역원 공통 비밀번호 (v154): 섬김·회계 묶음과 「모임」의 「모임」이 없다. 자료도 서버가 보내지 않는다 */
-  .member nav .groups button:is([data-g=care], [data-g=money]), .member nav .subs button[data-tab=meet], .member #quietOut, .member .uadm { display:none !important; }
-  .member nav .subs button[data-tab=bday] { order:1; }   .member nav .groups { grid-template-columns:repeat(3,1fr); } .member.phone nav .groups { grid-template-columns:none; grid-template-rows:repeat(4,minmax(0,1fr)); max-height:274px; }
+  /* 구역원 공통 비밀번호 (v154): 섬김·회계 묶음과 「모임」의 「모임」이 없다. 섬김 자리는 「구원생일」(v156). 자료도 서버가 보내지 않는다 */
+  .member nav .groups button[data-g=money], .member nav .subs button:is([data-tab=meet], [data-tab=event], [data-tab=pray], [data-tab=visit]), .member #quietOut, .member .uadm { display:none !important; }
+  .member nav .groups { grid-template-columns:repeat(4,1fr); } .member.phone nav .groups { grid-template-columns:none; grid-template-rows:repeat(3,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1fr); max-height:376px; } .member.phone nav .groups [data-g=care] { font-size:17px; } .member.phone nav .groups [data-g=care] span { letter-spacing:0; }
+  /* 구원생일 전체보기 (구역원, v156): 제목 줄 오른쪽 끝의 달력 그림과 1~12월 명단 창 */
+  .bdA { flex-direction:column; width:56px; height:50px; border-radius:10px; font:inherit; font-size:13px; line-height:1.2; font-weight:700; letter-spacing:-.05em; white-space:nowrap; } .bdA svg { width:25px; height:25px; } .phone .card:has(> .bdA) > h2 { padding-right:60px; } .phone .card > .bdA { top:-10px; right:-4px; }
+  #duesPop .bdPop { display:flex; flex-direction:column; max-width:460px; max-height:calc(100dvh - 32px - var(--sat)); padding:16px 20px; box-sizing:border-box; cursor:auto; } .bdPop .bdL { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; border-top:2px solid var(--line); } .bdPop h3 { margin:16px 0 2px; font-size:19px; color:var(--main); } .bdPop .bday { padding:9px 0; font-size:19px; } .bdPop .btn { flex:none; margin-top:12px; }
   .rosRow { display:flex; width:100%; min-height:52px; padding:8px 2px; align-items:center; justify-content:space-between; gap:10px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:19px; text-align:left; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   /* 닫기: 첫 제목 줄 오른쪽 끝 자리에 떠 있고, 쓸어 올려도 그대로 (v148, 사용자 요청). 위(nav)도 고정이라 자리는 늘 같다 */
   /* 작은 알약 모양 (v150, 사용자 요청). 누르는 자리(::before)는 46px로 넓히되 첫 이름 줄은 가리지 않는다 */
@@ -496,6 +499,7 @@ splashFill(splashMonth(new Date(Date.now() + 9 * 3600000).getUTCMonth()));   // 
       <button data-tab="pray" data-grp="care" class="hide">기도제목</button>
       <button data-tab="visit" data-grp="care" class="hide">심방</button>
       <button data-tab="muse" data-grp="muse" class="hide">묵상 기록</button>
+      <button data-tab="pile" data-grp="muse" class="hide">쌓인 묵상</button>
       <button data-tab="money" data-grp="money" class="hide">회계 보고</button>
       <button data-tab="dues" data-grp="money" class="hide">구역회비</button>
       <button data-tab="find" data-grp="meet" class="hide">검색</button>
@@ -542,6 +546,7 @@ splashFill(splashMonth(new Date(Date.now() + 9 * 3600000).getUTCMonth()));   // 
     <section id="tab-meet" class="hide"></section>
     <section id="tab-roster" class="hide"></section>
     <section id="tab-muse" class="hide"></section>
+    <section id="tab-pile" class="hide"><div id="uList"></div></section>
   </main>
   <footer><button id="installBtn" class="hide" onclick="install()" style="display:block;margin:0 auto 12px;font-size:18px;font-weight:700;color:var(--main);border:2px solid var(--main);border-radius:99px;padding:10px 22px">📲 폰에 앱으로 설치</button><button id="homeBtn" class="hide" onclick="goHome()" style="display:block;margin:4px auto 0;font-size:19px;font-weight:600;color:var(--main);background:#fff;border:0;border-radius:99px;padding:12px 30px;min-height:48px">🏠 홈으로</button></footer>
 </div>
@@ -667,7 +672,7 @@ function amFor(d, srv) { return weeksAll()[amKey(d)] || (srv && srv.start === am
 /** 제목 줄의 주 번호: 소식지 번호처럼 그 해 몇째 주일인지 (12/27~1/2는 52, 1/3부터 1) */
 function churchNo(ymd) { var s = amSun(ymd), y = +s.slice(0, 4); return Math.floor((Date.parse(s) - Date.UTC(y, 0, 1)) / 6048e5) + 1; }
 function weeksMerge(list) { var o = weeksAll(); (list || []).forEach(function (a) { if (a && a.start) o[a.start] = a; }); store(WEEKS_KEY, JSON.stringify(o)); }
-function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'today' || state.tab === 'muse' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && (state.quick === 'amsong' ? ['amsong'] : QUICK_TABS).indexOf(state.tab) >= 0) || (state.full && state.date === state.today && state.tab !== 'dues')); }
+function showLoading() { $('loading').classList.toggle('hide', !state.pending || state.tab === 'today' || state.tab === 'muse' || state.tab === 'pile' || state.tab === 'room' || (state.tab === 'bday' && !!state.bdays) || (state.quick && (state.quick === 'amsong' ? ['amsong'] : QUICK_TABS).indexOf(state.tab) >= 0) || (state.full && state.date === state.today && state.tab !== 'dues')); }
 
 function fetchDay(ymd) {
   var seq = ++state.seq, want = state.want = ymd || kstToday();
@@ -812,7 +817,7 @@ function who() { try { return JSON.parse(load(WHO_KEY)); } catch (e) { return nu
 function member() { var w = who(); return !!w && w.view === 'member'; }
 var MEMBER_NO = ['meet', 'visit', 'pray', 'event', 'money', 'dues'];   // 구역원에게 없는 화면
 function viewSet() { var w = who(), mb = member(); document.documentElement.classList.toggle('member', mb);
-  document.querySelector('nav .subs button[data-tab=bday]').setAttribute('data-grp', mb ? 'meet' : 'care');   // 구역원은 「섬김」이 없어 구원생일을 「모임」에 둔다
+  document.querySelector('nav .groups [data-g=care] span').textContent = mb ? '구원생일' : '섬김';   // 구역원은 「섬김」 자리(모임과 묵상 사이)가 「구원생일」 하나짜리 탭 (v156, 사용자 요청 12월 31일)
   document.documentElement.classList.toggle('tablet', !!w && w.view === 'tablet'); phoneSet(!!w && w.view === 'tablet'); portraitSet(); }
 // 폰(짧은 쪽 600 미만)은 세로로 고정, 태블릿(태블릿 비밀번호나 큰 화면)과 PC는 그대로 돌아간다 (v133, 사용자 요청 12월 27일).
 // 설치 앱(전체 화면)에서는 크롬이 세로로 묶어 준다. 묶을 수 없는 곳(브라우저 탭)에서 폰을 눕히면 「세로로 돌려 주세요」만 보여 준다.
@@ -836,7 +841,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V33-08N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V34-08N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -883,7 +888,8 @@ function phoneHead() {
   else if (t === 'duty') h = '청소구역 · 청소담당 · 모임 차례';
   else if (t === 'meet') h = '구역 모임';
   else if (t === 'roster') h = '우리 구역' + (rosFromPhone() ? ' ' + ros.list.length + '명' : '');
-  else if (t === 'muse') h = '쌓인 묵상' + (muse ? ' ' + muse.total + '편' : '');
+  else if (t === 'muse') h = '묵상을 적어요';
+  else if (t === 'pile') h = '쌓인 묵상' + (muse ? ' ' + muse.total + '편' : '');
   else if (t === 'money') { var r = d && (demoOf(d) ? demoOf(d).report : d.report); h = r && !r.noYear && r.balance ? '잔액 ' + esc(r.balance) + (/원$/.test(r.balance) ? '' : '원') : '회계 보고'; }
   else if (t === 'dues') h = m + '구역회비';
   if ($('hi').innerHTML !== h) $('hi').innerHTML = h;
@@ -1531,7 +1537,7 @@ function logoutShow(on) {
   document.addEventListener('pointerdown', function (e) { if (e.target !== $('logoutBtn') && e.target !== $('infoBtn') && e.target !== $('redlBtn')) logoutShow(false); }, true);
 })();
 // 메뉴 묶음과 날짜 막대
-var GROUP_OF = { today: 'today', word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', get bday() { return member() ? 'meet' : 'care'; }, muse: 'muse', money: 'money', dues: 'money', find: 'meet', news: 'meet', duty: 'meet', meet: 'meet', get roster() { return phone() ? 'today' : 'meet'; } };
+var GROUP_OF = { today: 'today', word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', muse: 'muse', pile: 'muse', money: 'money', dues: 'money', find: 'meet', news: 'meet', duty: 'meet', meet: 'meet', get roster() { return phone() ? 'today' : 'meet'; } };
 var GROUP_FIRST = { today: 'today', word: 'word', care: 'bday', muse: 'muse', money: 'money', meet: 'find' };
 var DAY_TABS = ['word'], WEEK_TABS = ['amsong'], MONTH_TABS = ['bday', 'money', 'dues'];
 function ym(d) { return d ? d.slice(0, 7) : ''; }
@@ -2017,13 +2023,14 @@ function renderCareKeep(saved) {   // saved: 방금 저장한 칸은 비운다
 function setTab(t) {
   if (member() && MEMBER_NO.indexOf(t) >= 0) t = homeTab();
   state.tab = t;
-  ['today', 'word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'duty', 'meet', 'roster', 'muse'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
+  ['today', 'word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'duty', 'meet', 'roster', 'muse', 'pile'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
   window.scrollTo(0, 0);
   updateFooter();
   showLoading();
   if (t === 'amsong') audCheck();
   if (t === 'find') newsShow();
   if (t === 'muse') museShow();
+  if (t === 'pile') pileShow();
   if (t === 'room') roomShow();
   if (t === 'roster') rosShow();
 }
@@ -2373,7 +2380,7 @@ function renderBday(ymd) {
   var y = +ymd.slice(0, 4), m = +ymd.slice(5, 7), h;
   var list = state.bdays.filter(function (p) { return p.m === m; });
   bdayMsg = [];
-  h = '<div class="card"><h2>' + m + '월 구원생일 · ' + list.length + '명</h2>';
+  h = '<div class="card"><h2>' + m + '월 구원생일 · ' + list.length + '명</h2>' + (member() ? '<button type="button" class="cpi bdA" onclick="bdayAll()" aria-label="1월부터 12월까지 전체보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M7.500 14h9M7.500 17.500h9"/></svg>전체보기</button>' : '');
   if (!list.length) h += '<p class="muted">이 달에는 구원생일자가 없습니다.</p>';
   list.forEach(function (p) {
     var date = ('0' + p.m).slice(-2) + '/' + ('0' + p.d).slice(-2), years = y - p.y, today = (state.today || kstToday()) === y + '-' + date.replace('/', '-');
@@ -2383,6 +2390,30 @@ function renderBday(ymd) {
       + (today ? ' <b style="color:var(--gold)">오늘</b>' : '') + (member() ? '' : '<br><button class="copy" onclick="copyText(bdayMsg[' + (bdayMsg.length - 1) + '])">축하 문구 복사</button>') + '</div>';   // 구역원 화면에는 복사 단추 없음 (사용자 요청 12월 31일)
   });
   put('tab-bday', h + '</div>');
+}
+/** 구역원 화면의 「전체보기」: 1~12월 구원생일을 한 창에. 「닫기」나 「뒤로」면 보던 화면 그대로 (v156, 사용자 요청 12월 31일) */
+function bdayAll() {
+  var el = $('duesPop'); if (!state.bdays) return;
+  el.innerHTML = '<div class="pop bdPop" onclick="event.stopPropagation()"><h2></h2><div class="bdL"></div><button type="button" class="btn" onclick="duesClose()">닫기</button></div>';
+  bdayAllDraw(); rosLoad();
+  clearTimeout(duesTimer); el.classList.remove('hide'); el.scrollTop = 0; void el.offsetWidth; el.classList.remove('gone');
+  document.body.style.overflow = 'hidden';
+}
+/** 구원일이 없는 분은 12월 뒤에 날짜 대신 「-」로 (사용자 요청). 서버의 bdays에는 없으므로 구역명단(webRoster)과 맞대어 찾는다. 명단이 늦게 오면 rosLoad가 다시 부른다 */
+function bdayAllDraw() {
+  var box = document.querySelector('#duesPop .bdPop'), a = state.bdays, r = rosFromPhone(), y = +(state.date || kstToday()).slice(0, 4), on = {}, none, h = '', m;
+  if (!box || !a) return;
+  a.forEach(function (p) { on[p.name.normalize('NFC')] = 1; });
+  none = r ? r.list.filter(function (p) { return !on[p.n]; }) : [];
+  function line(d, n, g, t) { return '<div class="bday"><b>' + d + '</b> ' + esc(n) + '<span class="tag">' + esc(g) + '</span>' + (t ? '<span class="tag">' + t + '</span>' : '') + '</div>'; }
+  for (m = 1; m <= 12; m++) {
+    var l = a.filter(function (p) { return p.m === m; }).sort(function (p, q) { return p.d - q.d; });
+    h += '<h3>' + m + '월 · ' + l.length + '명</h3>' + (l.map(function (p) { return line(('0' + p.m).slice(-2) + '/' + ('0' + p.d).slice(-2), p.name, p.group, (y - p.y) + '주년'); }).join('') || '<p class="muted" style="margin:4px 0">없음</p>');
+  }
+  if (none.length) h += '<h3>구원일 「-」 · ' + none.length + '명</h3>' + none.map(function (p) { return line('-', p.n, p.g); }).join('');
+  else if (!r) h += '<p class="muted" style="margin:16px 0 4px">' + (rosFail ? '구원일이 없는 분의 명단을 받지 못했어요. 잠시 뒤 다시 열어 주세요.' : '구원일이 없는 분의 명단을 받는 중…') + '</p>';
+  box.querySelector('h2').textContent = '구원생일 전체 · ' + (a.length + none.length) + '명';
+  box.querySelector('.bdL').innerHTML = h;
 }
 
 function render() {
@@ -2968,7 +2999,7 @@ function museSet(res, more) {
 function museFromPhone() { if (!muse) try { muse = JSON.parse(load(MUSE_LIST_KEY)); } catch (e) {} }
 function museForget() { museSeq++; muse = museEd = null; museFresh = false; if ($('uView')) $('uView').remove(); store(MUSE_LIST_KEY, null); if ($('uList')) $('uList').innerHTML = ''; }
 /** 로그인하거나 앱을 열면 뒤에서 미리 받아 둔다 (한 번만) */
-function musePrefetch() { if (load(PIN_KEY) && !museFresh && !museBusy && state.tab !== 'muse') museLoad(0); else if (state.tab === 'muse' && !muse) museLoad(0); }
+function musePrefetch() { if (load(PIN_KEY) && !museFresh && !museBusy && state.tab !== 'pile') museLoad(0); else if (state.tab === 'pile' && !muse) museLoad(0); }
 function museGetDraft() {
   if (!museDraft) { try { museDraft = JSON.parse(load(MUSE_KEY)); } catch (e) {} }
   return museDraft = museDraft || { title: '', ref: '', text: '' };
@@ -2984,18 +3015,21 @@ function museCount() {
 }
 function museShow() {
   var d = museGetDraft();
-  // 고치던 글이 있으면 다른 메뉴에 다녀와도 지킨다. 비밀번호는 남기지 않는다
-  if (museEd) { museEd.querySelector('.upin').value = ''; if (!drafted(museEd)) museEd = null; }
   $('tab-muse').innerHTML = '<div class="card"><h2>묵상 적기</h2>'
     + fRow('묵상 제목', '<input id="uTitle" maxlength="100" autocomplete="off" oninput="museTyped()">')
     + fRow('참고 성경 구절 (없으면 비움)', '<input id="uRef" maxlength="100" autocomplete="off" placeholder="예: 시편 23:1" oninput="museTyped()">')
     + fRow('묵상 내용', '<textarea id="uText" maxlength="10000" oninput="museTyped()" placeholder="1,500자에서 2,000자 정도로 자유롭게 적어 주세요"></textarea>')
     + '<div class="ucount" id="uCount"></div>' + byField('uBy').replace('기록자 (내 이름)', '작성자 (내 이름)').replace('기록자: ', '작성자: ')
     + '<button class="btn" id="uSave" onclick="museSave()">저장</button>'
-    + '<p class="muted" style="margin-bottom:0">저장한 묵상은 이 앱을 함께 쓰는 분들이 모두 볼 수 있고, 저장한 뒤에는 관리자만 고치거나 지울 수 있어요.</p></div><div id="uList"></div>';
+    + '<p class="muted" style="margin-bottom:0">저장한 묵상은 이 앱을 함께 쓰는 분들이 모두 볼 수 있고, 저장한 뒤에는 관리자만 고치거나 지울 수 있어요.</p></div>';
   $('uTitle').value = d.title; $('uRef').value = d.ref || ''; $('uText').value = d.text;
-  museFromPhone(); museFresh = false;
-  museCount(); museBtn(); museList(); museLoad(0);
+  museCount(); museBtn();
+}
+/** 「쌓인 묵상」은 「묵상 기록」 옆의 따로 된 화면 (v156, 사용자 요청 12월 31일) */
+function pileShow() {
+  // 고치던 글이 있으면 다른 메뉴에 다녀와도 지킨다. 비밀번호는 남기지 않는다
+  if (museEd) { museEd.querySelector('.upin').value = ''; if (!drafted(museEd)) museEd = null; }
+  museFromPhone(); museFresh = false; museList(); museLoad(0);
 }
 function museBtn(again) { var b = $('uSave'); if (b) { b.disabled = museBusy; b.textContent = museBusy ? '저장 중…' : again ? '다시 저장' : '저장'; } }
 /** call()과 달리 실패도 알려 준다: 긴 글을 적고 저장이 안 되었을 때 버튼이 멈춰 있지 않게 */
@@ -3020,7 +3054,7 @@ function museSave() {
     // 저장하는 사이에 더 적었으면 그 글은 남겨 둔다
     if (JSON.stringify(d) === sent) { museDraft = null; store(MUSE_KEY, null); $('uTitle').value = $('uRef').value = $('uText').value = ''; }
     museCount(); museBtn(); museList();
-    toast('저장했어요');
+    toast('저장했어요. 「쌓인 묵상」에서 볼 수 있어요');
   });
 }
 function museLoad(skip) {
@@ -3235,7 +3269,7 @@ function rosLoad() {
   rosAsk('webRoster', '', function (res) {
     rosBusy = false;
     if (res && res.list) { rosAt = Date.now(); rosSet(res); faceSync(); if (member() && $('uBy') && !v('uBy')) $('uBy').innerHTML = memberOpts(); } else rosFail = !rosFromPhone();
-    rosDraw();
+    rosDraw(); bdayAllDraw();
   });
 }
 function rosPrefetch() { if (load(PIN_KEY) && !rosPrefetch.done) { rosPrefetch.done = 1; rosLoad(); } }
@@ -3445,7 +3479,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 155;
+var APPV = 156;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
