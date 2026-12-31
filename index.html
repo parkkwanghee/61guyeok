@@ -381,9 +381,10 @@
   /* 구역원 공통 비밀번호 (v154): 섬김·회계 묶음과 「모임」의 「모임」이 없다. 섬김 자리는 「구원생일」(v156). 자료도 서버가 보내지 않는다 */
   .member nav .groups button[data-g=money], .member nav .subs button:is([data-tab=meet], [data-tab=event], [data-tab=pray], [data-tab=visit]), .member #quietOut, .member .uadm { display:none !important; }
   .member nav .groups { grid-template-columns:repeat(4,1fr); } .member.phone nav .groups { grid-template-columns:none; grid-template-rows:repeat(3,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1fr); max-height:376px; } .member.phone nav .groups [data-g=care] { font-size:17px; } .member.phone nav .groups [data-g=care] span { letter-spacing:0; }
-  /* 구원생일 전체보기 (구역원, v156): 제목 줄 오른쪽 끝의 달력 그림과 1~12월 명단 창 */
+  /* 구원생일 전체보기 (구역원 v156, 모든 사용자 v157): 제목 줄 오른쪽 끝의 달력 그림과 1~12월 명단 창 */
   .bdA { flex-direction:column; width:56px; height:50px; border-radius:10px; font:inherit; font-size:13px; line-height:1.2; font-weight:700; letter-spacing:-.05em; white-space:nowrap; } .bdA svg { width:25px; height:25px; } .phone .card:has(> .bdA) > h2 { padding-right:60px; } .phone .card > .bdA { top:-10px; right:-4px; }
   #duesPop .bdPop { display:flex; flex-direction:column; max-width:460px; max-height:calc(100dvh - 32px - var(--sat)); padding:16px 20px; box-sizing:border-box; cursor:auto; } .bdPop .bdL { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; border-top:2px solid var(--line); } .bdPop h3 { margin:16px 0 2px; font-size:19px; color:var(--main); } .bdPop .bday { padding:9px 0; font-size:19px; } .bdPop .btn { flex:none; margin-top:12px; }
+  .tablet .bdA { width:calc(84 * var(--u)); font-size:calc(18 * var(--u)); } .tablet .bdPop h3 { font-size:calc(23 * var(--u)); } .tablet .bdPop .bday { font-size:calc(22 * var(--u)); padding:calc(10 * var(--u)) 0; }
   .rosRow { display:flex; width:100%; min-height:52px; padding:8px 2px; align-items:center; justify-content:space-between; gap:10px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:19px; text-align:left; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   /* 닫기: 첫 제목 줄 오른쪽 끝 자리에 떠 있고, 쓸어 올려도 그대로 (v148, 사용자 요청). 위(nav)도 고정이라 자리는 늘 같다 */
   /* 작은 알약 모양 (v150, 사용자 요청). 누르는 자리(::before)는 46px로 넓히되 첫 이름 줄은 가리지 않는다 */
@@ -841,7 +842,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V34-08N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V35-08N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -2380,7 +2381,7 @@ function renderBday(ymd) {
   var y = +ymd.slice(0, 4), m = +ymd.slice(5, 7), h;
   var list = state.bdays.filter(function (p) { return p.m === m; });
   bdayMsg = [];
-  h = '<div class="card"><h2>' + m + '월 구원생일 · ' + list.length + '명</h2>' + (member() ? '<button type="button" class="cpi bdA" onclick="bdayAll()" aria-label="1월부터 12월까지 전체보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M7.500 14h9M7.500 17.500h9"/></svg>전체보기</button>' : '');
+  h = '<div class="card"><h2>' + m + '월 구원생일 · ' + list.length + '명</h2>' + '<button type="button" class="cpi bdA" onclick="bdayAll()" aria-label="1월부터 12월까지 전체보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M7.500 14h9M7.500 17.500h9"/></svg>전체보기</button>';
   if (!list.length) h += '<p class="muted">이 달에는 구원생일자가 없습니다.</p>';
   list.forEach(function (p) {
     var date = ('0' + p.m).slice(-2) + '/' + ('0' + p.d).slice(-2), years = y - p.y, today = (state.today || kstToday()) === y + '-' + date.replace('/', '-');
@@ -2391,7 +2392,7 @@ function renderBday(ymd) {
   });
   put('tab-bday', h + '</div>');
 }
-/** 구역원 화면의 「전체보기」: 1~12월 구원생일을 한 창에. 「닫기」나 「뒤로」면 보던 화면 그대로 (v156, 사용자 요청 12월 31일) */
+/** 「전체보기」(구역원 v156, 임원·태블릿도 v157): 1~12월 구원생일을 한 창에. 「닫기」나 「뒤로」면 보던 화면 그대로 (v156, 사용자 요청 12월 31일) */
 function bdayAll() {
   var el = $('duesPop'); if (!state.bdays) return;
   el.innerHTML = '<div class="pop bdPop" onclick="event.stopPropagation()"><h2></h2><div class="bdL"></div><button type="button" class="btn" onclick="duesClose()">닫기</button></div>';
@@ -3479,7 +3480,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 156;
+var APPV = 157;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
