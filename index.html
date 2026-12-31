@@ -845,7 +845,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V36-09N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V37-09N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -964,22 +964,19 @@ function todayDraw() {
 }
 /** 「오늘」의 청소 당번·구역모임·조모임 칸을 누르면 뜨는 안내 창. 「닫기」나 「뒤로」면 보던 화면 그대로 (v158, 사용자 요청 12월 31일)
  *  주소는 서버가 편성명단에서 찾아 모임을 여는 집 것만 보낸다(at). 이 파일에는 이름도 주소도 없다 */
-/** 독려 문구: 창을 열 때마다 하나를 무작위로, 바로 앞에 본 것은 빼고. 시트 「독려문구」의 글을 앱을 열 때 받아 폰에 두고(g61_full의 say) 폰에 있는 것에서 고른다. 아래 글은 아직 받지 못했을 때만 */
-var todayDuty = null, dutySaid = {}, DUTY_SAY = {
-  clean: [
-    '예배당을 깨끗하게 가꾸는 일은 온 성도를 섬기는 귀한 일이에요. 잠깐이라도 괜찮으니 함께해 주세요. 여럿이 하면 금방 끝나고 기쁨도 커집니다!'
-  ],
-  meeting: [
-    '한 달에 한 번, 말씀과 감사를 나누는 우리 구역 모임이에요. 바쁘시더라도 꼭 오셔서 따뜻한 교제 함께 나눠요. 기다리고 있을게요!'
-  ],
-  group: [
-    '가까이 둘러앉아 사는 이야기와 기도제목을 나누는 시간이에요. 편한 마음으로 오세요. 함께하면 더 힘이 됩니다!'
-  ]
-};
+/** 독려 문구: 창을 열 때마다 하나를 무작위로, 바로 앞에 본 것은 빼고. 시트 「독려문구」의 글을 앱을 열 때 받아 폰에 두고(g61_full의 say) 폰에 있는 것에서 고른다.
+ *  앱 안에는 다른 문구를 두지 않는다: 아직 받지 못했으면 「불러오는 중」이라고 하고, 오는 대로 채운다 (v159, 사용자 말씀 12월 31일: 옛 문구가 보임) */
+var todayDuty = null, dutySaid = {};
 function dutySay(k) {
-  var s = state.data && state.data.say && state.data.say[k], a = s && s.length ? s : DUTY_SAY[k], b = a.filter(function (x) { return x !== dutySaid[k]; });
+  var a = (state.data && state.data.say && state.data.say[k]) || [], b = a.filter(function (x) { return x !== dutySaid[k]; });
   if (!b.length) b = a;
-  return esc(dutySaid[k] = b[Math.floor(Math.random() * b.length)]);
+  return b.length ? dutySaid[k] = b[Math.floor(Math.random() * b.length)] : '';
+}
+/** 열린 창의 빈 문구 칸을 채운다. 다 받았는데도 문구가 없으면(시트 칸이 빔) 칸을 숨긴다 */
+function dutyFill() {
+  var e = document.querySelector('#duesPop .dpS.wt'), t; if (!e) return;
+  if (t = dutySay(e.getAttribute('data-k'))) { e.textContent = t; e.classList.remove('wt'); }
+  else if (state.data && state.data.say && !state.pending) e.classList.add('hide');
 }
 function dutyPop(k) {
   var t = todayDuty, el = $('duesPop'); if (!t || !t.d[k]) return;
@@ -990,7 +987,8 @@ function dutyPop(k) {
   else h = part('모이는 곳', esc(v).replace(/\s*\/\s*/g, '/<wbr>')) + (at && at.length ? part('집 주소', at.map(esc).join('<br>'))
     : part('집 주소', at ? '명단에 아직 주소가 없어요. 구역장님이나 총무님께 물어봐 주세요.' : '주소를 아직 받지 못했어요. 잠시 뒤 다시 열어 주세요.', 'dpN'));
   el.innerHTML = '<div class="pop dpPop" onclick="event.stopPropagation()"><h2>' + t.m + '월 ' + { clean: '청소 당번', meeting: '구역모임', group: '조모임' }[k] + '</h2><div class="dpL">' + h
-    + '<p class="dpS">' + dutySay(k) + '</p></div><button type="button" class="btn" onclick="duesClose()">닫기</button></div>';
+    + '<p class="dpS wt" data-k="' + k + '">문구를 불러오는 중이에요…</p></div><button type="button" class="btn" onclick="duesClose()">닫기</button></div>';
+  dutyFill();
   clearTimeout(duesTimer); el.classList.remove('hide'); el.scrollTop = 0; void el.offsetWidth; el.classList.remove('gone');
   document.body.style.overflow = 'hidden';
 }
@@ -1005,7 +1003,7 @@ function todayNews() {
 }
 function todayPlay() { menuGo('amsong'); setTimeout(function () { if (state.tab === 'amsong' && $('playBtn') && !$('playBtn').classList.contains('hide')) play(); }, 520); }
 /** 화면이 새로 그려질 때마다 부른다 */
-function phoneDraw() { if (!phone()) return; readDraw(); todayDraw(); phoneHead(); }
+function phoneDraw() { if (!phone()) return; readDraw(); todayDraw(); phoneHead(); dutyFill(); }
 viewSet();
 // 폰과 태블릿의 위아래 시스템 바는 설치 정보(manifest)의 display:fullscreen이 숨긴다 (사용자 요청). 화면 끝에서 쓸어 올리면 3초쯤 보인다.
 // requestFullscreen은 부르지 않는다: 크롬 안내 글이 아래 메뉴를 가리고, 첫 「뒤로」가 전체 화면을 끄는 데 쓰인다 (사용자 말씀으로 v90에서 뺌)
@@ -3517,7 +3515,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 158;
+var APPV = 159;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
