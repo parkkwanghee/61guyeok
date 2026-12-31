@@ -592,11 +592,33 @@ function addDays(ymd, n) {
 
 // 데이터는 구글 시트(Apps Script)에서 PIN으로 받아 온다. text/plain POST라 CORS 사전 요청이 없다.
 var API = 'https://script.google.com/macros/s/AKfycbwLADJdGBUaJAhUeNJTJnXE8D_-jpTmYYDfcR-3HFapxqfv4Hlhs49Xt0NFOeh0fR4EEA/exec';
+// 시트 「로그인 이력」에 적을 기기 정보 (v162, 사용자 요청 12월 31일). 허락을 묻지 않고 알 수 있는 것만. 서버는 구역원의 그날 첫 사용과 로그인 실패만 적는다
+// 기기 번호는 기기를 가리려고 지어낸 무작위 글자. 로그아웃해도 남아 같은 날 두 줄이 되지 않는다
+var DEV_KEY = 'g61_dev', devMore = {}, devId = load(DEV_KEY);
+if (!devId) { devId = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)), function (n) { return 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]; }).join(''); store(DEV_KEY, devId); }
+// 모델과 정확한 버전은 크롬 계열만, 조금 늦게 알려 준다. 0.4초까지만 기다린다
+var devReady = Promise.race([new Promise(function (f) { setTimeout(f, 400); }),
+  Promise.resolve().then(function () { return navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList']); }).then(function (m) { devMore = m || {}; }).catch(function () {})]);
+function devInfo() {
+  var u = navigator.userAgent, m, v = String(devMore.platformVersion || ''), hit = function (re) { m = re.exec(u); return m ? m[1].replace(/_/g, '.') : ''; };
+  var ipad = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1), ios = /iPhone|iPod/.test(u), and = /Android/.test(u), win = /Windows/.test(u);
+  var model = devMore.model || (and ? hit(/Android [\d.]+; (?:wv; )?([^;)]+?)(?: Build|\)|;)/) : '');
+  var os = and ? '안드로이드 ' + (parseFloat(v) || hit(/Android ([\d.]+)/)) : ios ? 'iOS ' + hit(/OS ([\d_]+)/) : ipad ? 'iPadOS ' + hit(/OS ([\d_]+) like/)
+    : win ? '윈도우 ' + (parseInt(v, 10) >= 13 ? '11' : parseInt(v, 10) > 0 ? '10' : '') : /Macintosh/.test(u) ? 'macOS ' + (v || '') : navigator.platform || '';
+  var br = [['카카오톡', /KAKAOTALK[ /]([\d.]+)/i], ['네이버 앱', /NAVER\(.*?([\d.]+)/], ['삼성 인터넷', /SamsungBrowser\/([\d.]+)/], ['웨일', /Whale\/([\d.]+)/], ['엣지', /Edg(?:A|iOS)?\/([\d.]+)/],
+    ['파이어폭스', /(?:Firefox|FxiOS)\/([\d.]+)/], ['크롬', /(?:Chrome|CriOS)\/([\d.]+)/], ['사파리', /Version\/([\d.]+)/]].filter(function (b) { return b[1].test(u); })[0];
+  var ver = br ? hit(br[1]) : '', full = br && br[0] === '크롬' && (devMore.fullVersionList || []).filter(function (b) { return b.brand === 'Google Chrome'; })[0];
+  var net = (navigator.connection || {}).type, home = navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some(function (d) { return matchMedia('(display-mode: ' + d + ')').matches; });
+  return { id: devId, kind: and ? (/Mobile/.test(u) ? '안드로이드폰' : '안드로이드 태블릿') : ios ? '아이폰' : ipad ? '아이패드' : 'PC', model: model === 'K' ? '' : model, os: os.trim(),
+    browser: br ? br[0] + ' ' + (full ? full.version : ver) : '', screen: screen.width + '×' + screen.height + ' (' + Math.round((window.devicePixelRatio || 1) * 100) / 100 + '배)', lang: navigator.language || '',
+    net: { wifi: '와이파이', cellular: '모바일 데이터', ethernet: '유선' }[net] || '', mode: home ? '홈 화면 앱' : '브라우저', app: 'v' + APPV, ua: u };
+}
 function call(fn, args, ok, fail) {
   var body = fn === 'webData' ? { action: 'web', pin: args[0], key: load(KEY_KEY), date: args[1] } : { action: fn, pin: args[0], key: load(KEY_KEY), date: args[1] };
   // 조용히 묻는 것(15초 확인)은 25초 안에 답이 없으면 그만두고 다음에 다시 묻는다. 답이 오지 않아 다음 확인이 막히지 않게 (v141)
   var ac = fail && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 25000) : 0;
-  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined })
+  (fn === 'webData' ? devReady.then(function () { try { body.dev = devInfo(); } catch (e) {} }) : Promise.resolve())
+    .then(function () { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined }); })
     .then(function (r) { clearTimeout(tm); return r.json(); })
     .then(ok)
     .catch(function () {
@@ -845,7 +867,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V39-09N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V40-10N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -951,8 +973,10 @@ function todayDraw() {
   // 칸을 누르면 안내 창 (v158, 사용자 요청 12월 31일)
   todayDuty = { y: ty, m: tm, d: dm, place: (dyr && dyr.place) || '' };
   if (dm.clean) row(nm(dm.clean), tm + '월 청소 당번', '보기', "dutyPop('clean')");
-  if (dm.meeting) row(nm(dm.meeting), tm + '월 구역모임', '보기', "dutyPop('meeting')");
-  if (dm.group) row(nm(dm.group), tm + '월 조모임', '보기', "dutyPop('group')");
+  // 모임 이름 옆에 소식지의 날짜 「(7일)」. 소식지에 아직 없는 달은 이름만 (v162, 사용자 요청 12월 31일)
+  var mday = function (kind) { var g = newsMeet(news && news.items, kind, ty + '-' + ('0' + tm).slice(-2), '61'); return g ? ' <span style="white-space:nowrap">(' + +g.d.slice(8, 10) + '일)</span>' : ''; };
+  if (dm.meeting) row(nm(dm.meeting), tm + '월 구역모임' + mday('구역모임'), '보기', "dutyPop('meeting')");
+  if (dm.group) row(nm(dm.group), tm + '월 조모임' + mday('조모임'), '보기', "dutyPop('group')");
   var ev = ((c && c.events) || []).filter(function (e) { return e.status !== '완료'; }).length; if (ev) row('챙길 일 ' + ev + '건', '경조사', '보기', "menuGo('event')");
   var nw = ((!room.demo && room.by[t.slice(0, 7)]) || []).filter(function (x) { return x.d === t; }).length; if (nw) row('새 글 ' + nw + '개', '오늘 올라온 말씀과 감사', '보기', 'trOpen()');
   if (ps.length) {
@@ -982,7 +1006,9 @@ function dutyWho(t, duty) {
  *  1) 「주간 교제」의 그 구역(조) 줄 끝 「전도인참석: ○○○ 목사」. 줄이 있는데 이 말이 없으면 안 오시는 것
  *  2) 그 줄이 아직 없으면 「월간 계획표」의 「61(서)」. 한 글자가 누구인지는 지난 소식지에서 같은 모임의 1)과 2)를 맞대어 안다. 모르면 이름 없이 「전도인」
  *  kind 구역모임·조모임, ym 'yyyy-MM', grp '61' → { d 날짜, who [이름 직분] } 또는 null */
-function newsGuest(items, kind, ym, grp) {
+function newsGuest(items, kind, ym, grp) { var g = newsMeet(items, kind, ym, grp); return g && g.who.length ? g : null; }
+/** 그달 그 모임의 날짜 d와 전도인 who(안 오시면 빈 목록). 소식지에 아직 없으면 null */
+function newsMeet(items, kind, ym, grp) {
   var plan = {}, det = {}, name = {}, k;
   (items || []).forEach(function (x) {
     var t = x.t || '', b = x.x || '', m, g, d = x.d || '', y;
@@ -1001,8 +1027,8 @@ function newsGuest(items, kind, ym, grp) {
   });
   Object.keys(plan).sort().forEach(function (k) { var a = plan[k], b = det[k]; if (b && a.c.length === 1 && b.who.length === 1 && b.who[0].indexOf(a.c[0]) >= 0) name[a.c[0]] = b.who[0]; });   // 뒤의 것(새것)이 남는다
   k = ym + grp;
-  if (det[k]) return det[k].who.length ? det[k] : null;
-  return plan[k] && plan[k].c.length ? { d: plan[k].d, who: plan[k].c.map(function (c) { return name[c] || ''; }) } : null;
+  if (det[k]) return det[k];
+  return plan[k] ? { d: plan[k].d, who: plan[k].c.map(function (c) { return name[c] || ''; }) } : null;
 }
 function guestSay(g, kind) {
   if (!g) return '';
@@ -3563,7 +3589,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 161;
+var APPV = 162;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
