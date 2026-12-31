@@ -91,7 +91,7 @@
   .card h2 { margin: 0 0 10px; font-size: 21px; letter-spacing:-.02em; color: var(--ink); }
   /* 제목은 흰 카드 바깥 위에 놓는다 (아이폰 설정 화면처럼). :has를 모르는 옛 브라우저에서는 카드 안에 남는다 */
   @supports selector(.card:has(> h2)) { .card:has(> h2) { position:relative; margin-top:50px; } .card > h2 { position:absolute; left:6px; top:-40px; margin:0; white-space:nowrap; } }
-  /* 제목 줄 오른쪽 끝의 복사 그림 (회계 보고) */
+  /* 제목 줄 오른쪽 끝의 복사 그림 (회계 보고, 수입·지출 내역) */
   .cpi { float:right; display:flex; align-items:center; justify-content:center; width:48px; height:48px; padding:0; border:0; border-radius:50%; background:none; color:var(--main); -webkit-tap-highlight-color:transparent; } .cpi:active { background:var(--fill); } .cpi svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linejoin:round; stroke-linecap:round; }
   @supports selector(.card:has(> h2)) { .card > .cpi { position:absolute; float:none; right:0; top:-49px; } }
   .muted { color: var(--sub); font-size: 17px; }
@@ -195,7 +195,7 @@
   footer button { background:none; border:0; color: var(--main); font-size: 17px; min-height:44px; }
   /* 말씀과 감사: 달과 성도를 골라 날짜별로 본다 (사용자가 준 그림의 모양, 색은 앱의 초록). 크기는 모두 em이라 태블릿에서도 글씨를 따라 커진다 */
   /* 글씨 크기는 다른 탭과 같게 (사용자 요청): 제목은 「이번 주 암송」 제목(.card h2), 설명은 .muted, 작은 글씨는 label.f와 .tag, 본문은 body를 따른다. 태블릿 값은 아래 .tablet #tab-room */
-  #tab-room { --rh:21px; --rm:17px; --rs:16px; --rx:15px; --rf:18px; }
+  #tab-room, #trView { --rh:21px; --rm:17px; --rs:16px; --rx:15px; --rf:18px; }
   .rhero { background:radial-gradient(circle at 92% 0, rgba(246,196,69,.34), transparent 46%), linear-gradient(125deg, #2c4212, #48691f 62%, #587d2b); color:#fff; border-radius:22px; padding:1em 1.05em 1.05em; margin-bottom:14px; }
   .rhero small { display:block; font-size:var(--rs); font-weight:600; color:#e6efd6; } .rhero b.rt1 { display:block; margin:.35em 0 .2em; font-size:var(--rh); line-height:1.4; letter-spacing:-.02em; } .rhero p { margin:0; font-size:var(--rm); line-height:1.5; color:#eef4e3; }
   .rst { display:grid; grid-template-columns:repeat(3,1fr); gap:.45em; margin-top:.85em; } .rst div { text-align:center; padding:.45em .2em; border:1px solid rgba(255,255,255,.24); border-radius:14px; background:rgba(255,255,255,.09); } .rst b { display:block; font-size:1em; } .rst span { display:block; font-size:var(--rx); color:#e6efd6; }
@@ -387,7 +387,7 @@
   /* 제목 옆 사람 그림 → 구역명단 전체 창 (사용자 요청) */
   #rosBtn { display:none; } .phone header h1 { flex:none; } .phone header .hd { margin-left:auto; } .phone #rosBtn { position:relative; display:block; flex:none; width:40px; height:30px; margin:0 0 0 2px; padding:0; border:0; background:none; -webkit-tap-highlight-color:transparent; } .phone #rosBtn::before { content:''; position:absolute; inset:-9px -6px -9px -3px; }
   #rosBtn svg { display:block; width:40px; height:29px; filter:drop-shadow(0 1px 1.5px rgba(8,28,38,.6)); } #rosBtn:active svg { transform:scale(.92); }
-  #rosView { position:fixed; inset:0; z-index:60; overflow:auto; overscroll-behavior:contain; background:var(--paper); padding:0 20px calc(28px + env(safe-area-inset-bottom,0px)); } #rosView:not(.hide) { animation:rosIn .5s ease; } @keyframes rosIn { from { opacity:0; } } @media (prefers-reduced-motion:reduce) { #rosView:not(.hide) { animation:none; } }
+  #rosView, #trView { position:fixed; inset:0; z-index:60; overflow:auto; overscroll-behavior:contain; background:var(--paper); padding:0 20px calc(28px + env(safe-area-inset-bottom,0px)); } #rosView:not(.hide), #trView:not(.hide) { animation:rosIn .5s ease; } @keyframes rosIn { from { opacity:0; } } @media (prefers-reduced-motion:reduce) { #rosView:not(.hide), #trView:not(.hide) { animation:none; } }
   .rosBar { position:sticky; top:0; z-index:2; display:flex; min-height:46px; margin:0 -20px 14px; padding:calc(10px + var(--sat)) 20px 10px; align-items:center; justify-content:space-between; gap:12px; background:#1f6b57; color:#fff; box-shadow:0 2px 8px rgba(20,50,40,.2); } .rosBar h2 { margin:0; font-size:25px; line-height:1.3; letter-spacing:-.04em; } .rosBar h2 span { font-size:18px; font-weight:500; opacity:.9; }
   /* 이름 왼쪽 작은 얼굴 (v152, 사용자 요청) */
   .rosRow { min-height:62px; padding:6px 2px; } .rosN { display:flex; flex:1; min-width:0; align-items:center; gap:13px; } .rosN > span { min-width:0; } .rosN .muted { white-space:nowrap; } .rosF { flex:none; width:48px; height:48px; overflow:hidden; border-radius:50%; background:var(--fill); box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px var(--line); } .rosF svg, .rosF img { display:block; width:100%; height:100%; pointer-events:none; } .rosF img { object-fit:cover; -webkit-touch-callout:none; }
@@ -522,6 +522,7 @@ splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각
   <iframe id="bulletinFrame" title="교회 소식지" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" style="flex:1;border:0;width:100%;background:#fff"></iframe>
 </div>
 <div id="rosView" class="hide" role="dialog" aria-label="구역명단"></div>
+<div id="trView" class="hide" role="dialog" aria-label="오늘 올라온 말씀과 감사"></div>
 <div id="duesPop" class="hide gone" role="dialog" aria-modal="true" onclick="duesClose()"></div>
 <button id="infoBtn" class="hide" onclick="logoutShow(false);appInfo()">앱 정보</button>
 <button id="redlBtn" class="hide" onclick="logoutShow(false);redlOpen()">자료 다시 받기</button>
@@ -570,7 +571,7 @@ function call(fn, args, ok, fail) {
     });
 }
 
-function showPin(msg) { rosClose(); omViewClose(); museViewClose();
+function showPin(msg) { rosClose(); trClose(); omViewClose(); museViewClose();
   viewSet();
   duesClose(); $('app').classList.add('hide'); $('pinbox').classList.remove('hide');
   $('pinErr').textContent = msg || '';
@@ -800,7 +801,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V30-07N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V31-07N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -906,12 +907,13 @@ function todayDraw() {
   if (dm.meeting) row(nm(dm.meeting), tm + '월 구역모임');
   if (dm.group) row(nm(dm.group), tm + '월 조모임');
   var ev = ((c && c.events) || []).filter(function (e) { return e.status !== '완료'; }).length; if (ev) row('챙길 일 ' + ev + '건', '경조사', '보기', "menuGo('event')");
-  var nw = ((!room.demo && room.by[t.slice(0, 7)]) || []).filter(function (x) { return x.d === t; }).length; if (nw) row('새 글 ' + nw + '개', '오늘 올라온 말씀과 감사', '보기', "menuGo('room')");
+  var nw = ((!room.demo && room.by[t.slice(0, 7)]) || []).filter(function (x) { return x.d === t; }).length; if (nw) row('새 글 ' + nw + '개', '오늘 올라온 말씀과 감사', '보기', 'trOpen()');
   if (ps.length) {
     var o = readAll()[t] || {}, n = ps.filter(function (x) { return o[x]; }).length, w = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'], k = function (x) { return (w[x] || x) + ' 장'; };
     h += '<p class="tdp">' + (!n ? '오늘 ' + k(ps.length) + ' 남았어요' : n === ps.length ? '오늘 다 읽었어요!' : k(n) + ' 읽었어요, ' + k(ps.length - n) + ' 남았어요') + '</p>';
   }
   put('tab-today', h || '<p class="muted">불러오는 중…</p>');
+  trDraw();
 }
 /** 「오늘」에 보일 식사 당번(주일엔 그날, 월~토엔 다음 주일)이 폰에 둔 소식지 자료에 없으면 앱을 열 때 한 번만 받아 온다 (「검색」 화면이 쓰는 것과 같은 자료) */
 function todayNews() {
@@ -1144,11 +1146,11 @@ function omChips(list) {
 function omCount() { $('omCnt').textContent = document.querySelectorAll('#omForm .omChk:checked').length; }
 function omForm(c, today) {
   return '<div class="card hide" id="omForm"><h2>구역 임원 모임 기록</h2>'
-    + '<p class="muted">구역 임원이 모여 나눈 의견과 실행 계획을 적어요. 전도인께 드리는 보고서는 따로 없어요.</p>'
+    + '<p class="muted">구역 임원이 모여 교제 내용과 실행 계획을 적어요. 전도인께 드리는 보고서는 따로 없어요.</p>'
     + fRow('날짜', '<input type="date" id="omDate" value="' + today + '">')
     + fRow('장소', '<input id="omPlace" placeholder="예: ○○○ 집사 댁">')
     + '<div class="f"><span>온 임원을 눌러 주세요 · <b id="omCnt">0</b>명</span><div class="chips" id="omChips">' + omChips(omNames(c)) + '</div></div>'
-    + fRow('나눈 의견', '<textarea id="omOpin" rows="5" placeholder="예: 새신자 심방을 어떻게 도울지"></textarea>')
+    + fRow('교제 내용', '<textarea id="omOpin" rows="5" placeholder="예: 새신자 심방을 어떻게 도울지"></textarea>')
     + fRow('실행 계획', '<textarea id="omPlan" rows="4" placeholder="예: 새신자 심방 - ○○○ - 1월 20일까지"></textarea>')
     + fRow('기도 부탁 · 전달 사항', '<textarea id="omNotes" rows="3"></textarea>')
     + fRow('다음 모임 (날짜 · 장소)', '<input id="omNext" placeholder="예: 2월 7일 오후 2시, ○○○ 댁">')
@@ -1206,7 +1208,7 @@ function omViewDraw() {
     + '<button type="button" onclick="omViewClose();' + (k === 'm' ? 'editMeeting' : 'omEdit') + '(' + i + ')">✏️ 고치기</button></div><div class="omIn">'
     + '<h1>' + (k === 'm' ? esc(x.title || '구역 모임') : '구역 임원 모임') + '</h1><p class="omD">' + esc(x.date ? longDate(x.date) : '날짜 없음') + '</p>'
     + '<div class="omH">' + row('장소', esc(x.place)) + row('참석', esc(x.count || 0) + '명' + (x.present ? ' · ' + esc(x.present) : '')) + (k === 'm' ? row('명단 외 참석', esc(x.guests)) : '') + row('못 온 분', esc(x.absent)) + '</div>'
-    + (k === 'm' ? part('교제내용 · 간증 요약', x.testimony) : part('나눈 의견', x.opinion) + part('실행 계획', x.plan)) + part('기도 부탁 · 전달 사항', x.notes)
+    + (k === 'm' ? part('교제내용 · 간증 요약', x.testimony) : part('교제 내용', x.opinion) + part('실행 계획', x.plan)) + part('기도 부탁 · 전달 사항', x.notes)
     + (k === 'm' ? part('다음 구역모임 장소', x.next && x.next.name) : part('다음 모임', x.next)) + part('메모', x.memo)
     + (x.by ? '<p class="omBy">기록자: ' + esc(x.by) + '</p>' : '') + '</div>');
   el.scrollTop = y;
@@ -1417,7 +1419,7 @@ document.querySelectorAll('nav .groups button').forEach(function (b) {
     return false;
   }
   function popOpen() {   // 여는 화면·소식지·회계 보고·구절 메뉴·팝업이 떠 있으면 하지 않는다
-    return ['splash', 'bulletin', 'report', 'omView', 'uView', 'rosView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
+    return ['splash', 'bulletin', 'report', 'omView', 'uView', 'rosView', 'trView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
       var e = $(id); return e && !e.classList.contains('gone') && getComputedStyle(e).display !== 'none';
     });
   }
@@ -1937,7 +1939,7 @@ function bibleLocal(ref, cb) {
 function goHome() { menuGo(homeTab()); }
 /** 메뉴를 누르면 그 화면의 처음 모습에서 시작한다: 맨 위, 오늘 날짜, 펼친 본문은 접힘 (사용자 요청). 적던 기록은 지우지 않는다 */
 function openTab(t) {
-  omViewClose(); museViewClose();
+  omViewClose(); museViewClose(); trClose();
   accStop = accFading;
   document.querySelectorAll('.acc.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); });
   pickClose();
@@ -2103,9 +2105,15 @@ function demoMake(res) {
 }
 /** 매달 카카오톡으로 교회에 보내는 회계 보고 글. 양식은 사용자가 정했다. 시트의 「-」(없음)는 0원. 가상 자료는 실수로 보내지 않게 첫 줄에 적는다 */
 function moneyCan() { var w = who(); return !!w && w.role === '부구역장'; }   // 복사 그림은 부구역장(태블릿 포함)으로 들어왔을 때만 (사용자 요청)
+function moneyWon(x) { x = String(x == null ? '' : x).replace(/[원₩\s]/g, ''); return (/\d/.test(x) ? x : '0') + '원'; }
 function moneyText(m, fake) {
-  var won = function (x) { x = String(x == null ? '' : x).replace(/[원₩\s]/g, ''); return (/\d/.test(x) ? x : '0') + '원'; };
+  var won = moneyWon;
   return '61구역 ' + m.month + '월 구역회비 내역' + fake + '\n전월이월 : ' + won(m.carry) + '\n수입 : ' + won(m.incomeTotal) + '\n지출 : ' + won(m.expenseTotal) + '\n잔액 : ' + won(m.balance);
+}
+/** 수입 내역·지출 내역만 따로 복사하는 글 (사용자 요청, 12월 31일). 화면의 줄 차례 그대로, 끝에 합계. 금액이 없는(「-」) 항목은 화면과 글 모두에서 뺀다 */
+function moneyHas(list) { return (list || []).filter(function (it) { return /[1-9]/.test(it.value); }); }
+function moneyList(m, title, list, total, fake) {
+  return '61구역 ' + m.month + '월 ' + title + fake + moneyHas(list).map(function (it) { return '\n' + it.label + ' : ' + moneyWon(it.value); }).join('') + '\n합계 : ' + moneyWon(total);
 }
 /** 한 분의 1~12월 납부 내역. 시트 「구역회비」의 달 칸을 그대로 보이고, 빈 칸은 「-」로 둔다 (미납인지는 시트의 납부 상태가 정한다) */
 var duesTimer = 0;
@@ -2347,18 +2355,19 @@ function renderMoney(d) {
   var demo = demoOf(d), fake = demo ? ' (가상)' : '', m = demo ? demo.report : d.report;
   if (m.noYear) h = noYearCard(m, '회계 보고', d.date);
   else {
-  state.moneyText = moneyText(m, fake);
+  state.moneyText = moneyText(m, fake); state.moneyIn = moneyList(m, '수입 내역', m.income, m.incomeTotal, fake); state.moneyOut = moneyList(m, '지출 내역', m.expense, m.expenseTotal, fake);
   h = '<div class="card"><h2>' + m.month + '월 회계 보고' + fake + '</h2>' + (!moneyCan() ? '' : copyIcon('state.moneyText', '카카오톡 보고 글 복사'))
     + '<div class="row"><span class="lbl">전월 이월</span><span>' + esc(m.carry) + '</span></div>'
     + '<div class="row"><span class="lbl">수입 합계</span><b>' + esc(m.incomeTotal) + '</b></div>'
     + '<div class="row"><span class="lbl">지출 합계</span><b>' + esc(m.expenseTotal) + '</b></div>'
     + '<div class="row"><span class="lbl">월말 잔액</span><span class="big">' + esc(m.balance) + '</span></div></div>';
-  function items(title, list) {
-    var s = '<div class="card"><h2>' + title + fake + '</h2><table>';
+  function items(title, list, what) {
+    var s = '<div class="card"><h2>' + title + fake + '</h2>' + (!moneyCan() ? '' : copyIcon(what, title + ' 복사')) + '<table>';
+    list = moneyHas(list); if (!list.length) s += '<tr><td class="muted">이번 달 내역이 없습니다</td></tr>';
     list.forEach(function (it) { s += '<tr><td>' + esc(it.label) + '</td><td class="n">' + esc(it.value) + '</td></tr>'; });
     return s + '</table></div>';
   }
-  h += items('수입 내역', m.income) + items('지출 내역', m.expense)
+  h += items('수입 내역', m.income, 'state.moneyIn') + items('지출 내역', m.expense, 'state.moneyOut')
     + '<div class="card muted">올해 누계 · 수입 ' + esc(m.yearIncome) + ' · 지출 ' + esc(m.yearExpense) + '</div>';
   }
   $('tab-money').innerHTML = (demo ? demoBar() : '') + h;
@@ -2479,13 +2488,25 @@ function roomDraw() {
   var open = $('roomCnt') && $('roomCnt').open;
   if (put('roomTop', h) && open && $('roomCnt')) $('roomCnt').open = true;
   // 카톡이 보낸 줄바꿈 표시(\r\n, \n)만 화면의 줄바꿈으로 맞춘다. 글자는 그대로다
-  put('roomList', !list ? wait : !days.length ? '<div class="card muted">' + (who ? esc(who) + ' 이름으로 ' : '') + label + '에 기록된 글이 없습니다.</div>' : days.map(function (d) {
-    return '<div class="rday"><div class="rdh"><i>' + d.d.slice(5).replace('-', '.') + '</i><b>' + longDate(d.d) + '</b><span>' + d.list.length + '개 메시지</span></div><div class="rms">' + d.list.map(function (x) {
-      return '<div class="rm" style="--pa:' + col(x.by) + ';--pd:' + onWhite(col(x.by)) + '"><div class="rmh"><b>' + esc(x.by) + '</b><span>' + roomTime(x.t) + '</span></div><div class="rmb">' + esc(x.text.replace(/\r\n?/g, '\n')) + '</div></div>';
-    }).join('') + '</div></div>';
-  }).join(''));
+  put('roomList', !list ? wait : !days.length ? '<div class="card muted">' + (who ? esc(who) + ' 이름으로 ' : '') + label + '에 기록된 글이 없습니다.</div>' : days.map(roomDay).join(''));
   roomUp();
 }
+/** 하루치 글. d = { d: 날짜, list: 보일 차례대로의 글 } */
+function roomDay(d) {
+  var col = function (n) { return room.colors[n] || '#d3d3d8'; };
+  return '<div class="rday"><div class="rdh"><i>' + d.d.slice(5).replace('-', '.') + '</i><b>' + longDate(d.d) + '</b><span>' + d.list.length + '개 메시지</span></div><div class="rms">' + d.list.map(function (x) {
+    return '<div class="rm" style="--pa:' + col(x.by) + ';--pd:' + onWhite(col(x.by)) + '"><div class="rmh"><b>' + esc(x.by) + '</b><span>' + roomTime(x.t) + '</span></div><div class="rmb">' + esc(x.text.replace(/\r\n?/g, '\n')) + '</div></div>';
+  }).join('') + '</div></div>';
+}
+/** 「오늘」의 「오늘 올라온 말씀과 감사」 보기: 오늘 글만 전체 창(#trView)으로. 닫기나 「뒤로」면 보던 「오늘」 그대로 (사용자 요청, 12월 31일). 최근 글이 맨 위 */
+function trOpen() { var el = $('trView'), t = kstToday(); el.setAttribute('data-d', t); el.classList.remove('hide'); trDraw(); el.scrollTop = 0; roomLoad(t.slice(0, 7)); }
+function trDraw() {
+  var el = $('trView'); if (!el || el.classList.contains('hide')) return;
+  var t = el.getAttribute('data-d'), L = ((!room.demo && room.by[t.slice(0, 7)]) || []).filter(function (x) { return x.d === t; }).reverse(), y = el.scrollTop;
+  put('trView', '<div class="rosBar"><h2>오늘의 말씀과 감사</h2>' + rosX('trClose') + '</div>' + (L.length ? roomDay({ d: t, list: L }) : '<p class="muted">오늘 올라온 글이 없습니다.</p>'));
+  el.scrollTop = y;
+}
+function trClose() { var el = $('trView'); if (el) { el.classList.add('hide'); put('trView', ''); } }
 /** 맨 위로. 다른 화면처럼 움직이는 모습은 보이지 않고 사라졌다 나타난다 */
 function roomJump() { swap(function () { window.scrollTo(0, 0); }); }
 function roomUp() { $('roomUp').classList.toggle('hide', window.scrollY < 300); }
@@ -3172,7 +3193,7 @@ function rosPrefetch() { if (load(PIN_KEY) && !rosPrefetch.done) { rosPrefetch.d
 function rosShow() { rosDraw(); rosLoad(); }
 function rosForget() { ros = null; rosAt = 0; rosBusy = faceBusy = rosFail = false; rosCur = ''; faceMem = {}; rosPrefetch.done = 0; store(ROS_KEY, null); put('tab-roster', ''); faceDb(function (s) { if (s) s.clear(); }); }
 // 닫기 단추(v148, 사용자 요청): 「오늘」에서 여는 새 모습 폰에만. 「오늘」이 홈이라 menuGo만으로 쌓인 기록도 비워진다(backSync)
-function rosX() { return phone() ? '<button type="button" class="rosX" onclick="rosClose()"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>닫기</button>' : ''; }
+function rosX(fn) { return phone() ? '<button type="button" class="rosX" onclick="' + (fn || 'rosClose') + '()"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>닫기</button>' : ''; }
 /** 폰: 제목 옆 사람 그림을 누르면 전체 창(#rosView). 태블릿·PC·예전 모습: 「모임」의 「명단」(#tab-roster) */
 function rosOpened() { return !$('rosView').classList.contains('hide'); }
 function rosView() { var el = $('rosView'); el.classList.remove('hide'); el.scrollTop = 0; rosShow(); }
@@ -3311,6 +3332,7 @@ function layers() {
   if (state.tab === 'room' && room.demo) a.push(roomDemoClose);
   if ($('vmenu')) a.push(pickClose);
   if (on('rosView')) a.push(rosClose);
+  if (on('trView')) a.push(trClose);
   if (on('omView')) a.push(omViewClose);
   if (on('uView')) a.push(museViewClose);
   if (on('report')) a.push(closeReport);   // 모임 기록 위에 뜬다
@@ -3374,7 +3396,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 152;
+var APPV = 153;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
