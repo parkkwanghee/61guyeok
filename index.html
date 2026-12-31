@@ -385,6 +385,8 @@
   .bdA { flex-direction:column; width:56px; height:50px; border-radius:10px; font:inherit; font-size:13px; line-height:1.2; font-weight:700; letter-spacing:-.05em; white-space:nowrap; } .bdA svg { width:25px; height:25px; } .phone .card:has(> .bdA) > h2 { padding-right:60px; } .phone .card > .bdA { top:-10px; right:-4px; }
   #duesPop .bdPop { display:flex; flex-direction:column; max-width:460px; max-height:calc(100dvh - 32px - var(--sat)); padding:16px 20px; box-sizing:border-box; cursor:auto; } .bdPop .bdL { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; border-top:2px solid var(--line); } .bdPop h3 { margin:16px 0 2px; font-size:19px; color:var(--main); } .bdPop .bday { padding:9px 0; font-size:19px; } .bdPop .btn { flex:none; margin-top:12px; }
   .tablet .bdA { width:calc(84 * var(--u)); font-size:calc(18 * var(--u)); } .tablet .bdPop h3 { font-size:calc(23 * var(--u)); } .tablet .bdPop .bday { font-size:calc(22 * var(--u)); padding:calc(10 * var(--u)) 0; }
+  /* 청소 당번·구역모임·조모임 안내 창 (v158) */
+  #duesPop .dpPop { display:flex; flex-direction:column; max-height:calc(100dvh - 32px - var(--sat)); box-sizing:border-box; cursor:auto; padding:18px 20px 20px; word-break:keep-all; overflow-wrap:anywhere; } #duesPop .dpPop h2 { margin-bottom:12px; padding-bottom:10px; border-bottom:2px solid var(--line); font-size:24px; } .dpPop .dpL { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; } .dpPop .btn { flex:none; } .dpPop small { display:block; font-size:16px; color:var(--sub); } .dpPop p { margin:2px 0 14px; font-size:20px; line-height:1.45; } .dpPop .dpB { font-weight:700; } .dpPop .dpN { font-size:18px; color:var(--sub); } .dpPop .dpS { margin:4px 0 16px; padding:12px 14px; border-radius:8px; background:#eaf4ee; color:#1d5a45; font-size:19px; line-height:1.55; }
   .rosRow { display:flex; width:100%; min-height:52px; padding:8px 2px; align-items:center; justify-content:space-between; gap:10px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:19px; text-align:left; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   /* 닫기: 첫 제목 줄 오른쪽 끝 자리에 떠 있고, 쓸어 올려도 그대로 (v148, 사용자 요청). 위(nav)도 고정이라 자리는 늘 같다 */
   /* 작은 알약 모양 (v150, 사용자 요청). 누르는 자리(::before)는 46px로 넓히되 첫 이름 줄은 가리지 않는다 */
@@ -793,6 +795,7 @@ function liveApply(d, res) {
   if (ch.birthdays || ch.bdays) take(['birthdays', 'bdays']);
   if ((ch.report || ch.dues) && !($('duesPop') && !$('duesPop').classList.contains('gone') && !$('duesPop').classList.contains('hide'))) take(['report', 'dues']);
   if (ch.bulletins) take(['bulletins']);
+  if (ch.say) take(['say']);
   if (ch.care && !FORMS.some(function (f) { return liveEditing(f); })) take(['care']);
   if (ch.days || ch.weeks) take(['days', 'weeks']);
   ['me', 'key', 'today', 'sv'].forEach(function (k) { if (k in res) m[k] = res[k]; });
@@ -842,7 +845,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V35-08N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V36-09N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -922,7 +925,7 @@ function readParts(r) { var p = r && String(r.notice || '').split('\n')[1]; retu
 function todayDraw() {
   if (!phone()) return;
   var t = kstToday(), d = state.data, q = (d && d.date === t ? d : null) || quickGet(t) || {}, c = d && d.care, h = '', wd = new Date(t + 'T00:00:00Z').getUTCDay();
-  var row = function (b, s, go, fn) { h += '<div class="tdr"><div><small>' + s + '</small><b>' + b + '</b></div>' + (go ? '<button onclick="' + fn + '">' + go + '</button>' : '') + '</div>'; };
+  var row = function (b, s, go, fn) { h += '<div class="tdr"' + (/^dutyPop/.test(fn) ? ' onclick="if(!event.target.closest(\'button\'))' + fn + '"' : '') + '><div><small>' + s + '</small><b>' + b + '</b></div>' + (go ? '<button onclick="' + fn + '">' + go + '</button>' : '') + '</div>'; };
   var ps = readParts(q.reading), a = amFor(t, q.amsong);
   if (ps.length) row(esc(ps[0]) + (ps.length > 1 ? ' 외 ' + (ps.length - 1) + '장' : ''), '오늘 읽을 말씀', '읽기', "menuGo('word')");
   if (a && a.ref) row(esc(a.ref), '이번 주 암송', a.hasAudio ? '듣기' : '보기', a.hasAudio ? 'todayPlay()' : "menuGo('amsong')");
@@ -945,9 +948,11 @@ function todayDraw() {
   if (t.slice(0, 7) === '2026-12' && dyr && String(dyr.year) === '2027') { ty = '2027'; tm = 1; }
   var dm = dyr && String(dyr.year) === ty ? (dyr.months || [])[tm - 1] || {} : (c && c.duty && !(dyr && dyr.year) ? c.duty : {});
   var nm = function (x) { return '<span style="word-break:keep-all">' + esc(x).replace(/\s*\/\s*/g, '/<wbr>') + '</span>'; };
-  if (dm.clean) row(nm(dm.clean), tm + '월 청소 당번');
-  if (dm.meeting) row(nm(dm.meeting), tm + '월 구역모임');
-  if (dm.group) row(nm(dm.group), tm + '월 조모임');
+  // 칸을 누르면 안내 창 (v158, 사용자 요청 12월 31일)
+  todayDuty = { m: tm, d: dm, place: (dyr && dyr.place) || '' };
+  if (dm.clean) row(nm(dm.clean), tm + '월 청소 당번', '보기', "dutyPop('clean')");
+  if (dm.meeting) row(nm(dm.meeting), tm + '월 구역모임', '보기', "dutyPop('meeting')");
+  if (dm.group) row(nm(dm.group), tm + '월 조모임', '보기', "dutyPop('group')");
   var ev = ((c && c.events) || []).filter(function (e) { return e.status !== '완료'; }).length; if (ev) row('챙길 일 ' + ev + '건', '경조사', '보기', "menuGo('event')");
   var nw = ((!room.demo && room.by[t.slice(0, 7)]) || []).filter(function (x) { return x.d === t; }).length; if (nw) row('새 글 ' + nw + '개', '오늘 올라온 말씀과 감사', '보기', 'trOpen()');
   if (ps.length) {
@@ -956,6 +961,38 @@ function todayDraw() {
   }
   put('tab-today', h || '<p class="muted">불러오는 중…</p>');
   trDraw();
+}
+/** 「오늘」의 청소 당번·구역모임·조모임 칸을 누르면 뜨는 안내 창. 「닫기」나 「뒤로」면 보던 화면 그대로 (v158, 사용자 요청 12월 31일)
+ *  주소는 서버가 편성명단에서 찾아 모임을 여는 집 것만 보낸다(at). 이 파일에는 이름도 주소도 없다 */
+/** 독려 문구: 창을 열 때마다 하나를 무작위로, 바로 앞에 본 것은 빼고. 시트 「독려문구」의 글을 앱을 열 때 받아 폰에 두고(g61_full의 say) 폰에 있는 것에서 고른다. 아래 글은 아직 받지 못했을 때만 */
+var todayDuty = null, dutySaid = {}, DUTY_SAY = {
+  clean: [
+    '예배당을 깨끗하게 가꾸는 일은 온 성도를 섬기는 귀한 일이에요. 잠깐이라도 괜찮으니 함께해 주세요. 여럿이 하면 금방 끝나고 기쁨도 커집니다!'
+  ],
+  meeting: [
+    '한 달에 한 번, 말씀과 감사를 나누는 우리 구역 모임이에요. 바쁘시더라도 꼭 오셔서 따뜻한 교제 함께 나눠요. 기다리고 있을게요!'
+  ],
+  group: [
+    '가까이 둘러앉아 사는 이야기와 기도제목을 나누는 시간이에요. 편한 마음으로 오세요. 함께하면 더 힘이 됩니다!'
+  ]
+};
+function dutySay(k) {
+  var s = state.data && state.data.say && state.data.say[k], a = s && s.length ? s : DUTY_SAY[k], b = a.filter(function (x) { return x !== dutySaid[k]; });
+  if (!b.length) b = a;
+  return esc(dutySaid[k] = b[Math.floor(Math.random() * b.length)]);
+}
+function dutyPop(k) {
+  var t = todayDuty, el = $('duesPop'); if (!t || !t.d[k]) return;
+  var v = t.d[k], tbd = /^\s*미정/.test(v), at = t.d.at && t.d.at[k], h;
+  var part = function (s, b, c) { return '<small>' + s + '</small><p class="' + (c || 'dpB') + '">' + b + '</p>'; };
+  if (k === 'clean') h = part('우리 구역 청소 구역', t.place ? esc(t.place) : '정해지면 알려 드릴게요.') + part(t.m + '월 담당', esc(v));
+  else if (tbd) h = part('모이는 곳', '아직 정해지지 않았어요. 정해지면 알려 드릴게요.');
+  else h = part('모이는 곳', esc(v).replace(/\s*\/\s*/g, '/<wbr>')) + (at && at.length ? part('집 주소', at.map(esc).join('<br>'))
+    : part('집 주소', at ? '명단에 아직 주소가 없어요. 구역장님이나 총무님께 물어봐 주세요.' : '주소를 아직 받지 못했어요. 잠시 뒤 다시 열어 주세요.', 'dpN'));
+  el.innerHTML = '<div class="pop dpPop" onclick="event.stopPropagation()"><h2>' + t.m + '월 ' + { clean: '청소 당번', meeting: '구역모임', group: '조모임' }[k] + '</h2><div class="dpL">' + h
+    + '<p class="dpS">' + dutySay(k) + '</p></div><button type="button" class="btn" onclick="duesClose()">닫기</button></div>';
+  clearTimeout(duesTimer); el.classList.remove('hide'); el.scrollTop = 0; void el.offsetWidth; el.classList.remove('gone');
+  document.body.style.overflow = 'hidden';
 }
 /** 「오늘」에 보일 식사 당번(주일엔 그날, 월~토엔 다음 주일)이 폰에 둔 소식지 자료에 없으면 앱을 열 때 한 번만 받아 온다 (「검색」 화면이 쓰는 것과 같은 자료) */
 function todayNews() {
@@ -3480,7 +3517,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 157;
+var APPV = 158;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
