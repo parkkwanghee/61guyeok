@@ -870,7 +870,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V42-10N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V43-10N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -1070,8 +1070,8 @@ function dutyPop(k) {
   document.body.style.overflow = 'hidden';
 }
 /** 「오늘」에 보일 식사 당번(주일엔 그날, 월~토엔 다음 주일)이 폰에 둔 소식지 자료에 없으면 앱을 열 때 한 번만 받아 온다 (「검색」 화면이 쓰는 것과 같은 자료) */
-function todayNews() {
-  if (!phone() || todayNews.done || newsBusy || !state.pin) return; todayNews.done = 1; newsBusy = true; var pin = state.pin;
+function todayNews(any) {   // any === true면 태블릿·PC도 (v165)
+  if ((any !== true && !phone()) || todayNews.done || newsBusy || !state.pin) return; todayNews.done = 1; newsBusy = true; var pin = state.pin;
   call('webNews', [pin], function (res) {
     newsBusy = false; if (state.pin !== pin) return;
     if (res && res.ok) { news = { items: res.items, files: res.files }; bulSet('search', JSON.stringify(news)); todayDraw(); dutyFill(); }
@@ -1286,12 +1286,31 @@ function renderDuty(c, today) {
   dyAll.meet = { t: yr + '년 모임 차례표', h: (tb += '</table>') + tip };
   h += tb + more('meet') + tip;
   if (d && (d.clean || d.meeting || d.group)) {
-    var msg = '[61구역 ' + m + '월 당번 안내]\n'
-      + (d.clean ? '청소: ' + d.clean + (dy.place ? ' (' + dy.place + ')' : '') + '\n' : '') + (d.meeting ? '구역모임: ' + d.meeting + '\n' : '') + (d.group ? '조모임: ' + d.group + '\n' : '')
-      + (d.memo ? d.memo + '\n' : '') + '섬겨 주셔서 감사합니다.';
-    h += '<button class="copy dycopy" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">' + m + '월 당번 안내 문구 복사</button>';
+    h += '<button class="copy dycopy" onclick="dutyCopy()">' + m + '월 당번 안내 문구 복사</button>';
   }
+  dutyNow = { ym: today.slice(0, 7), d: d || {}, place: dy.place || '' };
   $('tab-duty').innerHTML = h + '</div>'; dyDraw();
+}
+/** 「N월 당번 안내 문구 복사」 (양식은 사용자가 정함, v165, 2027-01-01). 모임 날짜 「(1/7)」는 누를 때 소식지에서 찾고, 소식지에 아직 없는 달은 괄호 없이 */
+var dutyNow = null;
+function dutyText(o) {
+  var d = o.d, day = function (kind) { var g = newsMeet(news && news.items, kind, o.ym, '61'); return g ? '(' + +g.d.slice(5, 7) + '/' + +g.d.slice(8, 10) + ')' : ''; }, a = [];
+  if (d.clean) a.push('- 청소: ' + d.clean + (o.place ? '\n  (' + o.place + ')' : ''));
+  if (d.meeting) a.push('- 구역모임: ' + d.meeting + day('구역모임'));
+  if (d.group) a.push('- 조모임: ' + d.group + day('조모임'));
+  if (d.memo) a.push(d.memo);
+  return '[61구역 ' + +o.ym.slice(5) + '월 청소/구역모임/조모임 안내]\n' + a.join('\n\n') + '\n\n봉사의 손길과 가정을 개방해 귀한 음식을 대접해 주셔서 감사합니다.';
+}
+/** 폰에 둔 소식지 자료에 이번 주 것이 없으면 한 번 받아 온다. 태블릿과 PC도. 「당번·청소」를 열 때와 복사할 때 부른다 */
+function dutyNews() {
+  if (!news) { try { news = JSON.parse(localStorage.getItem(NEWS_KEY)); } catch (e) {} }
+  if (!(news && (news.items || []).some(function (x) { return x.i >= amSun(kstToday()); }))) todayNews(true);
+}
+function dutyCopy() {
+  if (!dutyNow) return; dutyNews();
+  var d = dutyNow.d, no = function (kind) { return !newsMeet(news && news.items, kind, dutyNow.ym, '61'); };
+  if (newsBusy && (d.meeting && no('구역모임') || d.group && no('조모임'))) return toast('소식지에서 모임 날짜를 찾는 중이에요. 잠시 뒤 다시 눌러 주세요.');
+  copyText(dutyText(dutyNow));
 }
 /** 「나머지 달 보기」: 그 표의 1~12월을 전체 창(#dyView)으로. 「닫기」나 「뒤로」면 보던 자리 그대로 (v163, 사용자 요청 12월 31일). k: clean 청소담당, meet 모임 차례표 */
 var dyAll = {};
@@ -2155,6 +2174,7 @@ function setTab(t) {
   showLoading();
   if (t === 'amsong') audCheck();
   if (t === 'find') newsShow();
+  if (t === 'duty') dutyNews();
   if (t === 'muse') museShow();
   if (t === 'pile') pileShow();
   if (t === 'room') roomShow();
@@ -3605,7 +3625,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 164;
+var APPV = 165;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
