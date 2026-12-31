@@ -408,7 +408,7 @@
 </div>
 <script>
 // 여는 화면의 글(문구는 사용자가 준 글자 그대로). 열 때마다 'month'(그 달의 문구)와 'verse'(베드로전서 말씀) 가운데 하나를 무작위로 고른다. 초는 글이 다 나타난 뒤 머무는 시간이고, 그동안 뒤에서는 자료를 받고 있다
-var SPLASH_SHOW = Math.random() < 0.5 ? 'verse' : 'month', SPLASH_SEC = { month: 6, verse: 10 };
+var SPLASH_SHOW = Math.random() < 0.5 ? 'verse' : 'month', SPLASH_SEC = { month: 6, verse: 10, member: 6 };
 var SPLASH_VERSE = ['너희 중에 있는 하나님의 양 무리를 치되 부득이함으로 하지 말고 오직 하나님의 뜻을 좇아 자원함으로 하며 더러운 이를 위하여 하지 말고 오직 즐거운 뜻으로 하며 맡기운 자들에게 주장하는 자세를 하지 말고 오직 양 무리의 본이 되라.', '- 베드로전서 5:2-3'];
 var SPLASH_MONTH = [
   ['사랑으로 섬기고, 믿음으로 세우며, 소망으로 함께하는 구역', '"겸손하게 섬기고, 진심으로 사랑하며, 한마음으로 동행하겠습니다."'],
@@ -424,22 +424,37 @@ var SPLASH_MONTH = [
   ['직분보다 사명을, 형식보다 사랑을, 말보다 실천을 앞세우는 구역', '"자리를 지키는 임원이 아니라, 사명을 감당하는 임원이 되겠습니다."'],
   ['하나님께 영광을, 이웃에게 사랑을, 구역에는 은혜를', '"나를 드려 섬기고, 마음을 다해 사랑하며, 주님의 은혜를 나누겠습니다."']
 ];
-// 구역원 (v154, 사용자 요청 12월 31일): 베드로전서 말씀 없이 1~12월 문구만 무작위로. 열두 가지가 한 번씩 다 나온 뒤에 다시 섞는다.
+// 구역원이 앱을 열 때 보는 말씀 열두 가지 (v155, 사용자가 고름 12월 31일, 개역한글). 1월~12월 차례로 적었고, 나오는 차례는 무작위
+var SPLASH_MEMBER = [
+  ['누구든지 그리스도 안에 있으면 새로운 피조물이라 이전 것은 지나갔으니 보라 새 것이 되었도다', '- 고린도후서 5:17'],
+  ['하나님이 이같이 우리를 사랑하셨은즉 우리도 서로 사랑하는 것이 마땅하도다', '- 요한일서 4:11'],
+  ['주의 말씀은 내 발에 등이요 내 길에 빛이니이다', '- 시편 119:105'],
+  ['나는 부활이요 생명이니 나를 믿는 자는 죽어도 살겠고', '- 요한복음 11:25'],
+  ['너희가 내 안에 거하고 내 말이 너희 안에 거하면 무엇이든지 원하는 대로 구하라 그리하면 이루리라', '- 요한복음 15:7'],
+  ['서로 돌아보아 사랑과 선행을 격려하며', '- 히브리서 10:24'],
+  ['여호와는 나의 목자시니 내가 부족함이 없으리로다', '- 시편 23:1'],
+  ['수고하고 무거운 짐진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라', '- 마태복음 11:28'],
+  ['아무것도 염려하지 말고 오직 모든 일에 기도와 간구로 너희 구할 것을 감사함으로 하나님께 아뢰라', '- 빌립보서 4:6'],
+  ['내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라', '- 빌립보서 4:13'],
+  ['항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라', '- 데살로니가전서 5:16~18'],
+  ['지극히 높은 곳에서는 하나님께 영광이요 땅에서는 기뻐하심을 입은 사람들 중에 평화로다', '- 누가복음 2:14']
+];
+// 구역원 (v154, 사용자 요청 12월 31일): 임원용 문구와 베드로전서 말씀 없이 위 열두 가지만. 열두 가지가 한 번씩 다 나온 뒤에 다시 섞는다.
 // 아직 로그인하지 않은 폰은 누구인지 몰라 이달의 문구만 보인다. 임원·태블릿은 그대로
 function splashMonth(now) {
   var w = null, pin = null, q = [], i; try { w = JSON.parse(localStorage.getItem('g61_who')); pin = localStorage.getItem('g61_pin'); } catch (e) {}
   if (!pin) { SPLASH_SHOW = 'month'; return now; }
   if (!w || w.view !== 'member') return now;
-  SPLASH_SHOW = 'month';
-  try { q = (JSON.parse(localStorage.getItem('g61_splash')) || []).filter(function (x) { return SPLASH_MONTH[x]; }); } catch (e) {}
-  if (!q.length) q = SPLASH_MONTH.map(function (x, k) { return k; });
+  SPLASH_SHOW = 'member';
+  try { q = (JSON.parse(localStorage.getItem('g61_splash')) || []).filter(function (x) { return SPLASH_MEMBER[x]; }); } catch (e) {}
+  if (!q.length) q = SPLASH_MEMBER.map(function (x, k) { return k; });
   i = q.splice(Math.floor(Math.random() * q.length), 1)[0];
   try { localStorage.setItem('g61_splash', JSON.stringify(q)); } catch (e) {}
   return i;
 }
 function splashFill(m) {   // m: 0(1월)~11(12월)
   var v = document.querySelector('#splash .sv'), t = SPLASH_MONTH[m], cut = function (x) { return x.split(', ').map(function (y, i, a) { return '<i>' + y + (i < a.length - 1 ? ',' : '') + '</i>'; }).join(' '); };
-  if (SPLASH_SHOW === 'verse') { v.innerHTML = SPLASH_VERSE[0] + '<b>' + SPLASH_VERSE[1] + '</b>'; return; }
+  if (SPLASH_SHOW !== 'month') { t = SPLASH_SHOW === 'member' ? SPLASH_MEMBER[m] : SPLASH_VERSE; v.innerHTML = t[0] + '<b>' + t[1] + '</b>'; return; }
   v.classList.add('mon'); v.innerHTML = '<b>' + cut(t[0]) + '</b>' + cut(t[1]);
 }
 splashFill(splashMonth(new Date(Date.now() + 9 * 3600000).getUTCMonth()));   // 한국 시각의 달
@@ -821,7 +836,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V32-08N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V33-08N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -3430,7 +3445,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 154;
+var APPV = 155;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
