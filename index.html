@@ -378,6 +378,9 @@
   @media (prefers-reduced-motion:reduce) { .phone body, .phone nav, .phone .land stop { transition:none; } }
   @media print { .phone body { background:#fff; } }
   /* 구역명단 (v147) */ .phone nav .subs button[data-tab=roster] { display:none; }
+  /* 구역원 공통 비밀번호 (v154): 섬김·회계 묶음과 「모임」의 「모임」이 없다. 자료도 서버가 보내지 않는다 */
+  .member nav .groups button:is([data-g=care], [data-g=money]), .member nav .subs button[data-tab=meet], .member #quietOut, .member .uadm { display:none !important; }
+  .member nav .subs button[data-tab=bday] { order:1; }   .member nav .groups { grid-template-columns:repeat(3,1fr); } .member.phone nav .groups { grid-template-columns:none; grid-template-rows:repeat(4,minmax(0,1fr)); max-height:274px; }
   .rosRow { display:flex; width:100%; min-height:52px; padding:8px 2px; align-items:center; justify-content:space-between; gap:10px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:19px; text-align:left; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   /* 닫기: 첫 제목 줄 오른쪽 끝 자리에 떠 있고, 쓸어 올려도 그대로 (v148, 사용자 요청). 위(nav)도 고정이라 자리는 늘 같다 */
   /* 작은 알약 모양 (v150, 사용자 요청). 누르는 자리(::before)는 46px로 넓히되 첫 이름 줄은 가리지 않는다 */
@@ -421,12 +424,25 @@ var SPLASH_MONTH = [
   ['직분보다 사명을, 형식보다 사랑을, 말보다 실천을 앞세우는 구역', '"자리를 지키는 임원이 아니라, 사명을 감당하는 임원이 되겠습니다."'],
   ['하나님께 영광을, 이웃에게 사랑을, 구역에는 은혜를', '"나를 드려 섬기고, 마음을 다해 사랑하며, 주님의 은혜를 나누겠습니다."']
 ];
+// 구역원 (v154, 사용자 요청 12월 31일): 베드로전서 말씀 없이 1~12월 문구만 무작위로. 열두 가지가 한 번씩 다 나온 뒤에 다시 섞는다.
+// 아직 로그인하지 않은 폰은 누구인지 몰라 이달의 문구만 보인다. 임원·태블릿은 그대로
+function splashMonth(now) {
+  var w = null, pin = null, q = [], i; try { w = JSON.parse(localStorage.getItem('g61_who')); pin = localStorage.getItem('g61_pin'); } catch (e) {}
+  if (!pin) { SPLASH_SHOW = 'month'; return now; }
+  if (!w || w.view !== 'member') return now;
+  SPLASH_SHOW = 'month';
+  try { q = (JSON.parse(localStorage.getItem('g61_splash')) || []).filter(function (x) { return SPLASH_MONTH[x]; }); } catch (e) {}
+  if (!q.length) q = SPLASH_MONTH.map(function (x, k) { return k; });
+  i = q.splice(Math.floor(Math.random() * q.length), 1)[0];
+  try { localStorage.setItem('g61_splash', JSON.stringify(q)); } catch (e) {}
+  return i;
+}
 function splashFill(m) {   // m: 0(1월)~11(12월)
   var v = document.querySelector('#splash .sv'), t = SPLASH_MONTH[m], cut = function (x) { return x.split(', ').map(function (y, i, a) { return '<i>' + y + (i < a.length - 1 ? ',' : '') + '</i>'; }).join(' '); };
   if (SPLASH_SHOW === 'verse') { v.innerHTML = SPLASH_VERSE[0] + '<b>' + SPLASH_VERSE[1] + '</b>'; return; }
   v.classList.add('mon'); v.innerHTML = '<b>' + cut(t[0]) + '</b>' + cut(t[1]);
 }
-splashFill(new Date(Date.now() + 9 * 3600000).getUTCMonth());   // 한국 시각의 달
+splashFill(splashMonth(new Date(Date.now() + 9 * 3600000).getUTCMonth()));   // 한국 시각의 달
 (function () {
   var s = document.getElementById('splash'), t;
   function out() { clearTimeout(t); removeEventListener('keydown', out); s.classList.add('out'); setTimeout(function () { s.remove(); }, 620); }
@@ -731,7 +747,7 @@ function liveHoldAll() {
 }
 function liveEditing(id) { var a = document.activeElement; return !!a && a !== document.body && !!a.closest && !!a.closest('#' + id) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
 function liveTick() {
-  if (live.busy || !liveCan()) return;
+  if (live.busy || !liveCan() || (member() && Date.now() - live.at < 60000)) return;   // 구역원은 여럿이라 1분마다
   live.busy = true; live.at = Date.now();
   var me = live.at; setTimeout(function () { if (live.busy && live.at === me) live.busy = false; }, 30000);   // 혹시 답이 끝내 오지 않아도 막히지 않게
   var seq = state.seq, d = state.data;
@@ -778,7 +794,11 @@ var ME_KEY = 'g61_me', WHO_KEY = 'g61_who';
 // 임원별 비밀번호로 들어왔으면 서버가 알려 준 { role, name }. 기록에 남는 이름도 서버가 정한다. 공용 비밀번호면 null
 function who() { try { return JSON.parse(load(WHO_KEY)); } catch (e) { return null; } }
 /** 태블릿 전용 비밀번호로 들어왔으면 태블릿 화면(html.tablet)으로 바꾼다. 로그아웃하면 보통 화면으로 돌아온다 */
-function viewSet() { var w = who(); document.documentElement.classList.toggle('tablet', !!w && w.view === 'tablet'); phoneSet(!!w && w.view === 'tablet'); portraitSet(); }
+function member() { var w = who(); return !!w && w.view === 'member'; }
+var MEMBER_NO = ['meet', 'visit', 'pray', 'event', 'money', 'dues'];   // 구역원에게 없는 화면
+function viewSet() { var w = who(), mb = member(); document.documentElement.classList.toggle('member', mb);
+  document.querySelector('nav .subs button[data-tab=bday]').setAttribute('data-grp', mb ? 'meet' : 'care');   // 구역원은 「섬김」이 없어 구원생일을 「모임」에 둔다
+  document.documentElement.classList.toggle('tablet', !!w && w.view === 'tablet'); phoneSet(!!w && w.view === 'tablet'); portraitSet(); }
 // 폰(짧은 쪽 600 미만)은 세로로 고정, 태블릿(태블릿 비밀번호나 큰 화면)과 PC는 그대로 돌아간다 (v133, 사용자 요청 12월 27일).
 // 설치 앱(전체 화면)에서는 크롬이 세로로 묶어 준다. 묶을 수 없는 곳(브라우저 탭)에서 폰을 눕히면 「세로로 돌려 주세요」만 보여 준다.
 // 이미 묶였으면 다시 부르지 않는다(화면이 튀지 않게)
@@ -801,7 +821,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V31-07N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V32-08N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -884,7 +904,7 @@ function todayDraw() {
   var ps = readParts(q.reading), a = amFor(t, q.amsong);
   if (ps.length) row(esc(ps[0]) + (ps.length > 1 ? ' 외 ' + (ps.length - 1) + '장' : ''), '오늘 읽을 말씀', '읽기', "menuGo('word')");
   if (a && a.ref) row(esc(a.ref), '이번 주 암송', a.hasAudio ? '듣기' : '보기', a.hasAudio ? 'todayPlay()' : "menuGo('amsong')");
-  (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7) && p.d === +t.slice(8, 10); }).forEach(function (p) { row(esc(p.name) + ' 님', '오늘 구원생일 · ' + (t.slice(0, 4) - p.y) + '주년', '축하', "menuGo('bday')"); });
+  (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7) && p.d === +t.slice(8, 10); }).forEach(function (p) { row(esc(p.name) + ' 님', '오늘 구원생일 · ' + (t.slice(0, 4) - p.y) + '주년', member() ? '보기' : '축하', "menuGo('bday')"); });
   // 이번 달 구원생일: 날짜 순서로 세 명까지, 더 있으면 「외 N명」. 없는 달에는 칸을 만들지 않는다 (사용자 요청)
   var bm = (state.bdays || []).filter(function (p) { return p.m === +t.slice(5, 7); }).sort(function (x, y) { return x.d - y.d; });
   if (bm.length) row(bm.slice(0, 3).map(function (p) { return '<span style="white-space:nowrap">' + esc(p.name) + ' ' + p.d + '일</span>'; }).join(', ') + (bm.length > 3 ? ' 외 ' + (bm.length - 3) + '명' : ''), +t.slice(5, 7) + '월 구원생일 · ' + bm.length + '명', '보기', "menuGo('bday')");
@@ -951,7 +971,7 @@ addEventListener('pageshow', function (e) { if (e.persisted) fitCutout(); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fitCutout, 200); });
 // 시스템 바가 잠깐 나왔다 들어가는 등 창 크기가 바뀌면 한 번 더 (설정 글을 바꿔서 생기는 크기 변화로 되풀이하지 않게 2초에 한 번만)
 var fitRz = 0; addEventListener('resize', function () { if (Date.now() - fitRz < 2000) return; fitRz = Date.now(); setTimeout(fitCutout, 500); });
-function myName() { var w = who(); if (w) return w.name; try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
+function myName() { var w = who(); if (w && !member()) return w.name; try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
 function nameOpts(sel) {
   var ps = (state.data && state.data.care && state.data.care.people) || [];
   return '<option value="">구역원을 고르세요</option>' + ps.map(function (p) {
@@ -959,7 +979,14 @@ function nameOpts(sel) {
   }).join('');
 }
 function fRow(label, html) { return '<label class="f"><span>' + label + '</span>' + html + '</label>'; }
+/** 구역원의 이름 고르기: 명단에서 임원을 뺀 분들. 한 번 고르면 이 폰이 기억한다 */
+function memberOpts() {
+  var o = rosFromPhone(), n = myName();
+  return '<option value="">' + (o ? '내 이름을 고르세요' : '명단을 받는 중…') + '</option>' + (o ? o.list : []).filter(function (p) { return !/^(구역장|부구역장|조장|총무)$/.test(p.t || ''); }).map(function (p) {
+    return '<option' + (p.n === n ? ' selected' : '') + ' value="' + esc(p.n) + '">' + esc(p.n) + ' (' + esc(p.g) + ')</option>'; }).join('');
+}
 function byField(id) {
+  if (member()) { if (!rosFromPhone()) setTimeout(rosLoad, 0); return fRow('작성자 (내 이름)', '<select id="' + id + '" onchange="store(ME_KEY,this.value||null)">' + memberOpts() + '</select>'); }
   var n = myName(), f = fRow('기록자 (내 이름)', '<input id="' + id + '" value="' + esc(n) + '" placeholder="예: ○○○">');
   if (!n) return f;
   if (who()) return '<div class="muted byline">기록자: <b>' + esc(n) + '</b></div>';
@@ -991,6 +1018,7 @@ function renderCare() {
   var c = state.data && state.data.care;
   if (!c) return;
   var today = state.today, h;
+  if (member()) return renderDuty(c, today);
 
   // 심방 기록
   h = addBtn('vForm', '＋ 심방 기록하기') + '<div class="card hide" id="vForm"><h2>심방 기록하기</h2>'
@@ -1063,31 +1091,7 @@ function renderCare() {
     h += '<div class="row"><span>' + esc(e.name) + '<span class="tag">' + esc(e.kind) + '</span></span><span class="muted">' + esc(shortDate(e.date)) + '</span></div>';
   });
   $('tab-event').innerHTML = h + '</div>';
-
-  // 당번·청소 (앱 v125, 사용자 요청 12월 27일): 카드 셋. 우리 구역 청소구역(1년 내내 같은 곳) · 그 해 청소담당 1~12월 · 모임 차례표 1~12월(구역모임·조모임)
-  // 자료는 시트 「월별 당번」(B2:D13, 청소구역은 B15). 이번 달 줄은 칠해 둔다. 비어 있으면 「정해지면 보여요」
-  var d = c.duty, m = +today.slice(5, 7), dy = c.dutyYear || { year: c.dutyNoYear || today.slice(0, 4), place: '', months: [] };
-  var yr = dy.year || today.slice(0, 4), thisYear = today.slice(0, 4) === String(yr), mo = function (i) { return dy.months[i] || {}; };
-  // 이름은 쉼표·「/」 뒤에서만 줄을 바꾸고 이름 가운데서는 끊지 않는다 (v127, 사용자 요청: 가독성)
-  var dyName = function (x) { return esc(x).replace(/\s*([,/])\s*/g, function (a, c) { return c === ',' ? ', ' : '/<wbr>'; }); };
-  var dash = '<span class="muted">정해지면 보여요</span>', dash2 = '<span class="muted">—</span>', nowCls = function (i) { return thisYear && i === m - 1 ? ' class="now"' : ''; };
-  // 이번 달 앞뒤 한 달씩만 보이고 나머지는 접어 둔다 (v127, 사용자 요청). 1월이면 1·2월, 12월이면 11·12월. 그 해가 오기 전에는 1·2월, 지난 해면 11·12월
-  var c0 = thisYear ? m - 1 : (today.slice(0, 4) < String(yr) ? 0 : 11), rowCls = function (i) { var o = thisYear && i === m - 1 ? 'now' : '', x = Math.abs(i - c0) > 1 ? 'dyx' : ''; return o || x ? ' class="' + (o + ' ' + x).trim() + '"' : ''; };
-  var more = '<button class="copy dymore" onclick="var t=this.previousElementSibling,o=t.classList.toggle(\'open\');this.textContent=o?\'접기 ▴\':\'나머지 달 보기 ▾\'">나머지 달 보기 ▾</button>';
-  h = '<div class="card dy"><h2>' + esc(yr) + '년 우리구역 청소구역</h2>'
-    + (dy.place ? '<p class="dyplace">' + esc(dy.place) + '</p><p class="muted">1년 내내 같은 곳이에요.</p>' : '<p class="muted">정해지면 보여요.</p>') + '</div>';
-  h += '<div class="card dy"><h2>' + esc(yr) + '년 청소담당</h2><table><tr><th>월</th><th>청소담당</th></tr>';
-  for (var i = 0; i < 12; i++) h += '<tr' + rowCls(i) + '><td>' + (i + 1) + '월</td><td class="v">' + (mo(i).clean ? dyName(mo(i).clean) : dash) + '</td></tr>';
-  h += '</table>' + more + '</div><div class="card dy"><h2>모임 차례표</h2><table><tr><th>월</th><th>구역모임</th><th>조모임</th></tr>';
-  for (i = 0; i < 12; i++) h += '<tr' + rowCls(i) + '><td>' + (i + 1) + '월</td><td class="v">' + (mo(i).meeting ? dyName(mo(i).meeting) : dash2) + '</td><td class="v">' + (mo(i).group ? dyName(mo(i).group) : dash2) + '</td></tr>';
-  h += '</table>' + more + '<p class="muted" style="margin:8px 0 0">— 칸은 정해지면 보여요.</p>';
-  if (d && (d.clean || d.meeting || d.group)) {
-    var msg = '[61구역 ' + m + '월 당번 안내]\n'
-      + (d.clean ? '청소: ' + d.clean + (dy.place ? ' (' + dy.place + ')' : '') + '\n' : '') + (d.meeting ? '구역모임: ' + d.meeting + '\n' : '') + (d.group ? '조모임: ' + d.group + '\n' : '')
-      + (d.memo ? d.memo + '\n' : '') + '섬겨 주셔서 감사합니다.';
-    h += '<button class="copy dycopy" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">' + m + '월 당번 안내 문구 복사</button>';
-  }
-  $('tab-duty').innerHTML = h + '</div>';
+  renderDuty(c, today);
   // 두 단추는 같은 크기로 나란히 (v145, 사용자 요청 12월 29일)
   h = '<div class="btn2">' + addBtn('meetForm', '+ 구역모임') + addBtn('omForm', '+ 구역임원모임').replace("toggleForm('omForm')", 'omOpen()') + '</div><div class="card hide" id="meetForm"><h2>구역 모임 기록</h2>'
     + '<p class="muted">모임 날 출석을 체크하고 간증을 요약해 두면, 그 달 경조사 소식과 함께 전도인께 드릴 보고서가 만들어져요. 같은 날짜로 다시 저장하면 고쳐져요.</p>'
@@ -1121,6 +1125,34 @@ function renderCare() {
     });
   }
   put('quietOut', h + '</details>');
+}
+/** 당번·청소. 구역원 화면에서도 쓴다 */
+function renderDuty(c, today) {
+  var h;
+  // 당번·청소 (앱 v125, 사용자 요청 12월 27일): 카드 셋. 우리 구역 청소구역(1년 내내 같은 곳) · 그 해 청소담당 1~12월 · 모임 차례표 1~12월(구역모임·조모임)
+  // 자료는 시트 「월별 당번」(B2:D13, 청소구역은 B15). 이번 달 줄은 칠해 둔다. 비어 있으면 「정해지면 보여요」
+  var d = c.duty, m = +today.slice(5, 7), dy = c.dutyYear || { year: c.dutyNoYear || today.slice(0, 4), place: '', months: [] };
+  var yr = dy.year || today.slice(0, 4), thisYear = today.slice(0, 4) === String(yr), mo = function (i) { return dy.months[i] || {}; };
+  // 이름은 쉼표·「/」 뒤에서만 줄을 바꾸고 이름 가운데서는 끊지 않는다 (v127, 사용자 요청: 가독성)
+  var dyName = function (x) { return esc(x).replace(/\s*([,/])\s*/g, function (a, c) { return c === ',' ? ', ' : '/<wbr>'; }); };
+  var dash = '<span class="muted">정해지면 보여요</span>', dash2 = '<span class="muted">—</span>', nowCls = function (i) { return thisYear && i === m - 1 ? ' class="now"' : ''; };
+  // 이번 달 앞뒤 한 달씩만 보이고 나머지는 접어 둔다 (v127, 사용자 요청). 1월이면 1·2월, 12월이면 11·12월. 그 해가 오기 전에는 1·2월, 지난 해면 11·12월
+  var c0 = thisYear ? m - 1 : (today.slice(0, 4) < String(yr) ? 0 : 11), rowCls = function (i) { var o = thisYear && i === m - 1 ? 'now' : '', x = Math.abs(i - c0) > 1 ? 'dyx' : ''; return o || x ? ' class="' + (o + ' ' + x).trim() + '"' : ''; };
+  var more = '<button class="copy dymore" onclick="var t=this.previousElementSibling,o=t.classList.toggle(\'open\');this.textContent=o?\'접기 ▴\':\'나머지 달 보기 ▾\'">나머지 달 보기 ▾</button>';
+  h = '<div class="card dy"><h2>' + esc(yr) + '년 우리구역 청소구역</h2>'
+    + (dy.place ? '<p class="dyplace">' + esc(dy.place) + '</p><p class="muted">1년 내내 같은 곳이에요.</p>' : '<p class="muted">정해지면 보여요.</p>') + '</div>';
+  h += '<div class="card dy"><h2>' + esc(yr) + '년 청소담당</h2><table><tr><th>월</th><th>청소담당</th></tr>';
+  for (var i = 0; i < 12; i++) h += '<tr' + rowCls(i) + '><td>' + (i + 1) + '월</td><td class="v">' + (mo(i).clean ? dyName(mo(i).clean) : dash) + '</td></tr>';
+  h += '</table>' + more + '</div><div class="card dy"><h2>모임 차례표</h2><table><tr><th>월</th><th>구역모임</th><th>조모임</th></tr>';
+  for (i = 0; i < 12; i++) h += '<tr' + rowCls(i) + '><td>' + (i + 1) + '월</td><td class="v">' + (mo(i).meeting ? dyName(mo(i).meeting) : dash2) + '</td><td class="v">' + (mo(i).group ? dyName(mo(i).group) : dash2) + '</td></tr>';
+  h += '</table>' + more + '<p class="muted" style="margin:8px 0 0">— 칸은 정해지면 보여요.</p>';
+  if (d && (d.clean || d.meeting || d.group)) {
+    var msg = '[61구역 ' + m + '월 당번 안내]\n'
+      + (d.clean ? '청소: ' + d.clean + (dy.place ? ' (' + dy.place + ')' : '') + '\n' : '') + (d.meeting ? '구역모임: ' + d.meeting + '\n' : '') + (d.group ? '조모임: ' + d.group + '\n' : '')
+      + (d.memo ? d.memo + '\n' : '') + '섬겨 주셔서 감사합니다.';
+    h += '<button class="copy dycopy" onclick="copyText(copies[' + (copies.push(msg) - 1) + '])">' + m + '월 당번 안내 문구 복사</button>';
+  }
+  $('tab-duty').innerHTML = h + '</div>';
 }
 /** 지난 모임 목록 (v145, 사용자 요청 12월 29일): 달마다 한 칸, 「12/28 · 참석 4명」을 누르면 그날 기록이 전체 화면으로 열린다. k: m 구역 모임, o 임원 모임 */
 function meetRows(k, list) {
@@ -1484,7 +1516,7 @@ function logoutShow(on) {
   document.addEventListener('pointerdown', function (e) { if (e.target !== $('logoutBtn') && e.target !== $('infoBtn') && e.target !== $('redlBtn')) logoutShow(false); }, true);
 })();
 // 메뉴 묶음과 날짜 막대
-var GROUP_OF = { today: 'today', word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', bday: 'care', muse: 'muse', money: 'money', dues: 'money', find: 'meet', news: 'meet', duty: 'meet', meet: 'meet', get roster() { return phone() ? 'today' : 'meet'; } };
+var GROUP_OF = { today: 'today', word: 'word', amsong: 'word', room: 'word', visit: 'care', pray: 'care', event: 'care', get bday() { return member() ? 'meet' : 'care'; }, muse: 'muse', money: 'money', dues: 'money', find: 'meet', news: 'meet', duty: 'meet', meet: 'meet', get roster() { return phone() ? 'today' : 'meet'; } };
 var GROUP_FIRST = { today: 'today', word: 'word', care: 'bday', muse: 'muse', money: 'money', meet: 'find' };
 var DAY_TABS = ['word'], WEEK_TABS = ['amsong'], MONTH_TABS = ['bday', 'money', 'dues'];
 function ym(d) { return d ? d.slice(0, 7) : ''; }
@@ -1968,6 +2000,7 @@ function renderCareKeep(saved) {   // saved: 방금 저장한 칸은 비운다
   });
 }
 function setTab(t) {
+  if (member() && MEMBER_NO.indexOf(t) >= 0) t = homeTab();
   state.tab = t;
   ['today', 'word', 'amsong', 'room', 'bday', 'money', 'dues', 'news', 'find', 'visit', 'pray', 'event', 'duty', 'meet', 'roster', 'muse'].forEach(function (k) { $('tab-' + k).classList.toggle('hide', k !== t); });
   window.scrollTo(0, 0);
@@ -2168,7 +2201,7 @@ function redlOpen() {
   document.body.style.overflow = 'hidden';
 }
 function redlItems(bible) {
-  var t = kstToday(), it = [{ k: 'base', n: '말씀 · 암송 글 · 구원생일 · 경조사 · 기도제목 · 심방 · 당번·청소 · 모임 · 회계' }];
+  var t = kstToday(), it = [{ k: 'base', n: member() ? '말씀 · 암송 글 · 구원생일 · 당번·청소' : '말씀 · 암송 글 · 구원생일 · 경조사 · 기도제목 · 심방 · 당번·청소 · 모임 · 회계' }];
   [['이번주', 0], ['다음주', 7], ['지난주', -7], ['지지난주', -14]].forEach(function (w) { it.push({ k: 'aud' + w[1], n: '암송 음원 · ' + w[0], d: addDays(t, w[1]) }); });
   var r = room.demo ? roomNew(false) : room, ms = Object.keys(r.by).filter(function (m) { return /^\d{4}-\d{2}$/.test(m); }).sort().reverse();
   if (!ms.length) ms = [''];
@@ -2332,7 +2365,7 @@ function renderBday(ymd) {
     bdayMsg.push(p.name.replace(/\d+$/, '') + ' ' + (p.call || '님') + ', 구원 ' + years + '주년을 진심으로 축하드립니다. 주님 안에서 늘 평안하시고 은혜가 넘치는 날 되시길 기도합니다. - 61구역 드림');
     h += '<div class="bday' + (today ? ' today' : '') + '"><b>' + date + '</b> ' + esc(p.name)
       + '<span class="tag">' + esc(p.group) + '</span><span class="tag">' + years + '주년</span>'
-      + (today ? ' <b style="color:var(--gold)">오늘</b>' : '') + '<br><button class="copy" onclick="copyText(bdayMsg[' + (bdayMsg.length - 1) + '])">축하 문구 복사</button></div>';
+      + (today ? ' <b style="color:var(--gold)">오늘</b>' : '') + (member() ? '' : '<br><button class="copy" onclick="copyText(bdayMsg[' + (bdayMsg.length - 1) + '])">축하 문구 복사</button>') + '</div>';   // 구역원 화면에는 복사 단추 없음 (사용자 요청 12월 31일)
   });
   put('tab-bday', h + '</div>');
 }
@@ -2350,6 +2383,7 @@ function render() {
 }
 /** 회계 보고와 구역회비 (v141에서 따로 뺌: 15초 확인에서 바뀐 것만 다시 그린다) */
 function renderMoney(d) {
+  if (!d.report) return;   // 구역원에게는 회계 자료가 오지 않는다
   var h;
   // 회계 보고
   var demo = demoOf(d), fake = demo ? ' (가상)' : '', m = demo ? demo.report : d.report;
@@ -2956,17 +2990,17 @@ function museCall(data, done) {
 }
 function museSave() {
   if (museBusy) return;
-  var d = museGetDraft(), title = d.title.trim(), text = d.text.trim(), by = v('uBy') || myName();
+  var d = museGetDraft(), title = d.title.trim(), text = d.text.trim(), by = v('uBy') || (member() ? '' : myName());
   if (!title) { toast('묵상 제목을 적어 주세요'); return $('uTitle').focus(); }
   if (!text) { toast('묵상 내용을 적어 주세요'); return $('uText').focus(); }
-  if (!by) { toast('작성자 이름을 적어 주세요'); return $('uBy').focus(); }
+  if (!by) { toast(member() ? '작성자에서 내 이름을 골라 주세요' : '작성자 이름을 적어 주세요'); return $('uBy').focus(); }
   if (!confirm('저장한 뒤에는 관리자만 고치거나 지울 수 있어요. 저장할까요?')) return;
   if (!who()) store(ME_KEY, by);
   museBusy = true; museBtn(); museSeq++;
   var sent = JSON.stringify(d);
   museCall({ save: { title: title, ref: (d.ref || '').trim(), text: text, by: by } }, function (res) {
     museBusy = false;
-    if (!res || !res.ok) { museBtn(true); toast('저장하지 못했어요. 적은 글은 그대로 있어요. 다시 눌러 주세요'); return; }
+    if (!res || !res.ok) { museBtn(true); toast(res && res.error === 'bad_name' ? '작성자에서 내 이름을 다시 골라 주세요' : '저장하지 못했어요. 적은 글은 그대로 있어요. 다시 눌러 주세요'); return; }
     museSeq++; museSet(res);
     // 저장하는 사이에 더 적었으면 그 글은 남겨 둔다
     if (JSON.stringify(d) === sent) { museDraft = null; store(MUSE_KEY, null); $('uTitle').value = $('uRef').value = $('uText').value = ''; }
@@ -3185,7 +3219,7 @@ function rosLoad() {
   rosBusy = true; rosFail = false;
   rosAsk('webRoster', '', function (res) {
     rosBusy = false;
-    if (res && res.list) { rosAt = Date.now(); rosSet(res); faceSync(); } else rosFail = !rosFromPhone();
+    if (res && res.list) { rosAt = Date.now(); rosSet(res); faceSync(); if (member() && $('uBy') && !v('uBy')) $('uBy').innerHTML = memberOpts(); } else rosFail = !rosFromPhone();
     rosDraw();
   });
 }
@@ -3396,7 +3430,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 153;
+var APPV = 154;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
