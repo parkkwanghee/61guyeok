@@ -876,7 +876,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V45-10N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V46-10N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -1111,6 +1111,18 @@ addEventListener('pageshow', function (e) { if (e.persisted) fitCutout(); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fitCutout, 200); });
 // 시스템 바가 잠깐 나왔다 들어가는 등 창 크기가 바뀌면 한 번 더 (설정 글을 바꿔서 생기는 크기 변화로 되풀이하지 않게 2초에 한 번만)
 var fitRz = 0; addEventListener('resize', function () { if (Date.now() - fitRz < 2000) return; fitRz = Date.now(); setTimeout(fitCutout, 500); });
+// 그래도 놓친 채 남는 일이 있어(크기가 바뀐 지 2초 안에 또 놓치면 위에서 건너뜀, 사용자 폰에 검은 띠), 2초마다 보고 띠가 두 번 이어 보이면 되찾는다 (v168, 사용자 요청 2027-01-01)
+// 구멍 높이(--sat)가 0인데 화면이 짧을 때만. 자판(160 넘게 줄어듦)이나 글 적는 중에는 하지 않고, 세 번 해도 안 되면 앱에 다시 올 때까지 쉰다(깜빡이지 않게)
+var fitTry = 0, fitSeen = 0;
+function fitWatch() {
+  if (document.hidden) { fitTry = fitSeen = 0; return; }
+  var gap = screen.height - innerHeight, lost = gap >= 8 && gap <= 160 && !parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'));
+  if (gap < 8) fitTry = 0;
+  if (!lost || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) { fitSeen = 0; return; }
+  if (fitSeen !== innerHeight) { fitSeen = innerHeight; return; }
+  if (fitTry < 3) { fitTry++; fitCutout(); }
+}
+setInterval(fitWatch, 2000); document.addEventListener('visibilitychange', function () { fitTry = fitSeen = 0; });
 function myName() { var w = who(); if (w && !member()) return w.name; try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
 function nameOpts(sel) {
   var ps = (state.data && state.data.care && state.data.care.people) || [];
@@ -3659,7 +3671,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 167;
+var APPV = 168;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
