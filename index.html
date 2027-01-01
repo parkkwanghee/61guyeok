@@ -400,6 +400,11 @@
   .rosBar { position:sticky; top:0; z-index:2; display:flex; min-height:46px; margin:0 -20px 14px; padding:calc(10px + var(--sat)) 20px 10px; align-items:center; justify-content:space-between; gap:12px; background:#1f6b57; color:#fff; box-shadow:0 2px 8px rgba(20,50,40,.2); } .rosBar h2 { margin:0; font-size:25px; line-height:1.3; letter-spacing:-.04em; } .rosBar h2 span { font-size:18px; font-weight:500; opacity:.9; }
   /* 청소담당·모임 차례표 1~12월 전체 창 (v163, 사용자 요청) */
   :root:not(.phone) #dyView { --paper:var(--card); } #dyView .rosBar { background:var(--main); } #dyView .rosX { color:var(--main); border-color:transparent; } #dyView .dy { max-width:900px; margin:0 auto; } #dyView .dy tr.dyx { display:table-row; } .tablet #dyView .rosBar h2 { font-size:calc(28 * var(--u)); } .tablet #dyView .rosX { min-height:calc(48 * var(--u)); padding:0 calc(20 * var(--u)); font-size:calc(21 * var(--u)); } .tablet #dyView .dy { max-width:calc(1000 * var(--u)); }
+  /* 성경 본문 전체 창 (v167, 사용자 요청) */
+  #chView { position:fixed; inset:0; z-index:60; overflow:auto; overscroll-behavior:contain; background:var(--paper); padding:0 20px calc(110px + env(safe-area-inset-bottom,0px)); } #chView:not(.hide) { animation:rosIn .5s ease; } @media (prefers-reduced-motion:reduce) { #chView:not(.hide) { animation:none; } }
+  #chView .rosBar h2 { min-width:0; } #chView .rosX { flex:none; } #chView .accb { max-width:760px; margin:0 auto; border-bottom:0; }
+  :root:not(.phone) #chView { --paper:var(--card); } :root:not(.phone) #chView .rosBar { background:var(--main); } :root:not(.phone) #chView .rosX { color:var(--main); border-color:transparent; } .tablet #chView .rosBar h2 { font-size:calc(28 * var(--u)); } .tablet #chView .rosX { min-height:calc(48 * var(--u)); padding:0 calc(20 * var(--u)); font-size:calc(21 * var(--u)); } .tablet #chView .accb { max-width:calc(1000 * var(--u)); }
+  :root:has(#chView:not(.hide)) #vmenu { right:12px; left:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); }   /* 창 위에는 아래 메뉴도 옆 책갈피도 없다 */
   /* 이름 왼쪽 작은 얼굴 (v152, 사용자 요청) */
   .rosRow { min-height:62px; padding:6px 2px; } .rosN { display:flex; flex:1; min-width:0; align-items:center; gap:13px; } .rosN > span { min-width:0; } .rosN .muted { white-space:nowrap; } .rosF { flex:none; width:48px; height:48px; overflow:hidden; border-radius:50%; background:var(--fill); box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px var(--line); } .rosF svg, .rosF img { display:block; width:100%; height:100%; pointer-events:none; } .rosF img { object-fit:cover; -webkit-touch-callout:none; }
   .rosBar .rosX { position:relative; right:auto; top:auto; transform:none; box-shadow:none; }
@@ -565,6 +570,7 @@ splashFill(splashMonth(new Date(Date.now() + 9 * 3600000).getUTCMonth()));   // 
 <div id="rosView" class="hide" role="dialog" aria-label="구역명단"></div>
 <div id="trView" class="hide" role="dialog" aria-label="오늘 올라온 말씀과 감사"></div>
 <div id="dyView" class="hide" role="dialog" aria-label="1월부터 12월까지"></div>
+<div id="chView" class="hide" role="dialog" aria-label="성경 본문"></div>
 <div id="duesPop" class="hide gone" role="dialog" aria-modal="true" onclick="duesClose()"></div>
 <button id="infoBtn" class="hide" onclick="logoutShow(false);appInfo()">앱 정보</button>
 <button id="redlBtn" class="hide" onclick="logoutShow(false);redlOpen()">자료 다시 받기</button>
@@ -635,7 +641,7 @@ function call(fn, args, ok, fail) {
     });
 }
 
-function showPin(msg) { rosClose(); trClose(); dyClose(); omViewClose(); museViewClose();
+function showPin(msg) { rosClose(); trClose(); dyClose(); chClose(); omViewClose(); museViewClose();
   viewSet();
   duesClose(); $('app').classList.add('hide'); $('pinbox').classList.remove('hide');
   $('pinErr').textContent = msg || '';
@@ -870,7 +876,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // 폰은 모든 임원이 새 모습이 기본(앱 v134, 사용자 요청 12월 27일). 제목을 길게 눌러 「앱 정보」에서 「예전 모습으로 보기」/「새 모습으로 보기」를 고른다.
 // 고른 것은 그 폰에만 남고(g61_ui = 'old'일 때만 예전 모습), 로그아웃해도 그대로 둔다. 태블릿 화면·PC는 그대로(예전 모습, 단추 없음)
 // UIV: 새 모습의 이름 V(화면)-(서버)N. 고쳐 올릴 때마다 올린다. 앱이 새 판을 알아차리는 번호는 APPV
-var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V44-10N';
+var UI_KEY = 'g61_ui', READ_KEY = 'g61_read', UIV = 'V45-10N';
 function uiSmall() { return Math.min(screen.width, screen.height) < 600; }
 function uiBtn() { var w = who(); if (!w || w.view === 'tablet' || !uiSmall()) return '';
   // 둘 중 하나를 고른다. 지금 모습은 진하게, 누를 수 없게
@@ -1617,7 +1623,7 @@ document.querySelectorAll('nav .groups button').forEach(function (b) {
     return false;
   }
   function popOpen() {   // 여는 화면·소식지·회계 보고·구절 메뉴·팝업이 떠 있으면 하지 않는다
-    return ['splash', 'bulletin', 'report', 'omView', 'uView', 'rosView', 'trView', 'dyView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
+    return ['splash', 'bulletin', 'report', 'omView', 'uView', 'rosView', 'trView', 'dyView', 'chView', 'vmenu', 'duesPop', 'redlPop'].some(function (id) {
       var e = $(id); return e && !e.classList.contains('gone') && getComputedStyle(e).display !== 'none';
     });
   }
@@ -1757,7 +1763,7 @@ function toggleForm(id, open) {
   // 펼친 뒤에도 위쪽 「✕ 닫기」가 메뉴 뒤로 숨지 않게 버튼 위치로 내린다
   if (open) (b || f).scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-// 오늘의 양식: 줄을 누르면 본문을 받아 펼친다 (한 번 받은 본문은 앱을 닫기 전까지 다시 받지 않음)
+// 오늘의 양식: 줄을 누르면 본문을 받아 전체 창(#chView)으로 보여 준다. 태블릿 가로 화면만 왼쪽 목록·오른쪽 본문으로 펼친다 (한 번 받은 본문은 앱을 닫기 전까지 다시 받지 않음)
 // 카톡 공지 문구를 복사하는 그림(제목 줄 오른쪽)은 이 폰에서 켠 사람(공지 올리는 사람)에게만 보인다.
 // 켜기: 앱 주소 뒤에 ?notice=on 을 붙여 한 번 열기 / 끄기: ?notice=off
 var NOTICE_KEY = 'g61_notice';
@@ -1767,6 +1773,7 @@ var bibleCache = {}, accFading = false, accShut = false;   // accShut: 펼친 �
 document.addEventListener('click', function (e) {
   var hd = e.target.closest && e.target.closest('.acch'); if (!hd || accFading) return;
   var acc = hd.parentNode, body = acc.querySelector('.accb'), ref = hd.getAttribute('data-ref'), box = $('tab-word');
+  if (!acc.classList.contains('open') && !chSplit()) return chOpen(ref);
   // 펼쳐 둔 장을 다시 누르면: 장을 바꿀 때와 같은 빠르기로 사라졌다가, 접힌 목록이 나타난다 (사용자 요청)
   if (acc.classList.contains('open')) {
     accFading = accShut = true; accStop = false; box.classList.add('fading');
@@ -1809,21 +1816,45 @@ document.addEventListener('click', function (e) {
     if (!body.getAttribute('data-done')) {
       if (!res || !res.ok || !res.verses || !res.verses.length) { body.innerHTML = '<p class="muted">본문을 불러오지 못했어요. 다시 눌러 주세요.</p>'; acc.classList.remove('open'); return; }
       bibleCache[ref] = res;
-      var multi = res.verses[0].c !== res.verses[res.verses.length - 1].c, last = null, h = '';
-      res.verses.forEach(function (x) {
-        if (multi && x.c !== last) { h += '<div class="ch">' + x.c + '장</div>'; last = x.c; }
-        var id = ref.split(/\s+/)[0] + ' ' + x.c + ':' + x.v;
-        h += '<span class="vs' + (marks()[id] ? ' ul' : '') + '" data-v="' + esc(id) + '"><span class="vn">' + x.v + '</span><span class="vt">' + esc(x.t) + '</span></span>';
-      });
-      body.innerHTML = h; body.setAttribute('data-done', '1');
+      body.innerHTML = chHtml(ref, res); body.setAttribute('data-done', '1');
     }
     if (!late) toTop();
   }
   if (body.getAttribute('data-done')) return show(null);
-  if (bibleCache[ref]) return show(bibleCache[ref]);
-  // 폰에 저장된 성경이 있으면 폰에서 바로 찾고, 아직 없으면 서버에서 그 부분만 받는다
-  bibleLocal(ref, function (r) { if (r) show(r); else call('webChapter', [state.pin, ref], show); });
+  chGet(ref, show);
 });
+/** 본문 받기: 폰에 저장된 성경이 있으면 폰에서 바로 찾고, 아직 없으면 서버에서 그 부분만 받는다 */
+function chGet(ref, cb) {
+  if (bibleCache[ref]) return cb(bibleCache[ref]);
+  bibleLocal(ref, function (r) { if (r) cb(r); else call('webChapter', [state.pin, ref], cb); });
+}
+function chHtml(ref, res) {
+  var multi = res.verses[0].c !== res.verses[res.verses.length - 1].c, last = null, h = '';
+  res.verses.forEach(function (x) {
+    if (multi && x.c !== last) { h += '<div class="ch">' + x.c + '장</div>'; last = x.c; }
+    var id = ref.split(/\s+/)[0] + ' ' + x.c + ':' + x.v;
+    h += '<span class="vs' + (marks()[id] ? ' ul' : '') + '" data-v="' + esc(id) + '"><span class="vn">' + x.v + '</span><span class="vt">' + esc(x.t) + '</span></span>';
+  });
+  return h;
+}
+/** 장을 누르면 본문을 전체 창으로. 「닫기」나 「뒤로」면 보던 목록 그대로 (v167, 사용자 요청 2027-01-01).
+    태블릿 가로 화면은 왼쪽 목록·오른쪽 본문으로 나누어 보는 화면(사용자 요청)이라 그대로 둔다 */
+var chAt = 0;
+function chSplit() { return document.documentElement.classList.contains('tablet') && matchMedia('(min-width:960px) and (orientation:landscape)').matches; }
+function chOpen(ref) {
+  var el = $('chView'); chAt = Date.now(); el.setAttribute('data-ref', ref);
+  put('chView', '<div class="rosBar"><h2>' + esc(ref) + '</h2>' + rosX('chClose', true) + '</div><div class="acc open"><div class="accb"><p class="muted">본문을 불러오는 중…</p></div></div>');
+  el.classList.remove('hide'); el.scrollTop = 0; document.body.style.overflow = 'hidden';
+  var body = el.querySelector('.accb');
+  chGet(ref, function (res) {
+    if (!body.isConnected) return;   // 받는 사이에 닫았거나 다른 장을 열었다
+    if (!res || !res.ok || !res.verses || !res.verses.length) { body.innerHTML = '<p class="muted">본문을 불러오지 못했어요. 닫고 다시 눌러 주세요.</p>'; return; }
+    bibleCache[ref] = res; body.innerHTML = chHtml(ref, res);
+  });
+}
+function chClose() { var el = $('chView'); if (el.classList.contains('hide')) return; pickClose(); el.classList.add('hide'); put('chView', ''); document.body.style.overflow = ''; }
+// 장을 빠르게 두 번 누르면 두 번째 누름이 막 열린 창의 절에 밑줄을 긋지 않게
+$('chView').addEventListener('click', function (e) { if (Date.now() - chAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 // ===== 절 밑줄과 복사 =====
 // 절을 누르면 빨간 밑줄, 한 번 더 누르면 지운다.
@@ -1894,16 +1925,17 @@ function pickToggle(el) {
 
   // 본문을 두 손가락으로 벌리거나 오므리면 화면 전체가 아니라 본문 글씨만 커지고 작아진다 (사용자 요청)
   // 줄은 화면 폭에 맞게 다시 바뀌고, 손가락 사이에 있던 절은 그 자리에 머문다. 맞춘 크기는 이 폰에 남긴다 (로그아웃해도 남음)
-  var VZ_KEY = 'g61_vz', word = $('tab-word'), vz = 1, pin = null, raf = 0;
-  function vzSet(z) { vz = Math.min(2.4, Math.max(.8, z || 1)); if (Math.abs(vz - 1) < .04) vz = 1; word.style.setProperty('--vz', vz.toFixed(3)); }
+  var VZ_KEY = 'g61_vz', boxes = [$('tab-word'), $('chView')], vz = 1, pin = null, raf = 0;
+  function vzSet(z) { vz = Math.min(2.4, Math.max(.8, z || 1)); if (Math.abs(vz - 1) < .04) vz = 1; boxes.forEach(function (b) { b.style.setProperty('--vz', vz.toFixed(3)); }); }
   function gap(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
   function vzDraw() {
     raf = 0; if (!pin) return;
     vzSet(pin.z * pin.now / pin.d);
     var b = pin.el.getBoundingClientRect(), dy = b.top + b.height * pin.f - pin.y;
-    if (getComputedStyle(pin.body).position === 'absolute') pin.body.scrollTop += dy; else window.scrollBy(0, dy);
+    if (pin.box === $('chView')) pin.box.scrollTop += dy; else if (getComputedStyle(pin.body).position === 'absolute') pin.body.scrollTop += dy; else window.scrollBy(0, dy);
   }
   function pinEnd(e) { if (!pin || e.touches.length > 1) return; if (raf) { cancelAnimationFrame(raf); vzDraw(); } pin = null; store(VZ_KEY, vz === 1 ? null : vz.toFixed(3)); }
+  boxes.forEach(function (word) {
   word.addEventListener('touchstart', function (e) {
     var t = e.touches, body = t.length === 2 && word.querySelector('.acc.open .accb');
     if (!body || accFading || document.documentElement.classList.contains('zoomed') || !(body.contains(t[0].target) && body.contains(t[1].target))) return;
@@ -1913,7 +1945,7 @@ function pickToggle(el) {
     if (e.cancelable) e.preventDefault();
     stop(); skip = true;   // 손을 뗄 때 밑줄이 그어지지 않게
     var b = el.getBoundingClientRect(), d = Math.max(gap(t), 30);
-    pin = { body: body, el: el, y: y, f: (y - b.top) / b.height, d: d, now: d, z: vz };
+    pin = { box: word, body: body, el: el, y: y, f: (y - b.top) / b.height, d: d, now: d, z: vz };
   }, { passive: false });
   word.addEventListener('touchmove', function (e) {
     if (!pin || e.touches.length < 2) return;
@@ -1921,6 +1953,7 @@ function pickToggle(el) {
     pin.now = gap(e.touches); if (!raf) raf = requestAnimationFrame(vzDraw);
   }, { passive: false });
   word.addEventListener('touchend', pinEnd); word.addEventListener('touchcancel', pinEnd);
+  });
   // 본문 밖에서 화면 전체를 키워 둔 동안에는 본문 위에서도 원래대로 줄일 수 있게 둔다
   var vv = window.visualViewport;
   if (vv) vv.addEventListener('resize', function () { document.documentElement.classList.toggle('zoomed', vv.width < document.documentElement.clientWidth - 4); });
@@ -2137,7 +2170,7 @@ function bibleLocal(ref, cb) {
 function goHome() { menuGo(homeTab()); }
 /** 메뉴를 누르면 그 화면의 처음 모습에서 시작한다: 맨 위, 오늘 날짜, 펼친 본문은 접힘 (사용자 요청). 적던 기록은 지우지 않는다 */
 function openTab(t) {
-  omViewClose(); museViewClose(); trClose(); dyClose();
+  omViewClose(); museViewClose(); trClose(); dyClose(); chClose();
   accStop = accFading;
   document.querySelectorAll('.acc.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.accb').classList.add('hide'); });
   pickClose();
@@ -2333,7 +2366,7 @@ function duesClose() {
   el.classList.add('gone'); document.body.style.overflow = '';
   clearTimeout(duesTimer); duesTimer = setTimeout(function () { el.classList.add('hide'); el.innerHTML = ''; }, 820);
 }
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { duesClose(); dyClose(); } });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { duesClose(); dyClose(); chClose(); } });
 // 앱 정보 (사용자 요청, 12월 25일): 앱 판, 데이터 서버 판, 새 판이 있는지, 폰에 마지막으로 받은 때
 var SYNC_KEY = 'g61_sync';
 function appInfo() {
@@ -3558,6 +3591,7 @@ function layers() {
   FORMS.forEach(function (id) { if (on(id) && sec.contains($(id))) a.push(function () { toggleForm(id, false); window.scrollTo(0, 0); }); });
   if (/^(money|dues)$/.test(state.tab) && demoOf(state.data)) a.push(demoClose);
   if (state.tab === 'room' && room.demo) a.push(roomDemoClose);
+  if (on('chView')) a.push(chClose);
   if ($('vmenu')) a.push(pickClose);
   if (on('rosView')) a.push(rosClose);
   if (on('trView')) a.push(trClose);
@@ -3625,7 +3659,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 새 판 확인 (사용자 요청, 12월 25일): GitHub는 화면 파일을 10분 동안 다시 묻지 않게 해서, 고친 것이 늦게 보였다.
 // 열 때와 다시 앞으로 올 때 sw.js의 판 번호를 한 번 묻고(3초까지, 실패는 그냥 넘김), 더 새것이면 받아서 새로 고친다.
 // 적던 것이 있으면 새로 고치지 않고 알림만. 같은 판으로는 한 번만 새로 고친다(되풀이 방지). 첫 화면은 기다리게 하지 않는다.
-var APPV = 166;
+var APPV = 167;
 function updBusy() {
   return FORMS.some(function (i) { var f = $(i); return f && drafted(f); }) || picked().length > 0
     || [].some.call(document.querySelectorAll('textarea'), function (e) { return e.value.trim() && e.value !== e.defaultValue; })
